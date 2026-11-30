@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="../favicon.jpg">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATAFORCE - Sales Goals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#e8eaee; --surface:#fff; --border:#d8dde8; --navy:#0d1f3c; --navy2:#1a3360; --sky:#7aaed5;
+    --text1:#0d1f3c; --text2:#41536c; --text3:#8391a8; --blue:#1a56db; --amber:#c97a06;
+    --ok:#15803d; --ok-bg:#e8f5ec; --warn:#b45309; --warn-bg:#fdf3e2; --bad:#b91c1c; --bad-bg:#fdecec;
+    --content-width:1180px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { min-height:100%; background:var(--bg); color:var(--text1); font-family:'Inter',sans-serif; font-size:12px; }
+  button, select, input { font:inherit; }
+  .app { min-height:100vh; padding:8px; }
+  .header { background:var(--navy); border-radius:6px; padding:8px 16px; display:grid; grid-template-columns:minmax(180px,1fr) minmax(280px,1.4fr) minmax(250px,1fr); align-items:center; gap:10px; margin-bottom:8px; }
+  .logo-link { color:#fff; text-decoration:none; display:inline-flex; align-items:center; gap:9px; width:max-content; }
+  .df-mark { width:28px; height:28px; border:1px solid rgba(122,174,213,.7); border-radius:4px; display:grid; place-items:center; color:var(--sky); font-weight:600; }
+  .logo-word { display:flex; flex-direction:column; gap:1px; }
+  .logo-main { font-size:18px; letter-spacing:.13em; font-weight:600; line-height:1; }
+  .logo-sub { color:var(--sky); font-size:9px; letter-spacing:.24em; text-transform:uppercase; }
+  .hdr-mid { text-align:center; min-width:0; }
+  .header-title { color:var(--sky); letter-spacing:.12em; font-size:17px; font-weight:500; white-space:nowrap; }
+  .header-right { color:#fff; display:flex; justify-content:flex-end; align-items:center; gap:12px; font-size:11px; min-width:0; }
+  .status { color:#8fb5d7; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  .dot { width:7px; height:7px; border-radius:99px; background:var(--amber); }
+  .dot.ok { background:#22c55e; }
+  .logout { border:1px solid var(--sky); color:var(--sky); background:transparent; border-radius:3px; padding:4px 10px; cursor:pointer; font-size:10px; }
+  .panel { width:min(var(--content-width),100%); margin:0 auto 8px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:12px 14px; }
+  .filters { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  .field { display:flex; flex-direction:column; gap:4px; }
+  .field label { color:var(--text3); font-size:9px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+  .field select, .field input { height:30px; border:1px solid var(--border); border-radius:4px; padding:0 8px; background:#fff; color:var(--text1); }
+  .spacer { flex:1; }
+  .tool-btn { height:30px; border:1px solid var(--border); border-radius:4px; padding:0 14px; background:#fff; color:var(--text2); cursor:pointer; }
+  .tool-btn.primary { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .tool-btn:disabled { opacity:.55; cursor:default; }
+  .note { margin-top:8px; color:var(--text2); line-height:1.5; }
+  .legend { display:inline-flex; gap:12px; margin-left:8px; color:var(--text3); }
+  .legend i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  .block-title { font-size:13px; font-weight:600; margin-bottom:10px; display:flex; align-items:baseline; gap:8px; }
+  .block-title small { color:var(--text3); font-weight:400; font-size:11px; }
+  .kpis { width:min(var(--content-width),100%); margin:0 auto 8px; display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--navy); border-radius:8px; padding:10px 12px; }
+  .kpi span { display:block; font-size:9px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--text3); }
+  .kpi b { display:block; font-size:20px; font-weight:600; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .kpi small { color:var(--text3); font-size:10.5px; }
+  .kpi.ok { border-left-color:var(--ok); } .kpi.ok b { color:var(--ok); }
+  .kpi.warn { border-left-color:var(--amber); } .kpi.warn b { color:var(--warn); }
+  .kpi.bad { border-left-color:var(--bad); } .kpi.bad b { color:var(--bad); }
+  .grid2 { width:min(var(--content-width),100%); margin:0 auto 8px; display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:8px; }
+  .grid2 .panel { width:auto; margin:0; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th { background:var(--navy); color:#fff; font-weight:500; padding:6px 8px; text-align:right; white-space:nowrap; font-size:11px; }
+  th.l, td.l { text-align:left; }
+  th.grp { background:var(--navy2); text-align:center; font-size:10px; letter-spacing:.06em; text-transform:uppercase; }
+  td { padding:6px 8px; border-bottom:1px solid #edf0f5; text-align:right; white-space:nowrap; }
+  tbody tr:nth-child(even) td { background:#fafbfd; }
+  tr.total td { background:#e9edf4 !important; font-weight:600; border-bottom:0; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#eef3fb !important; }
+  td.nil { color:#b8c0cd; }
+  .pill { display:inline-block; min-width:52px; text-align:center; border-radius:20px; padding:1px 8px; font-weight:600; font-size:11px; }
+  .pill.ok { background:var(--ok-bg); color:var(--ok); } .pill.warn { background:var(--warn-bg); color:var(--warn); } .pill.bad { background:var(--bad-bg); color:var(--bad); }
+  .pill.none { background:#f1f3f7; color:var(--text3); font-weight:500; }
+  .left-tag { color:var(--text3); font-size:10px; margin-left:4px; }
+  .bars { display:flex; flex-direction:column; gap:10px; }
+  .bar-row { display:grid; grid-template-columns:170px minmax(0,1fr) 70px; gap:10px; align-items:center; }
+  .bar-row .name { font-weight:500; } .bar-row .name small { display:block; color:var(--text3); font-weight:400; font-size:10.5px; }
+  .bar { position:relative; height:22px; background:#eef1f6; border-radius:4px; }
+  .bar .fill { position:absolute; left:0; top:0; bottom:0; border-radius:4px; }
+  .bar .fill.ok { background:#4caf73; } .bar .fill.warn { background:#e3a23b; } .bar .fill.bad { background:#e06666; } .bar .fill.none { background:#b7c2d4; }
+  .bar .goal { position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--navy); }
+  .bar .val { position:absolute; left:8px; top:0; line-height:22px; font-size:10.5px; color:#fff; font-weight:600; text-shadow:0 0 2px rgba(0,0,0,.25); }
+  .ori-row { display:grid; grid-template-columns:44px minmax(0,1fr) 92px; gap:8px; align-items:center; margin-bottom:6px; }
+  .ori-row .bar { height:14px; } .ori-row .fill { background:var(--blue); }
+  .ori-row span:last-child { text-align:right; color:var(--text2); font-variant-numeric:tabular-nums; }
+  .chart-box { position:relative; height:260px; }
+  .chart-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
+  .chart-head select { height:26px; border:1px solid var(--border); border-radius:4px; padding:0 6px; }
+  .empty { padding:24px; text-align:center; color:var(--text3); }
+  .hint { color:var(--text3); font-size:11px; margin-top:8px; }
+  dialog { margin:auto; border:0; border-radius:10px; padding:0; width:min(640px,96vw); box-shadow:0 20px 50px rgba(13,31,60,.3); }
+  dialog::backdrop { background:rgba(13,31,60,.45); }
+  .dlg-hd { background:var(--navy); color:#fff; padding:12px 16px; font-size:14px; font-weight:600; }
+  .dlg-bd { padding:14px 16px; }
+  .dlg-bd table input { width:100%; height:28px; border:1px solid var(--border); border-radius:4px; padding:0 6px; text-align:right; }
+  .dlg-ft { display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:10px 16px; border-top:1px solid var(--border); }
+  .dlg-ft .msg { flex:1; color:var(--text2); }
+  .dlg-ft .msg.err { color:var(--bad); }
+  @media (max-width:900px) {
+    .header { grid-template-columns:1fr; text-align:center; } .header-right { justify-content:center; } .logo-link { margin:0 auto; }
+    .grid2 { grid-template-columns:1fr; }
+    .bar-row { grid-template-columns:110px minmax(0,1fr) 60px; }
+    .table-wrap { overflow-x:auto; }
+  }
+</style>
+<script>window.DATAFORCE_SHELL = {"title":"Sales Goals","userNameId":"userLabel"};</script>
+<link rel="stylesheet" href="../dataforce-shell.css">
+<script src="../dataforce-shell.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <a class="logo-link" href="https://dataforce.gsaforce.com/">
+      <span class="df-mark">DF</span>
+      <span class="logo-word"><span class="logo-main">DATAFORCE</span><span class="logo-sub">GSA Force</span></span>
+    </a>
+    <div class="hdr-mid"><div class="header-title">SALES GOALS</div></div>
+    <div class="header-right">
+      <span id="userLabel"></span>
+      <span class="status"><span class="dot" id="statusDot"></span><span id="statusText">Loading</span></span>
+      <button class="logout" type="button" onclick="signOut()">Sign out</button>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="filters">
+      <div class="field"><label for="year">Year</label><select id="year"></select></div>
+      <div class="field"><label for="seller">Salesperson</label><select id="seller"></select></div>
+      <span class="spacer"></span>
+      <button class="tool-btn" id="goalsBtn" type="button" hidden>Edit goals</button>
+      <button class="tool-btn primary" id="excelBtn" type="button">Export Excel</button>
+    </div>
+    <div class="note" id="note"></div>
+  </section>
+
+  <div id="view"></div>
+</div>
+
+<dialog id="goalsDlg">
+  <div class="dlg-hd" id="goalsTitle">Weekly goals</div>
+  <div class="dlg-bd">
+    <div class="field" style="margin-bottom:10px"><label for="goalsSeller">Salesperson</label><select id="goalsSeller"></select></div>
+    <table>
+      <thead><tr><th class="l">Business</th><th>Kg per week</th><th>Mg per kg (USD)</th><th>Profit per week</th><th>Kg per month</th></tr></thead>
+      <tbody id="goalsRows"></tbody>
+    </table>
+    <div class="hint">Leave kilos empty for a business without a goal. The goal to date is the weekly goal × the closed weeks; a month is 4.33 weeks.</div>
+  </div>
+  <div class="dlg-ft"><span class="msg" id="goalsMsg"></span><button class="tool-btn" id="goalsCancel" type="button">Cancel</button><button class="tool-btn primary" id="goalsSave" type="button">Save goals</button></div>
+</dialog>
+
+<script src="../permission-guard.js"></script>
+<script>
+const API_BASE = "https://dataforce-api-test-911713216717.us-east1.run.app";
+const API_KEY = "We1ykcoHgFV16LPduzqw7qGJlMBPGE06U5L7y5Hg_6I";
+const TEAM = "TEAM";
+
+let data = null;
+let chart = null;
+let chartBiz = "ALL";
+let requestSeq = 0;
+
+const els = {
+  year: document.getElementById("year"),
+  seller: document.getElementById("seller"),
+  note: document.getElementById("note"),
+  view: document.getElementById("view"),
+  status: document.getElementById("statusText"),
+  dot: document.getElementById("statusDot"),
+  goalsBtn: document.getElementById("goalsBtn"),
+};
+
+function user() { return getDataforceUser() || {}; }
+
+function signOut() {
+  sessionStorage.removeItem("df_user");
+  sessionStorage.removeItem("df_permissions");
+  window.location.href = "https://dataforce.gsaforce.com/";
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+const kg = v => Math.round(Number(v || 0)).toLocaleString("en-US");
+const usd = v => (Number(v) < 0 ? "-$" : "$") + Math.round(Math.abs(Number(v || 0))).toLocaleString("en-US");
+const mg = v => v == null ? "—" : "$" + Number(v).toFixed(2);
+const pctText = p => p == null ? "—" : `${Number(p).toFixed(p >= 1000 ? 0 : 1)}%`;
+// 30 nov, Constanza V.: green when the goal is met, amber up to 10% short, red below.
+const tone = p => p == null ? "none" : p >= 100 ? "ok" : p >= 90 ? "warn" : "bad";
+const pill = p => `<span class="pill ${tone(p)}">${p == null ? "no goal" : pctText(p)}</span>`;
+const sellerLabel = s => `${s.name} (${s.code})${s.left ? " · left" : ""}`;
+function fmtDay(text) {
+  if (!text) return "";
+  const [y, m, d] = text.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+// Businesses shown for a salesperson: this year's kilos or a goal (last year only
+// counts in the total and in the comparison).
+const shownBiz = s => s.businesses.filter(b => b.kg > 0 || b.has_goal);
+
+function setStatus(text, ok) {
+  els.status.textContent = text;
+  els.dot.classList.toggle("ok", !!ok);
+}
+
+function apiUrl(path, params = {}) {
+  const q = new URLSearchParams({ email: user().email || "", ...params });
+  return `${API_BASE}${path}?${q}`;
+}
+
+function fillYears() {
+  const now = new Date().getFullYear();
+  els.year.innerHTML = [now, now - 1].map(y => `<option value="${y}">${y}</option>`).join("");
+}
+
+async function load() {
+  const seq = ++requestSeq;
+  setStatus("Loading");
+  els.view.innerHTML = `<section class="panel"><div class="empty">Loading goals and CargoSystem numbers…</div></section>`;
+  try {
+    const res = await fetch(apiUrl("/api/sales_goals", { year: els.year.value }), { headers: { "x-api-key": API_KEY } });
+    const body = await res.json().catch(() => ({}));
+    if (seq !== requestSeq) return;
+    if (!res.ok) throw new Error(body.detail || `Error ${res.status}`);
+    data = body;
+    fillSellers();
+    els.goalsBtn.hidden = !data.can_edit;
+    setStatus("Updated", true);
+    render();
+  } catch (e) {
+    if (seq !== requestSeq) return;
+    setStatus("Error");
+    els.view.innerHTML = `<section class="panel"><div class="empty">${esc(e.message)}</div></section>`;
+  }
+}
+
+function fillSellers() {
+  const keep = els.seller.value;
+  const opts = (data.can_edit ? [`<option value="${TEAM}">All the team</option>`] : [])
+    .concat(data.sellers.map(s => `<option value="${esc(s.code)}">${esc(sellerLabel(s))}</option>`));
+  els.seller.innerHTML = opts.join("");
+  const fromHash = decodeURIComponent((location.hash || "").slice(1));
+  const wanted = [keep, fromHash].find(v => v && [...els.seller.options].some(o => o.value === v));
+  if (wanted) els.seller.value = wanted;
+}
+
+function render() {
+  if (!data) return;
+  if (!data.weeks) {
+    els.note.textContent = `${data.year}: no closed week yet.`;
+    els.view.innerHTML = `<section class="panel"><div class="empty">The first week of ${data.year} has not closed yet.</div></section>`;
+    return;
+  }
+  els.note.innerHTML = `Closed weeks 1–${data.weeks} of ${data.year} (${fmtDay(data.period_start)} to ${fmtDay(data.period_end)}), from CargoSystem: kilos = CHW, profit = CV_CiaProfit. `
+    + `Goal to date = weekly goal × ${data.weeks} weeks.`
+    + `<span class="legend"><span><i style="background:#4caf73"></i>100% or more</span><span><i style="background:#e3a23b"></i>90–99%</span><span><i style="background:#e06666"></i>under 90%</span></span>`;
+  const code = els.seller.value;
+  history.replaceState(null, "", code && code !== TEAM ? `#${encodeURIComponent(code)}` : location.pathname + location.search);
+  if (!code || code === TEAM) renderTeam();
+  else renderSeller(data.sellers.find(s => s.code === code));
+}
+
+function renderTeam() {
+  if (chart) { chart.destroy(); chart = null; }
+  const rows = data.sellers.filter(s => s.total.kg > 0 || s.has_goal);
+  const withGoal = rows.filter(s => s.has_goal && !s.left);
+  const met = withGoal.filter(s => (s.total.pct_kg || 0) >= 100).length;
+  const sum = (list, k) => list.reduce((a, s) => a + (s.total[k] || 0), 0);
+  const tKg = sum(withGoal, "scope_kg"), tGoal = sum(withGoal, "goal_kg"), tP = sum(withGoal, "scope_profit"), tGp = sum(withGoal, "goal_profit");
+  const pK = tGoal ? 100 * tKg / tGoal : null, pP = tGp ? 100 * tP / tGp : null;
+  els.view.innerHTML = `
+    <div class="kpis">
+      ${kpi("Team kilos vs goal", pctText(pK), `${kg(tKg)} of ${kg(tGoal)} kg`, tone(pK))}
+      ${kpi("Team profit vs goal", pctText(pP), `${usd(tP)} of ${usd(tGp)}`, tone(pP))}
+      ${kpi("Salespeople on goal", `${met} of ${withGoal.length}`, "kilos to date ≥ goal")}
+      ${kpi("Avg kg per week", kg(withGoal.length ? tKg / data.weeks : 0), `goal ${kg(sum(withGoal, "goal_week_kg"))} kg per week`)}
+    </div>
+    <section class="panel">
+      <div class="block-title">Kilos to date vs goal <small>salespeople with a goal, kilos of the businesses with a goal · the line is the goal to date</small></div>
+      <div class="bars">${withGoal.slice().sort((a, b) => (b.total.pct_kg || 0) - (a.total.pct_kg || 0)).map(s => barRow(s.name, s.code, s.total.scope_kg, s.total.goal_kg, s.total.pct_kg)).join("")}</div>
+    </section>
+    <section class="panel table-wrap">
+      <div class="block-title">All salespeople <small>click a row to open the salesperson · % only counts businesses with a goal</small></div>
+      <table>
+        <thead>
+          <tr><th class="l grp"></th><th class="grp" colspan="3">Kilos to date</th><th class="grp" colspan="3">Profit to date</th><th class="grp" colspan="2">Mg / kg</th><th class="grp" colspan="2">Per week</th><th class="grp" colspan="2">Week ${data.weeks}</th><th class="grp">vs ${data.year - 1}</th></tr>
+          <tr><th class="l">Salesperson</th><th>Actual</th><th>Goal</th><th>%</th><th>Actual</th><th>Goal</th><th>%</th><th>Actual</th><th>Goal</th><th>Avg kg</th><th>Goal kg</th><th>Kg</th><th>% of goal</th><th>Kilos</th></tr>
+        </thead>
+        <tbody>${rows.map(s => {
+          const t = s.total;
+          return `<tr class="click" data-code="${esc(s.code)}">
+            <td class="l"><b>${esc(s.name)}</b> <span class="left-tag">${esc(s.code)}${s.left ? " · left" : ""}</span></td>
+            <td>${kg(t.kg)}</td><td class="${t.goal_kg ? "" : "nil"}">${t.goal_kg ? kg(t.goal_kg) : "—"}</td><td>${pill(t.pct_kg)}</td>
+            <td>${usd(t.profit)}</td><td class="${t.goal_profit ? "" : "nil"}">${t.goal_profit ? usd(t.goal_profit) : "—"}</td><td>${pill(t.pct_profit)}</td>
+            <td>${mg(t.mg)}</td><td class="${t.goal_mg ? "" : "nil"}">${mg(t.goal_mg)}</td>
+            <td>${kg(t.avg_week_kg)}</td><td class="${t.goal_week_kg ? "" : "nil"}">${t.goal_week_kg ? kg(t.goal_week_kg) : "—"}</td>
+            <td>${kg(t.last_kg)}</td><td>${pill(t.pct_last_kg)}</td>
+            <td>${t.vs_ly == null ? `<span class="nil">—</span>` : `${t.vs_ly >= 0 ? "+" : ""}${t.vs_ly.toFixed(1)}%`}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>
+    </section>`;
+  els.view.querySelectorAll("tr[data-code]").forEach(tr => tr.addEventListener("click", () => { els.seller.value = tr.dataset.code; render(); }));
+}
+
+function kpi(label, value, sub, cls = "") {
+  return `<div class="kpi ${cls === "none" ? "" : cls}"><span>${esc(label)}</span><b>${value}</b><small>${sub}</small></div>`;
+}
+
+function barRow(name, sub, actual, goal, pct) {
+  const max = Math.max(actual, goal || 0) * 1.08 || 1;
+  return `<div class="bar-row">
+    <div class="name">${esc(name)}<small>${esc(sub)}</small></div>
+    <div class="bar"><div class="fill ${goal ? tone(pct) : "none"}" style="width:${(100 * actual / max).toFixed(1)}%"></div>${goal ? `<div class="goal" style="left:${(100 * goal / max).toFixed(1)}%" title="Goal ${kg(goal)} kg"></div>` : ""}<span class="val">${kg(actual)} kg</span></div>
+    <div>${pill(goal ? pct : null)}</div>
+  </div>`;
+}
+
+function renderSeller(s) {
+  if (!s) { renderTeam(); return; }
+  const t = s.total, biz = shownBiz(s);
+  if (!biz.some(b => b.key === chartBiz)) chartBiz = "ALL";
+  const lyText = t.vs_ly == null ? "—" : `${t.vs_ly >= 0 ? "+" : ""}${t.vs_ly.toFixed(1)}%`;
+  els.view.innerHTML = `
+    <div class="kpis">
+      ${kpi("Kilos to date", kg(t.kg), s.has_goal ? `${pctText(t.pct_kg)} of ${kg(t.goal_kg)} kg goal` : "no goal set", tone(s.has_goal ? t.pct_kg : null))}
+      ${kpi("Profit to date", usd(t.profit), s.has_goal ? `${pctText(t.pct_profit)} of ${usd(t.goal_profit)} goal` : "no goal set", tone(s.has_goal ? t.pct_profit : null))}
+      ${kpi("Margin per kg", mg(t.mg), t.goal_mg ? `goal ${mg(t.goal_mg)}` : "no goal set", t.goal_mg ? (t.mg >= t.goal_mg ? "ok" : "bad") : "")}
+      ${kpi("Avg kg per week", kg(t.avg_week_kg), t.goal_week_kg ? `goal ${kg(t.goal_week_kg)} kg per week` : `${data.weeks} closed weeks`)}
+      ${kpi(`Week ${data.weeks}`, kg(t.last_kg), t.goal_week_kg ? `${pctText(t.pct_last_kg)} of the weekly goal` : "last closed week", tone(t.goal_week_kg ? t.pct_last_kg : null))}
+      ${kpi(`vs ${data.year - 1}`, lyText, t.kg_ly ? `${kg(t.kg_ly)} kg in weeks 1–${data.weeks}` : `no kilos in ${data.year - 1}`)}
+    </div>
+    <section class="panel">
+      <div class="block-title">Kilos to date by business <small>${esc(s.name)} · the line is the goal to date</small></div>
+      <div class="bars">${biz.map(b => barRow(b.label, b.has_goal ? `goal ${kg(b.goal_week_kg)} kg / week` : "no goal", b.kg, b.goal_kg, b.pct_kg)).join("")}</div>
+    </section>
+    <section class="panel table-wrap">
+      <div class="block-title">Detail by business <small>to date, last closed week and ${data.year - 1}</small></div>
+      <table>
+        <thead>
+          <tr><th class="l grp"></th><th class="grp" colspan="3">Kilos to date</th><th class="grp" colspan="2">Mg / kg</th><th class="grp" colspan="3">Profit to date</th><th class="grp" colspan="2">Per week</th><th class="grp" colspan="2">Week ${data.weeks}</th><th class="grp" colspan="2">${data.year - 1} same weeks</th></tr>
+          <tr><th class="l">Business</th><th>Actual</th><th>Goal</th><th>%</th><th>Actual</th><th>Goal</th><th>Actual</th><th>Goal</th><th>%</th><th>Avg kg</th><th>Goal kg</th><th>Kg</th><th>%</th><th>Kg</th><th>Var</th></tr>
+        </thead>
+        <tbody>
+          ${biz.map(b => detailRow(b.label, b)).join("")}
+          ${detailRow("Total", { ...t, has_goal: s.has_goal }, true)}
+        </tbody>
+      </table>
+      <div class="hint">The total can be on goal while a business is not: each business is compared with its own goal. The total's % only counts the businesses that have a goal.</div>
+    </section>
+    <div class="grid2">
+      <section class="panel">
+        <div class="chart-head">
+          <div class="block-title" style="margin:0">Kilos per week <small>${data.year} vs ${data.year - 1} · dashed line = weekly goal</small></div>
+          <select id="chartBiz"><option value="ALL">All businesses</option>${biz.map(b => `<option value="${esc(b.key)}">${esc(b.label)}</option>`).join("")}</select>
+        </div>
+        <div class="chart-box"><canvas id="weekChart"></canvas></div>
+      </section>
+      <section class="panel">
+        <div class="block-title">Top origins <small>share of kilos to date</small></div>
+        ${s.origins.length ? s.origins.map(o => `<div class="ori-row"><span><b>${esc(o.ori)}</b></span><div class="bar"><div class="fill" style="width:${Math.max(o.pct, 1)}%"></div></div><span>${o.pct.toFixed(1)}% · ${kg(o.kg / 1000)} t</span></div>`).join("") : `<div class="empty">No kilos yet.</div>`}
+      </section>
+    </div>`;
+  const sel = document.getElementById("chartBiz");
+  sel.value = chartBiz;
+  sel.addEventListener("change", () => { chartBiz = sel.value; drawChart(s); });
+  drawChart(s);
+}
+
+function detailRow(label, b, total = false) {
+  const g = b.has_goal && b.goal_kg;
+  const ly = b.kg_ly ? `${b.kg >= b.kg_ly ? "+" : ""}${(100 * (b.kg / b.kg_ly - 1)).toFixed(1)}%` : "—";
+  return `<tr class="${total ? "total" : ""}">
+    <td class="l">${esc(label)}</td>
+    <td>${kg(b.kg)}</td><td class="${g ? "" : "nil"}">${g ? kg(b.goal_kg) : "—"}</td><td>${pill(g ? b.pct_kg : null)}</td>
+    <td>${mg(b.mg)}</td><td class="${b.goal_mg ? "" : "nil"}">${b.goal_mg ? mg(b.goal_mg) : "—"}</td>
+    <td>${usd(b.profit)}</td><td class="${g ? "" : "nil"}">${g ? usd(b.goal_profit) : "—"}</td><td>${pill(g ? b.pct_profit : null)}</td>
+    <td>${kg(b.avg_week_kg)}</td><td class="${g ? "" : "nil"}">${g ? kg(b.goal_week_kg) : "—"}</td>
+    <td>${kg(b.last_kg)}</td><td>${pill(g ? b.pct_last_kg : null)}</td>
+    <td class="${b.kg_ly ? "" : "nil"}">${b.kg_ly ? kg(b.kg_ly) : "—"}</td><td class="${b.kg_ly ? "" : "nil"}">${ly}</td>
+  </tr>`;
+}
+
+function drawChart(s) {
+  if (chart) chart.destroy();
+  const labels = s.weekly.map(w => `W${w.week}`);
+  let actual, goal, ly = null;
+  if (chartBiz === "ALL") {
+    actual = s.weekly.map(w => w.kg);
+    ly = s.weekly.map(w => w.kg_ly);
+    goal = s.total.goal_week_kg;
+  } else {
+    const b = s.businesses.find(x => x.key === chartBiz);
+    actual = b ? b.weekly : [];
+    goal = b ? b.goal_week_kg : 0;
+  }
+  const sets = [{ type: "bar", label: String(data.year), data: actual, backgroundColor: "#1a3360", borderRadius: 2, order: 2 }];
+  if (ly && ly.some(v => v)) sets.push({ type: "line", label: String(data.year - 1), data: ly, borderColor: "#9fb1c9", backgroundColor: "#9fb1c9", pointRadius: 0, borderWidth: 1.8, tension: .25, order: 1 });
+  if (goal) sets.push({ type: "line", label: "Weekly goal", data: labels.map(() => goal), borderColor: "#dc2626", borderDash: [5, 4], pointRadius: 0, borderWidth: 1.6, order: 0 });
+  chart = new Chart(document.getElementById("weekChart"), {
+    data: { labels, datasets: sets },
+    options: {
+      maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${kg(c.parsed.y)} kg` } } },
+      scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxTicksLimit: 14 } }, y: { ticks: { font: { size: 10 }, callback: v => kg(v) } } },
+    },
+  });
+}
+
+// ---- Goals editor (managers only) ----
+const dlg = document.getElementById("goalsDlg");
+const goalsSeller = document.getElementById("goalsSeller");
+const goalsRows = document.getElementById("goalsRows");
+const goalsMsg = document.getElementById("goalsMsg");
+
+function openGoals() {
+  goalsSeller.innerHTML = data.sellers.map(s => `<option value="${esc(s.code)}">${esc(sellerLabel(s))}</option>`).join("");
+  if (els.seller.value !== TEAM) goalsSeller.value = els.seller.value;
+  document.getElementById("goalsTitle").textContent = `Weekly goals ${data.year}`;
+  goalsMsg.textContent = ""; goalsMsg.className = "msg";
+  fillGoalRows();
+  dlg.showModal();
+}
+
+function fillGoalRows() {
+  const g = (data.goals || {})[goalsSeller.value] || {};
+  const s = data.sellers.find(x => x.code === goalsSeller.value);
+  const sold = new Set(s ? s.businesses.map(b => b.key) : []);
+  const list = data.businesses.filter(b => g[b.key] || sold.has(b.key));
+  const rest = data.businesses.filter(b => !list.includes(b));
+  goalsRows.innerHTML = list.concat(rest).map(b => {
+    const v = g[b.key] || {};
+    return `<tr data-key="${esc(b.key)}"><td class="l">${esc(b.label)}</td>
+      <td><input type="number" min="0" step="1" data-f="kg" value="${v.kg ? Math.round(v.kg) : ""}" placeholder="—"></td>
+      <td><input type="number" min="0" step="0.01" data-f="mg" value="${v.mg ?? ""}" placeholder="0.00"></td>
+      <td data-out="profit"></td><td data-out="month"></td></tr>`;
+  }).join("");
+  goalsRows.querySelectorAll("tr").forEach(updateGoalRow);
+}
+
+function updateGoalRow(tr) {
+  const k = Number(tr.querySelector('[data-f="kg"]').value || 0), m = Number(tr.querySelector('[data-f="mg"]').value || 0);
+  tr.querySelector('[data-out="profit"]').textContent = k ? usd(k * m) : "—";
+  tr.querySelector('[data-out="month"]').textContent = k ? kg(k * 4.33) : "—";
+}
+
+async function saveGoals() {
+  const goals = {};
+  for (const tr of goalsRows.querySelectorAll("tr")) {
+    const k = Number(tr.querySelector('[data-f="kg"]').value || 0), m = Number(tr.querySelector('[data-f="mg"]').value || 0);
+    if (k < 0 || m < 0 || !Number.isFinite(k) || !Number.isFinite(m)) { goalsMsg.textContent = "Goals can't be negative."; goalsMsg.className = "msg err"; return; }
+    if (k) goals[tr.dataset.key] = { kg: k, mg: m };
+  }
+  const btn = document.getElementById("goalsSave");
+  btn.disabled = true; goalsMsg.textContent = "Saving…"; goalsMsg.className = "msg";
+  try {
+    const res = await fetch(apiUrl("/api/sales_goals/goals"), {
+      method: "POST", headers: { "x-api-key": API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ year: Number(data.year), seller: goalsSeller.value, goals }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.detail || `Error ${res.status}`);
+    dlg.close();
+    await load();
+  } catch (e) {
+    goalsMsg.textContent = e.message; goalsMsg.className = "msg err";
+  } finally { btn.disabled = false; }
+}
+
+goalsSeller.addEventListener("change", fillGoalRows);
+goalsRows.addEventListener("input", e => { const tr = e.target.closest("tr"); if (tr) updateGoalRow(tr); });
+document.getElementById("goalsCancel").addEventListener("click", () => dlg.close());
+document.getElementById("goalsSave").addEventListener("click", saveGoals);
+els.goalsBtn.addEventListener("click", openGoals);
+
+// ---- Excel ----
+async function exportExcel() {
+  if (!data || !data.weeks) return;
+  const wb = new ExcelJS.Workbook();
+  const head = { font: { bold: true, color: { argb: "FFFFFFFF" } }, fill: { type: "pattern", pattern: "solid", fgColor: { argb: "FF0D1F3C" } } };
+  const addSheet = (name, cols, rows) => {
+    const ws = wb.addWorksheet(name.slice(0, 31));
+    ws.addRow([`Sales Goals ${data.year} · closed weeks 1–${data.weeks} (${data.period_start} to ${data.period_end})`]).font = { bold: true };
+    ws.addRow([]);
+    const h = ws.addRow(cols.map(c => c[0]));
+    h.eachCell(c => { c.font = head.font; c.fill = head.fill; });
+    rows.forEach(r => ws.addRow(r));
+    cols.forEach((c, i) => { ws.getColumn(i + 1).width = c[1]; if (c[2]) ws.getColumn(i + 1).numFmt = c[2]; });
+    return ws;
+  };
+  const p = v => v == null ? null : v / 100;
+  const teamCols = [["Salesperson", 26], ["Code", 11], ["Kg to date", 13, "#,##0"], ["Goal kg", 13, "#,##0"], ["% kg", 9, "0.0%"], ["Profit", 13, "$#,##0"], ["Goal profit", 13, "$#,##0"], ["% profit", 9, "0.0%"], ["Mg/kg", 9, "$0.00"], ["Goal mg/kg", 11, "$0.00"], ["Avg kg/week", 12, "#,##0"], ["Goal kg/week", 12, "#,##0"], [`Kg week ${data.weeks}`, 12, "#,##0"], [`Kg ${data.year - 1}`, 13, "#,##0"]];
+  addSheet("Team", teamCols, data.sellers.map(s => { const t = s.total; return [s.name + (s.left ? " (left)" : ""), s.code, t.kg, t.goal_kg || null, p(t.pct_kg), t.profit, t.goal_profit || null, p(t.pct_profit), t.mg, t.goal_mg, t.avg_week_kg, t.goal_week_kg || null, t.last_kg, t.kg_ly || null]; }));
+  const bizCols = [["Salesperson", 22], ["Business", 24], ["Kg to date", 13, "#,##0"], ["Goal kg", 13, "#,##0"], ["% kg", 9, "0.0%"], ["Mg/kg", 9, "$0.00"], ["Goal mg/kg", 11, "$0.00"], ["Profit", 13, "$#,##0"], ["Goal profit", 13, "$#,##0"], ["% profit", 9, "0.0%"], ["Avg kg/week", 12, "#,##0"], ["Goal kg/week", 12, "#,##0"], [`Kg week ${data.weeks}`, 12, "#,##0"], [`Kg ${data.year - 1}`, 13, "#,##0"]];
+  const bizRows = [];
+  data.sellers.forEach(s => shownBiz(s).forEach(b => bizRows.push([s.name, b.label, b.kg, b.goal_kg || null, p(b.pct_kg), b.mg, b.goal_mg || null, b.profit, b.goal_profit || null, p(b.pct_profit), b.avg_week_kg, b.goal_week_kg || null, b.last_kg, b.kg_ly || null])));
+  addSheet("By business", bizCols, bizRows);
+  const weekCols = [["Salesperson", 22], ["Business", 24]].concat(data.sellers[0].weekly.map(w => [`W${w.week}`, 9, "#,##0"]));
+  const weekRows = [];
+  data.sellers.forEach(s => shownBiz(s).forEach(b => weekRows.push([s.name, b.label, ...b.weekly])));
+  addSheet("Kg per week", weekCols, weekRows);
+  const buf = await wb.xlsx.writeBuffer();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  a.download = `Sales Goals ${data.year} W${data.weeks}.xlsx`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+document.getElementById("excelBtn").addEventListener("click", exportExcel);
+
+els.year.addEventListener("change", load);
+els.seller.addEventListener("change", render);
+
+async function checkSalesGoalsAccess(initFunction) {
+  const u = user();
+  const email = u && u.email ? u.email : "";
+  if (!email) { window.location.href = "https://dataforce.gsaforce.com/"; return; }
+  try {
+    const response = await fetch(`${API_BASE}/api/user_modules?email=${encodeURIComponent(email)}`, { headers: { "x-api-key": API_KEY } });
+    if (!response.ok) throw new Error("Permission check failed");
+    const access = await response.json();
+    sessionStorage.setItem("df_permissions", JSON.stringify(access));
+    const modules = (access.modules || []).map(m => String(m).toLowerCase().replace(/-/g, "_"));
+    if (!modules.includes("sales_goals")) {
+      showNoAccess("Your account is signed in, but this module has not been assigned to you.");
+      return;
+    }
+    const label = document.getElementById("userLabel");
+    if (label) label.textContent = u.name || email;
+    initFunction();
+  } catch (e) {
+    console.error("Error checking access to sales_goals:", e);
+    showNoAccess("We could not verify your access. Please try again or contact an administrator.");
+  }
+}
+
+fillYears();
+checkSalesGoalsAccess(load);
+</script>
+</body>
+</html>
