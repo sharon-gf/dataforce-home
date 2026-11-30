@@ -23,6 +23,7 @@
     { key: "booked", label: "Booked", href: "https://dataforce.gsaforce.com/booked-report/" },
     { key: "my_bookings", label: "My Bookings", href: "https://dataforce.gsaforce.com/my-bookings/" },
     { key: "sales_performance", label: "Sales Performance", href: "https://dataforce.gsaforce.com/sales-performance/" },
+    { key: "sales_goals", label: "Sales Goals", href: "https://dataforce.gsaforce.com/sales-goals/" },
     { key: "sales_tasks", label: "Sales Tasks", href: "https://dataforce.gsaforce.com/sales-tasks/" },
     { key: "bookings_table", label: "Bookings Table", href: "https://dataforce.gsaforce.com/bookings-table/" },
     { key: "booking_details", label: "Booking Details", href: "https://dataforce.gsaforce.com/booking-details/" },

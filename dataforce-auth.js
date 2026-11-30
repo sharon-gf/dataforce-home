@@ -30,6 +30,7 @@
     "booked",
     "my_bookings",
     "sales_performance",
+    "sales_goals",
     "sales_tasks",
     "bookings_table",
     "booking_details",
