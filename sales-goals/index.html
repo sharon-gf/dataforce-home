@@ -40,6 +40,13 @@
   .k p { margin:0; } .k .l { font-size:9px; letter-spacing:.08em; color:#7aaae8; text-transform:uppercase; font-weight:500; }
   .k .v { font-size:20px; font-weight:400; margin:4px 0 2px; color:#fff; } .k .s { font-size:10px; color:#8fa6c4; }
   .k .bar { height:4px; background:rgba(255,255,255,.1); border-radius:3px; margin-top:8px; overflow:hidden; } .k .bar i { display:block; height:100%; border-radius:3px; background:var(--acc2); }
+  .year-goal { background:var(--navy2); border:1px solid #2f4a75; border-left:4px solid #7aaae8; border-radius:6px; padding:10px 16px; min-width:300px; display:flex; gap:22px; align-items:center; }
+  .year-goal .yl { font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:#7aaae8; font-weight:500; }
+  .year-goal .yv { font-size:22px; color:#fff; margin-top:2px; }
+  .year-goal .ys { font-size:10px; color:#8fa6c4; }
+  .seg { display:inline-flex; background:rgba(255,255,255,.1); border-radius:6px; padding:2px; gap:2px; }
+  .seg button { border:0; background:transparent; color:#c8d8f0; font:inherit; font-size:10px; padding:3px 10px; border-radius:4px; cursor:pointer; }
+  .seg button.on { background:#fff; color:var(--navy); font-weight:500; }
   .av { width:44px; height:44px; border-radius:50%; background:var(--acc); color:#fff; display:grid; place-items:center; font-weight:500; flex:none; }
   table.tb { width:100%; border-collapse:collapse; font-size:12px; }
   table.tb th { text-align:right; font-weight:500; color:#c8d8f0; background:var(--hdr); font-size:9px; letter-spacing:.05em; text-transform:uppercase; padding:6px 8px; white-space:nowrap; }
@@ -103,7 +110,7 @@ const API_KEY = "We1ykcoHgFV16LPduzqw7qGJlMBPGE06U5L7y5Hg_6I";
 const MES = { Jan:'Ene', Feb:'Feb', Mar:'Mar', Apr:'Abr', May:'May', Jun:'Jun', Jul:'Jul', Aug:'Ago', Sep:'Sep', Oct:'Oct', Nov:'Nov', Dec:'Dic' };
 const MES12 = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 let D = null, MO = [], NW = 1, reqSeq = 0;
-const S = { seller:'TEAM', gsa:'ALL', open:false };
+const S = { seller:'TEAM', gsa:'ALL', open:false, heat:'t' };
 
 const f1 = v => (v ?? 0).toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
 const f0 = v => Math.round(v ?? 0).toLocaleString('en-US');
@@ -125,15 +132,18 @@ function setStatus(t) { const el = document.getElementById('statusText'); if (el
 function biz(s) {
   return s.businesses.map(b => {
     const gm = b.goal_ytd, t = sum(b.t), pr = sum(b.p);
-    return { g:b.gsa, m:b.t, mly:b.ly, ori:b.ori, des:b.des, gm, mgGoal:b.mg, t, ly:sum(b.ly), pr,
-             gt:gm ? sum(gm) : null, gp:gm ? sum(gm) * 1000 * (b.mg || 0) : null };
+    return { g:b.gsa, m:b.t, mly:b.ly, pm:b.p, ori:b.ori, des:b.des, gm, mgGoal:b.mg, t, ly:sum(b.ly), pr,
+             gt:gm ? sum(gm) : null, gp:gm ? sum(gm) * 1000 * (b.mg || 0) : null,
+             gy:b.goal ? sum(b.goal) : null, gpy:b.goal ? sum(b.goal) * 1000 * (b.mg || 0) : null };
   });
 }
 function agg(s, gsa) {
   const L = biz(s).filter(b => gsa === 'ALL' || b.g === gsa), G = L.filter(b => b.gm);
   const a = { L, t:sum(L.map(b=>b.t)), ly:sum(L.map(b=>b.ly)), pr:sum(L.map(b=>b.pr)), gt:sum(G.map(b=>b.gt)), gp:sum(G.map(b=>b.gp)),
     st:sum(G.map(b=>b.t)), sp:sum(G.map(b=>b.pr)),
-    m:MO.map((_, i) => sum(L.map(b => b.m[i]))), mly:MO.map((_, i) => sum(L.map(b => b.mly[i]))), gmo:MO.map((_, i) => sum(G.map(b => b.gm[i]))) };
+    m:MO.map((_, i) => sum(L.map(b => b.m[i]))), mly:MO.map((_, i) => sum(L.map(b => b.mly[i]))), gmo:MO.map((_, i) => sum(G.map(b => b.gm[i]))),
+    pmo:MO.map((_, i) => sum(L.map(b => b.pm[i]))), gpmo:MO.map((_, i) => sum(G.map(b => b.gm[i] * 1000 * (b.mgGoal || 0)))),
+    gy:sum(G.map(b => b.gy)), gpy:sum(G.map(b => b.gpy)) };
   a.pct = a.gt ? 100*a.st/a.gt : null; a.pp = a.gp ? 100*a.sp/a.gp : null; a.mg = a.t ? a.pr/a.t/1000 : null; a.gmg = a.gt ? a.gp/a.gt/1000 : null;
   a.vly = a.ly ? 100*(a.t/a.ly - 1) : null; a.gw = a.gt ? a.gt/NW : null; return a;
 }
@@ -164,15 +174,18 @@ function chartYear(a) {
     </div></div>`;
 }
 function bizBars(a) {
-  return `<div style="display:grid;gap:16px">${a.L.map(b => { const p = b.gt ? 100*b.t/b.gt : null, mx = Math.max(b.t, b.gt || 0, b.ly)*1.08 || 1;
+  const mx = Math.max(...a.L.map(b => Math.max(b.t, b.gt || 0, b.ly)), 1)*1.05;
+  return `<div style="display:grid;gap:16px">${a.L.map(b => { const p = b.gt ? 100*b.t/b.gt : null;
     return `<div><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:6px"><b style="font-weight:500">${esc(b.g)}</b><span class="num" style="color:var(--mut)">${f1(b.t)} t ${b.gt ? `de ${f1(b.gt)} t` : ''} &nbsp;${pill(p)}</span></div>
       <div style="position:relative;height:14px;background:var(--soft);border-radius:7px"><div style="position:absolute;left:0;top:0;bottom:0;width:${(100*b.t/mx).toFixed(1)}%;background:var(--acc2);border-radius:7px"></div>${b.gt ? `<div title="Meta YTD" style="position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);border-radius:2px;left:${(100*b.gt/mx).toFixed(1)}%"></div>` : ''}${b.ly ? `<div title="${D.year-1} YTD" style="position:absolute;top:3px;bottom:3px;width:3px;background:var(--ly);border-radius:2px;left:${(100*b.ly/mx).toFixed(1)}%"></div>` : ''}</div></div>`; }).join('')}
-    <div class="lg"><span><i style="background:var(--ink);width:3px;height:10px"></i>Meta YTD</span><span><i style="background:var(--ly);width:3px;height:10px"></i>${D.year-1} YTD</span></div></div>`;
+    <div class="lg"><span><i style="background:var(--ink);width:3px;height:10px"></i>Meta YTD</span><span><i style="background:var(--ly);width:3px;height:10px"></i>${D.year-1} YTD</span><span>Todas las barras en la misma escala</span></div></div>`;
 }
 function monthHeat(a) {
-  const rows = a.L.map(b => ({ n:b.g, m:b.m, g:b.gm })); if (a.L.length > 1) rows.push({ n:'Total', tot:1, m:a.m, g:a.gt ? a.gmo : null });
+  const P = S.heat === 'p', fmt = v => P ? usd(v) : f0(v) + ' t', fmtg = v => P ? usd(v) : f0(v);
+  const rows = a.L.map(b => ({ n:b.g, m:P ? b.pm : b.m, g:b.gm ? (P ? b.gm.map(x => x * 1000 * (b.mgGoal || 0)) : b.gm) : null }));
+  if (a.L.length > 1) rows.push({ n:'Total', tot:1, m:P ? a.pmo : a.m, g:a.gt ? (P ? a.gpmo : a.gmo) : null });
   return `<div style="overflow-x:auto"><table class="num" style="width:100%;border-collapse:separate;border-spacing:4px;font-size:11px;table-layout:fixed;min-width:760px"><tr><th style="width:130px"></th>${MO.map(m => `<th style="font-weight:500;color:var(--mut)">${m}</th>`).join('')}</tr>
-    ${rows.map(r => `<tr><td style="font-size:12px;${r.tot ? 'font-weight:500' : ''}">${esc(r.n)}</td>${r.m.map((v, i) => { const p = r.g && r.g[i] ? 100*v/r.g[i] : null; return `<td style="text-align:center;padding:8px 2px;border-radius:6px;background:${tint(p)}"><b style="font-size:12px;font-weight:500">${f0(v)} t</b><br><span style="color:${col(p)}">${p == null ? '' : p.toFixed(0) + '%'}</span>${r.g ? `<br><span style="color:var(--mut);font-size:10px">meta ${f0(r.g[i])}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
+    ${rows.map(r => `<tr><td style="font-size:12px;${r.tot ? 'font-weight:500' : ''}">${esc(r.n)}</td>${r.m.map((v, i) => { const p = r.g && r.g[i] ? 100*v/r.g[i] : null; return `<td style="text-align:center;padding:8px 2px;border-radius:6px;background:${tint(p)}"><b style="font-size:12px;font-weight:500">${fmt(v)}</b><br><span style="color:${col(p)}">${p == null ? '' : p.toFixed(0) + '%'}</span>${r.g ? `<br><span style="color:var(--mut);font-size:10px">meta ${fmtg(r.g[i])}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
 }
 function routes(a, kind) {
   const acc = {}; a.L.forEach(b => (b[kind] || []).forEach(([x, t]) => acc[x] = (acc[x] || 0) + t));
@@ -187,6 +200,10 @@ function detail(a) {
   return `<div style="overflow-x:auto"><table class="tb num"><tr><th>Negocio</th><th>Ton YTD</th><th>Meta ton YTD</th><th>% meta</th><th>Mg/kg</th><th>Meta mg/kg</th><th>Profit YTD</th><th>Meta profit</th><th>% profit</th><th>Prom ton/sem</th><th>Meta ton/sem</th><th>Ton ${D.year-1} YTD</th><th>vs ${D.year-1} YTD</th></tr>
     ${a.L.map(b => r(b.g, b)).join('')}${a.L.length > 1 ? r('Total', { t:a.t, gt:a.gt || null, pr:a.pr, gp:a.gp || null, ly:a.ly }, true) : ''}</table></div>`;
 }
+function yearGoal(a) {
+  if (!a.gy) return `<div class="year-goal"><div><p class="yl" style="margin:0">Meta ${D.year}</p><p class="yv" style="margin:0">Sin meta</p></div></div>`;
+  return `<div class="year-goal"><div><p class="yl" style="margin:0">Meta ${D.year} · año completo</p><p class="yv num" style="margin:0">${f1(a.gy)} t</p><p class="ys num" style="margin:0">${f1(a.gy/52)} t por semana</p></div><div><p class="yl" style="margin:0">Profit</p><p class="yv num" style="margin:0">${usd(a.gpy)}</p><p class="ys num" style="margin:0">margen $${(a.gpy/a.gy/1000).toFixed(2)} / kg</p></div></div>`;
+}
 function kpi(l, v, sub, p) { return `<div class="k"><p class="l">${l}</p><p class="v num">${v}</p><p class="s num">${sub}</p>${p != null ? `<div class="bar"><i style="width:${Math.min(p, 100)}%"></i></div>` : ''}</div>`; }
 const ytdLabel = () => `YTD 1 ene – ${fmtDay(D.end)}`;
 
@@ -197,7 +214,7 @@ function sellerView(s) {
   <section class="hero">
     <div>${gauge(a.pct, 'de la meta de toneladas YTD')}</div>
     <div>
-      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><div class="av">${ini(s.name)}</div><div><p style="margin:0;font-size:19px">${esc(s.name)} <span style="font-size:11px;color:#7aaae8">${esc(s.code)}${s.left ? ' · ya no está' : ''}</span></p><p style="margin:0;font-size:11px;color:#8fa6c4">${esc(S.gsa === 'ALL' ? a.L.map(b => b.g).join(' · ') : S.gsa)} · ${ytdLabel()}</p></div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px"><div class="av">${ini(s.name)}</div><div><p style="margin:0;font-size:19px">${esc(s.name)} <span style="font-size:11px;color:#7aaae8">${esc(s.code)}${s.left ? ' · ya no está' : ''}</span></p><p style="margin:0;font-size:11px;color:#8fa6c4">${esc(S.gsa === 'ALL' ? a.L.map(b => b.g).join(' · ') : S.gsa)} · ${ytdLabel()} · toneladas voladas</p></div></div>${yearGoal(a)}</div>
       <div class="kp">
         ${kpi('Toneladas YTD', f1(a.t) + ' t', a.gt ? 'meta ' + f1(a.gt) + ' t · ' + pc(a.pct) : 'sin meta', a.pct)}
         ${kpi('Profit YTD', usd(a.pr), a.gp ? 'meta ' + usd(a.gp) + ' · ' + pc(a.pp) : 'sin meta', a.pp)}
@@ -207,17 +224,16 @@ function sellerView(s) {
       </div>
     </div>
   </section>
+  <div class="card"><div class="ch"><h3>Detalle por negocio<small>${ytdLabel()}, contra la meta y contra ${D.year-1}</small></h3></div>${detail(a)}</div>
   <div class="g2">
     <div class="card"><div class="ch"><h3>Toneladas por mes contra la meta<small>${esc(S.gsa === 'ALL' ? 'todos los negocios' : S.gsa)}</small></h3></div>${chartMonth(a)}</div>
     <div class="card"><div class="ch"><h3>Cumplimiento por negocio<small>toneladas YTD</small></h3></div>${bizBars(a)}</div>
   </div>
-  <div class="card"><div class="ch"><h3>Avance del año<small>${ytdLabel()}</small></h3></div>${chartYear(a)}</div>
-  <div class="card">${S.open ? `<div class="ch"><h3>Mes a mes contra la meta<small>toneladas y % de la meta de cada mes (el mes en curso, proporcional a los días cerrados)</small></h3><button class="tog small" data-open="0">Cerrar</button></div>${monthHeat(a)}` : `<button class="tog" data-open="1">▸ Ver mes a mes contra la meta (mapa de calor)</button>`}</div>
+  <div class="card">${S.open ? `<div class="ch"><h3>Mes a mes contra la meta<small>${S.heat === 'p' ? 'profit contra meta de profit (meta en t × meta de margen por kg)' : 'toneladas contra meta del PPTO'} · el mes en curso, proporcional a los días cerrados</small></h3><div style="display:flex;gap:8px;align-items:center"><div class="seg"><button data-heat="t" class="${S.heat === 't' ? 'on' : ''}">Toneladas</button><button data-heat="p" class="${S.heat === 'p' ? 'on' : ''}">Profit</button></div><button class="tog small" data-open="0">Cerrar</button></div></div>${monthHeat(a)}` : `<button class="tog" data-open="1">▸ Ver mes a mes contra la meta (mapa de calor)</button>`}</div>
   <div class="g2" style="grid-template-columns:1fr 1fr">
     <div class="card"><div class="ch"><h3>Top orígenes<small>toneladas YTD y % del total</small></h3></div>${routes(a, 'ori')}</div>
     <div class="card"><div class="ch"><h3>Top destinos<small>toneladas YTD y % del total</small></h3></div>${routes(a, 'des')}</div>
-  </div>
-  <div class="card"><div class="ch"><h3>Detalle por negocio<small>${ytdLabel()}, contra la meta y contra ${D.year-1}</small></h3></div>${detail(a)}</div>`;
+  </div>`;
 }
 function teamView() {
   const rows = D.sellers.map(s => ({ s, a:agg(s, S.gsa) })).filter(x => x.a.L.length && (x.a.t || x.a.gt));
@@ -226,7 +242,8 @@ function teamView() {
   const gsas = [...new Set(rows.flatMap(x => x.a.L.map(b => b.g)))];
   const body = `<div style="overflow-x:auto"><table class="num" style="width:100%;border-collapse:separate;border-spacing:4px;font-size:11px;min-width:700px"><tr><th style="text-align:left;color:var(--mut);font-weight:500;width:170px">Vendedor</th><th style="color:var(--mut);font-weight:500">Total</th>${gsas.map(g => `<th style="color:var(--mut);font-weight:500">${esc(g)}</th>`).join('')}</tr>
     ${rows.map(({ s, a }) => `<tr data-go="${esc(s.code)}" style="cursor:pointer" title="Abrir el detalle de ${esc(s.name)}"><td style="font-size:12px;font-weight:500">${esc(s.name)}${s.left ? ' <span style="color:var(--mut);font-weight:400">· ya no está</span>' : ''}</td><td style="text-align:center;padding:9px 2px;border-radius:6px;background:var(--navy);color:#fff"><b style="font-weight:500">${a.pct == null ? 'sin meta' : a.pct.toFixed(0) + '%'}</b><br><span style="font-size:10px;color:#8fa6c4">${f1(a.t)} t</span></td>${gsas.map(g => { const b = a.L.find(x => x.g === g); if (!b) return `<td style="background:var(--soft);border-radius:6px;opacity:.5"></td>`; const p = b.gt ? 100*b.t/b.gt : null; return `<td style="text-align:center;padding:9px 2px;border-radius:6px;background:${tint(p)}"><b style="color:${col(p)};font-weight:500">${p == null ? 'sin meta' : p.toFixed(0) + '%'}</b><br><span style="font-size:10px;color:var(--mut)">${f1(b.t)} t${b.gt ? ' / ' + f1(b.gt) : ''}</span></td>`; }).join('')}</tr>`).join('')}</table></div>`;
-  return `<section class="hero"><div>${gauge(gt ? 100*st/gt : null, 'meta del equipo YTD')}</div><div><p style="margin:0 0 12px;font-size:19px">Equipo de ventas <span style="font-size:11px;color:#8fa6c4">${esc(S.gsa === 'ALL' ? 'todos los negocios' : S.gsa)} · ${ytdLabel()}</span></p><div class="kp">
+  const ya = { gy:sum(G.map(x => x.a.gy)), gpy:sum(G.map(x => x.a.gpy)) };
+  return `<section class="hero"><div>${gauge(gt ? 100*st/gt : null, 'meta del equipo YTD')}</div><div><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap"><p style="margin:0;font-size:19px">Equipo de ventas <span style="font-size:11px;color:#8fa6c4">${esc(S.gsa === 'ALL' ? 'todos los negocios' : S.gsa)} · ${ytdLabel()} · toneladas voladas</span></p>${yearGoal(ya)}</div><div class="kp">
     ${kpi('Toneladas YTD', f1(T) + ' t', 'meta ' + f1(gt) + ' t · ' + pc(gt ? 100*st/gt : null), gt ? 100*st/gt : null)}${kpi('Profit YTD', usd(sum(active.map(x => x.a.pr))), 'meta ' + usd(gp) + ' · ' + pc(gp ? 100*sp/gp : null), gp ? 100*sp/gp : null)}${kpi('Vendedores en meta', `${G.filter(x => x.a.pct >= 100).length} de ${G.length}`, 'toneladas YTD ≥ meta', null)}${kpi(`vs ${D.year-1} YTD`, ly ? ((T >= ly ? '+' : '') + (100*(T/ly-1)).toFixed(1) + '%') : '—', f1(ly) + ` t en ${D.year-1}`, null)}</div></div></section>
     <div class="card"><div class="ch"><h3>Cumplimiento del equipo<small>% de la meta de toneladas YTD por vendedor y negocio · clic en un vendedor para abrir su detalle</small></h3></div>${body}</div>`;
 }
@@ -249,6 +266,7 @@ function render() {
   history.replaceState(null, '', S.seller !== 'TEAM' ? `#${encodeURIComponent(S.seller)}` : location.pathname + location.search);
   m.innerHTML = S.seller === 'TEAM' ? teamView() : sellerView(D.sellers.find(s => s.code === S.seller));
   m.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { S.open = b.dataset.open === '1'; render(); });
+  m.querySelectorAll('[data-heat]').forEach(b => b.onclick = () => { S.heat = b.dataset.heat; render(); });
   m.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { S.seller = b.dataset.go; S.gsa = 'ALL'; render(); window.scrollTo(0, 0); });
 }
 async function load() {
@@ -261,7 +279,7 @@ async function load() {
     if (seq !== reqSeq) return;
     if (!res.ok) throw new Error(body.detail || `Error ${res.status}`);
     D = body; MO = D.months.map(x => MES[x] || x); NW = D.weeks || 1;
-    document.getElementById('hdrMeta').innerHTML = D.end ? `SEMANAS CERRADAS AL ${fmtDay(D.end).toUpperCase()}<br>vs mismo período ${D.year-1}` : '';
+    document.getElementById('hdrMeta').innerHTML = D.end ? `TONELADAS VOLADAS · SEMANAS CERRADAS AL ${fmtDay(D.end).toUpperCase()}<br>vs mismo período ${D.year-1}` : '';
     document.getElementById('goalsBtn').hidden = !D.can_edit;
     setStatus('Ready');
     render();
