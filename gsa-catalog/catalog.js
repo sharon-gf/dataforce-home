@@ -9,8 +9,27 @@ let loaded = false;
 let loadRevision = 0;
 let refreshedGoogleToken = null;
 let googleButtonLoaded = false;
+let renewingSession = false;
 
 class CatalogSessionExpired extends Error {}
+
+async function renewCatalogSession({ credential }) {
+  if (!credential || renewingSession) return;
+  renewingSession = true;
+  ui.status.textContent = "Validando tu sesión de Dataforce…";
+  try {
+    // Finish saving the shared session before loading the page so it survives reopening.
+    const sharedToken = await DataforceAuth.establishSession(credential);
+    DataforceAuth.setItem("df_google_id_token", credential);
+    refreshedGoogleToken = sharedToken;
+  } catch {
+    // A verified Google credential can still open the catalog while session issuance is unavailable.
+    refreshedGoogleToken = credential;
+  } finally {
+    renewingSession = false;
+  }
+  await loadCatalog();
+}
 
 function offerGoogleSignIn() {
   const container = ui["google-login"];
@@ -23,14 +42,12 @@ function offerGoogleSignIn() {
   script.onload = () => {
     google.accounts.id.initialize({
       client_id: "911713216717-0434lgkd25hk5jf62jam67go19h78vsg.apps.googleusercontent.com",
-      callback: ({ credential }) => {
-        refreshedGoogleToken = credential;
-        // Save a renewed Dataforce session when Google confirms the same account.
-        DataforceAuth.establishSession(credential).catch(() => {});
-        loadCatalog();
-      }
+      auto_select: true,
+      use_fedcm_for_prompt: true,
+      callback: renewCatalogSession
     });
     google.accounts.id.renderButton(container, { theme: "outline", text: "signin_with", locale: "es" });
+    google.accounts.id.prompt();
   };
   script.onerror = () => {
     googleButtonLoaded = false;
@@ -54,7 +71,7 @@ async function catalogRequest(path) {
     if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "No se pudo completar la solicitud.");
     return data;
   }
-  throw new CatalogSessionExpired("Confirma tu sesión de Google para ver los GSAs.");
+  throw new CatalogSessionExpired("Estamos intentando recuperar tu sesión. Si Google lo solicita, confirma tu cuenta aquí.");
 }
 
 function showRows() {
