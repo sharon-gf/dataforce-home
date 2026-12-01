@@ -7,11 +7,43 @@ let rows = [];
 let labels = {};
 let loaded = false;
 let loadRevision = 0;
+let refreshedGoogleToken = null;
+let googleButtonLoaded = false;
+
+class CatalogSessionExpired extends Error {}
+
+function offerGoogleSignIn() {
+  const container = ui["google-login"];
+  container.hidden = false;
+  if (googleButtonLoaded) return;
+  googleButtonLoaded = true;
+  const script = document.createElement("script");
+  script.src = "https://accounts.google.com/gsi/client";
+  script.async = true;
+  script.onload = () => {
+    google.accounts.id.initialize({
+      client_id: "911713216717-0434lgkd25hk5jf62jam67go19h78vsg.apps.googleusercontent.com",
+      callback: ({ credential }) => {
+        refreshedGoogleToken = credential;
+        loadCatalog();
+      }
+    });
+    google.accounts.id.renderButton(container, { theme: "outline", text: "signin_with", locale: "es" });
+  };
+  script.onerror = () => {
+    googleButtonLoaded = false;
+    const link = document.createElement("a");
+    link.href = "../";
+    link.textContent = "Volver al inicio de Dataforce";
+    container.replaceChildren(link);
+  };
+  document.head.append(script);
+}
 
 async function catalogRequest(path) {
-  const shared = await DataforceAuth.getSessionToken();
-  const google = DataforceAuth.getItem("df_google_id_token");
-  for (const token of new Set([shared, google].filter(Boolean))) {
+  const shared = refreshedGoogleToken ? null : await DataforceAuth.getSessionToken();
+  const credential = refreshedGoogleToken || DataforceAuth.getItem("df_google_id_token");
+  for (const token of new Set([shared, credential].filter(Boolean))) {
     const response = await fetchWithTimeout(CATALOG_API + "/api/gsa-catalog" + path, {
       headers: { Authorization: "Bearer " + token }
     }, 40000);
@@ -20,7 +52,7 @@ async function catalogRequest(path) {
     if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "No se pudo completar la solicitud.");
     return data;
   }
-  throw new Error("La sesión venció. Vuelve al inicio de Dataforce y entra con Google.");
+  throw new CatalogSessionExpired("Confirma tu sesión de Google para ver los GSAs.");
 }
 
 function showRows() {
@@ -70,9 +102,15 @@ async function loadCatalog() {
       ...data.businesses.map(item => new Option(item.label, item.key)));
     ui.assignment.value = current || "";
     loaded = true;
+    ui["google-login"].hidden = true;
     showRows();
   } catch (error) {
-    if (revision === loadRevision) ui.status.textContent = error.message;
+    if (revision !== loadRevision) return;
+    ui.status.textContent = error.message;
+    if (error instanceof CatalogSessionExpired) {
+      refreshedGoogleToken = null;
+      offerGoogleSignIn();
+    }
   }
 }
 
