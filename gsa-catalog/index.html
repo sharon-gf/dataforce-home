@@ -12,22 +12,13 @@ header { background: #102541; color: white; padding: 20px max(24px, calc((100vw 
 header a { color: #d9e9ff; }
 h1 { font-size: 28px; margin: 10px 0 0; }
 main { max-width: 1248px; margin: auto; padding: 28px 24px; }
-.toolbar, .actions { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 label { display: grid; gap: 5px; font-weight: 600; }
-input, select, textarea, button { font: inherit; padding: 9px 12px; border: 1px solid #b9c6d6; border-radius: 6px; background: white; color: inherit; }
-button { cursor: pointer; font-weight: 600; }
-.primary { background: #174f9d; border-color: #174f9d; color: white; }
-button:disabled { opacity: .6; cursor: wait; }
+input, select { font: inherit; padding: 9px 12px; border: 1px solid #b9c6d6; border-radius: 6px; background: white; color: inherit; }
 .table-wrap { overflow: auto; border: 1px solid #d7e0ec; border-radius: 8px; background: white; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; text-align: left; }
 th, td { border-bottom: 1px solid #e5ebf3; padding: 12px; }
 th { background: #eaf0f8; white-space: nowrap; }
-dialog { width: min(94vw, 480px); border: 1px solid #cbd5e3; border-radius: 10px; padding: 24px; color: inherit; }
-dialog::backdrop { background: #14284580; }
-dialog h2 { margin-top: 0; }
-form label { margin: 12px 0; }
-.actions { justify-content: end; }
-#edit-error { color: #952c39; }
 </style>
 </head>
 <body>
@@ -36,37 +27,23 @@ form label { margin: 12px 0; }
   <h1>Catálogo de GSAs</h1>
 </header>
 <main hidden>
+  <p>Vista de solo lectura del catálogo.</p>
   <div class="toolbar">
     <label>Buscar GSA o alias <input id="search" type="search"></label>
     <label>Año <input id="year" type="number" min="2000" max="2099" value="2026"></label>
     <label>Asignación <select id="assignment"></select></label>
     <label>Movimiento <select id="activity"><option value="">Todos</option><option value="zero">Sin guías</option><option value="active">Con guías</option></select></label>
-    <button id="add" class="primary" disabled>Agregar GSA</button>
   </div>
   <p id="status" role="status"></p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>GSA</th><th>Alias</th><th>Negocio</th><th>Regla</th><th>Guías</th><th>Último movimiento</th><th>Acción</th></tr></thead>
+      <thead><tr><th>GSA</th><th>Alias</th><th>Negocio</th><th>Regla</th><th>Guías</th><th>Último movimiento</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
 </main>
-<dialog id="editor" aria-labelledby="editor-title">
-  <form id="edit-form">
-    <h2 id="editor-title">Editar GSA</h2>
-    <label>GSA <input id="gsa" required maxlength="120"></label>
-    <label>Alias de bookings <input id="alias" maxlength="120"></label>
-    <label>Negocio <select id="business"></select></label>
-    <label>Notas <textarea id="notes" rows="3" maxlength="1000"></textarea></label>
-    <p id="edit-error" role="alert"></p>
-    <div class="actions">
-      <button id="cancel" type="button">Cancelar</button>
-      <button id="save" class="primary">Guardar</button>
-    </div>
-  </form>
-</dialog>
 <script src="../dataforce-auth.js"></script>
 <script src="../permission-guard.js"></script>
-<script src="catalog.js" defer></script>
+<script src="catalog.js?v=review-1" defer></script>
 </body>
 </html>
