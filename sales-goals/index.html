@@ -41,6 +41,8 @@
   .ch h3 small { text-transform:none; letter-spacing:0; color:#7aaae8; font-size:10px; margin-left:8px; }
   .ch input { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); color:#fff; font:inherit; font-size:11px; padding:3px 8px; border-radius:4px; width:170px; }
   .ch input::placeholder { color:#8fa6c4; }
+  .cg-sel { font:inherit; font-size:11px; height:24px; border:1px solid rgba(255,255,255,.25); border-radius:5px; padding:0 6px; background:rgba(255,255,255,.1); color:#fff; }
+  .cg-sel option { color:var(--ink); }
   .chtools { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .g2 { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:12px; }
   .hero { background:var(--navy); color:#fff; border-radius:6px; padding:18px 22px; display:grid; grid-template-columns:250px minmax(0,1fr); gap:22px; align-items:center; }
@@ -94,6 +96,21 @@
   .tabs button.on { background:var(--hdr); color:#fff; font-weight:500; }
   .back { border:1px solid var(--line); background:#fff; color:var(--ink); font:inherit; font-size:12px; padding:6px 14px; border-radius:6px; cursor:pointer; justify-self:start; }
   .back:hover { border-color:var(--acc2); color:var(--acc); }
+  /* 1 dec, cony: origin and destination pickers with checkboxes, in the routes card */
+  .rbar { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; padding:10px 12px; border-bottom:1px solid var(--line); background:var(--surface2); }
+  .rbar .f { display:flex; flex-direction:column; gap:4px; position:relative; }
+  .rbar label.t { font-size:9px; font-weight:500; letter-spacing:.08em; color:var(--mut); text-transform:uppercase; }
+  .dd-btn { font:inherit; font-size:12px; height:30px; border:1px solid var(--line); border-radius:5px; padding:0 10px; background:#fff; color:var(--ink); min-width:190px; text-align:left; cursor:pointer; }
+  .dd-panel { position:absolute; top:calc(100% + 4px); left:0; z-index:60; background:#fff; border:1px solid var(--line); border-radius:6px; padding:8px; width:240px; box-shadow:0 10px 30px rgba(13,31,60,.18); }
+  .dd-panel input[type=search] { width:100%; box-sizing:border-box; font:inherit; font-size:12px; height:28px; border:1px solid var(--line); border-radius:4px; padding:0 8px; margin-bottom:6px; }
+  .dd-links { display:flex; gap:12px; padding:2px 4px 6px; border-bottom:1px solid var(--line); margin-bottom:4px; font-size:11px; }
+  .dd-links a { color:var(--acc); cursor:pointer; }
+  .dd-list { max-height:260px; overflow:auto; }
+  .dd-opt { display:flex; gap:8px; align-items:center; padding:4px 6px; border-radius:4px; font-size:12px; cursor:pointer; white-space:nowrap; }
+  .dd-opt:hover { background:var(--soft); }
+  .dd-opt span { margin-left:auto; color:var(--mut); font-size:11px; }
+  .rbar .seg { background:var(--soft); }
+  .rbar .seg button { color:var(--ink); font-size:11px; padding:5px 12px; }
   .fbar { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
   .fbar .f { display:flex; flex-direction:column; gap:4px; }
   .fbar label { font-size:9px; font-weight:500; letter-spacing:.08em; color:var(--mut); text-transform:uppercase; }
@@ -155,7 +172,8 @@ const MES = { Jan:'Ene', Feb:'Feb', Mar:'Mar', Apr:'Abr', May:'May', Jun:'Jun', 
 const MES12 = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 let D = null, B = null, MO = [], NW = 1, reqSeq = 0, bdSeq = 0;
 // sel: chosen salespeople (one = their detail; several = team view). f: client/product/route filter on the whole page.
-const S = { tab:'goals', back:null, sel:null, gsa:'ALL', open:false, heat:'t', chart:'t', place:'t', rmode:'bkg', f:{},
+// cgsa: business shown in the monthly chart only. f.ori / f.des: chosen origins and destinations (booking or segment, per rmode).
+const S = { tab:'goals', back:null, sel:null, gsa:'ALL', cgsa:'ALL', dd:null, open:false, heat:'t', chart:'t', place:'t', rmode:'bkg', f:{},
             sort:{ product:'t', customer:'t', route:'t' }, all:{ customer:false, route:false }, q:{ customer:'', route:'' } };
 
 const f1 = v => (v ?? 0).toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
@@ -283,11 +301,14 @@ function bdRows(skip) {
   return B.rows.filter(r => S.sel.has(r[0]) && !left.has(r[0]) && (S.gsa === 'ALL' || r[1] === S.gsa)
     && (skip === 'customer' || !S.f.customer || r[3] === S.f.customer)
     && (skip === 'product' || !S.f.product || r[2] === S.f.product)
-    && (skip === 'route' || !S.f.route || r[S.f.route_mode === 'seg' ? 5 : 4] === S.f.route));
+    && (skip === 'ori' || !S.f.ori || S.f.ori.includes(endOf(r, 0)))
+    && (skip === 'des' || !S.f.des || S.f.des.includes(endOf(r, 1))));
 }
+// Origin (0) or destination (1) of a row, by booking or by segment (first to last air leg).
+const endOf = (r, i) => String(r[S.rmode === 'seg' ? 5 : 4] || '').split('-')[i] || '';
 function bdGroup(kind) {
   const idx = kind === 'route' ? (S.rmode === 'seg' ? 5 : 4) : DIM[kind], m = {};
-  bdRows(kind).forEach(r => { const d = m[r[idx]] || (m[r[idx]] = { k:r[idx], t:0, p:0, ly:0, n:0 }); if (r[6]) d.ly += r[7]; else { d.t += r[7]; d.p += r[8]; d.n += r[9]; } });
+  bdRows(kind === 'route' ? null : kind).forEach(r => { const d = m[r[idx]] || (m[r[idx]] = { k:r[idx], t:0, p:0, ly:0, n:0 }); if (r[6]) d.ly += r[7]; else { d.t += r[7]; d.p += r[8]; d.n += r[9]; } });
   return Object.values(m).filter(x => x.t > 0 || x.ly > 0);
 }
 function bdTable(kind, label) {
@@ -298,7 +319,7 @@ function bdTable(kind, label) {
   const q = (S.q[kind] || '').toLowerCase();
   if (q) list = list.filter(x => x.k.toLowerCase().includes(q));
   const showAll = kind === 'product' || S.all[kind] || q, shown = showAll ? list : list.slice(0, 10), mx = Math.max(...list.map(x => x.t), 1);
-  const cur = kind === 'route' ? (S.f.route_mode === S.rmode ? S.f.route : null) : S.f[kind];
+  const cur = kind === 'route' ? (S.f.ori && S.f.des && S.f.ori.length === 1 && S.f.des.length === 1 ? S.f.ori[0] + '-' + S.f.des[0] : null) : S.f[kind];
   const th = (k, n) => `<th class="sort${key === k ? ' sorted' : ''}" data-sort="${kind}:${k}" title="Ordenar de mayor a menor">${n}${key === k ? ' ▼' : ''}</th>`;
   return `<div style="overflow:auto;max-height:520px"><table class="tb num"><tr><th>#</th><th class="name">${label}</th>${th('t', 'Ton YTD')}<th>% del total</th>${th('n', 'Guías')}${th('p', 'Profit total')}${th('mg', 'Mg/kg')}<th class="sep">Ton ${D.year-1}</th><th>vs ${D.year-1}</th></tr>
     ${shown.map((x, i) => `<tr class="pick${cur === x.k ? ' chosen' : ''}" data-pick="${kind}" data-key="${esc(x.k)}" title="Filtrar la página por ${esc(kind === 'route' ? route(x.k) : x.k)}"><td style="color:var(--mut)">${i+1}</td><td class="name">${esc(kind === 'route' ? route(x.k) : x.k)}</td><td>${ft(x.t)}</td><td><span class="share"><i style="width:${(100*Math.max(x.t,0)/mx).toFixed(0)}%"></i></span>${(100*x.t/tot).toFixed(1)}%</td><td>${x.n}</td><td>${usd(x.p)}</td><td>${x.t ? '$' + (x.p/x.t/1000).toFixed(2) : '—'}</td><td class="sep" style="color:var(--mut)">${x.ly ? ft(x.ly) : '—'}</td><td>${vsCell(x.t, x.ly)}</td></tr>`).join('')}
@@ -310,12 +331,28 @@ function breakdownCards() {
   return `
   <section class="card"><div class="ch"><h3>Por producto<small>${sub}</small></h3></div>${bdTable('product', 'Producto')}</section>
   <section class="card"><div class="ch"><h3>Por cliente<small>nombre agrupado según Customers</small></h3><div class="chtools"><input data-q="customer" placeholder="Buscar cliente" value="${esc(S.q.customer)}"><button class="tog small" data-all="customer">${S.all.customer ? 'Ver top 10' : 'Ver todos'}</button></div></div>${bdTable('customer', 'Cliente')}</section>
-  <section class="card"><div class="ch"><h3>Por ruta<small>${S.rmode === 'seg' ? 'solo vuelo: del primer al último tramo en avión, sin camión' : 'origen y destino del booking, incluye tramos en camión'}</small></h3><div class="chtools"><input data-q="route" placeholder="Buscar ruta, ej. MIA o SCL" value="${esc(S.q.route)}"><button class="tog small" data-all="route">${S.all.route ? 'Ver top 10' : 'Ver todas'}</button></div></div>${bdTable('route', 'Ruta')}</section>`;
+  <section class="card" style="overflow:visible"><div class="ch"><h3>Por ruta<small>${S.rmode === 'seg' ? 'por segmento: del primer al último tramo en avión, sin camión' : 'origen y destino del booking, incluye tramos en camión'}</small></h3><div class="chtools"><button class="tog small" data-all="route">${S.all.route ? 'Ver top 10' : 'Ver todas'}</button></div></div>
+    <div class="rbar">${placePick('ori', 'Origen', 'Todos los orígenes')}${placePick('des', 'Destino', 'Todos los destinos')}
+      <div class="f"><label class="t">Origen y destino por</label><div class="seg"><button data-rmode="bkg" class="${S.rmode === 'bkg' ? 'on' : ''}">Booking</button><button data-rmode="seg" class="${S.rmode === 'seg' ? 'on' : ''}">Segmento</button></div></div>
+      ${S.f.ori || S.f.des ? `<button class="clear" data-unf="route" style="height:30px;border:1px solid var(--line);background:#fff;border-radius:5px;padding:0 12px;font:inherit;font-size:12px;cursor:pointer">Quitar origen y destino</button>` : ''}
+    </div>${bdTable('route', 'Ruta')}</section>`;
+}
+// Checkbox picker of origins or destinations, with the tons of each one under the other filters.
+function placePick(k, label, all) {
+  const chosen = S.f[k] || [], tons = {};
+  bdRows(k).forEach(r => { if (!r[6]) { const x = endOf(r, k === 'ori' ? 0 : 1); if (x) tons[x] = (tons[x] || 0) + r[7]; } });
+  chosen.forEach(x => { if (!(x in tons)) tons[x] = 0; });
+  const list = Object.entries(tons).sort((a, b) => b[1] - a[1]);
+  const txt = !chosen.length ? all : chosen.length <= 3 ? chosen.join(', ') : `${chosen.length} ${k === 'ori' ? 'orígenes' : 'destinos'}`;
+  return `<div class="f"><label class="t">${label}</label><button class="dd-btn" data-dd="${k}">${esc(txt)} ▾</button>${S.dd === k ? `<div class="dd-panel" data-ddp="${k}">
+    <input type="search" data-ddq placeholder="Buscar, ej. MIA">
+    <div class="dd-links"><a data-ddall="${k}">Todos</a><a data-ddclose>Listo</a></div>
+    <div class="dd-list">${list.map(([x, t]) => `<label class="dd-opt" data-code="${esc(x)}"><input type="checkbox" value="${esc(x)}" ${chosen.includes(x) ? 'checked' : ''}>${esc(x)}<span>${ft(t)} t</span></label>`).join('') || '<p style="color:var(--mut);font-size:12px;margin:6px">Sin datos.</p>'}</div></div>` : ''}</div>`;
 }
 function chipsBar() {
   if (!filtered()) return '';
-  const lab = { customer:'Cliente', product:'Producto', route:'Ruta' };
-  return `<div class="chips"><b style="font-weight:500">Filtrado por:</b>${['product','customer','route'].filter(k => S.f[k]).map(k => `<span class="chip">${lab[k]}${k === 'route' ? (S.f.route_mode === 'seg' ? ' (vuelo)' : ' (booking)') : ''}: <b style="font-weight:500">${esc(k === 'route' ? route(S.f[k]) : S.f[k])}</b><button data-unf="${k}" title="Quitar filtro">✕</button></span>`).join('')}<button class="tog small" data-unf="all" style="background:#fff;color:#6b4a00;border-color:#e6c46d">Quitar todos</button><span style="margin-left:auto;font-size:11px">Clic de nuevo en la fila elegida para quitar su filtro.</span></div>`;
+  const lab = { customer:'Cliente', product:'Producto', ori:'Origen', des:'Destino' }, by = S.rmode === 'seg' ? ' (segmento)' : ' (booking)';
+  return `<div class="chips"><b style="font-weight:500">Filtrado por:</b>${['product','customer','ori','des'].filter(k => S.f[k]).map(k => `<span class="chip">${lab[k]}${k === 'ori' || k === 'des' ? by : ''}: <b style="font-weight:500">${esc(Array.isArray(S.f[k]) ? S.f[k].join(', ') : S.f[k])}</b><button data-unf="${k}" title="Quitar filtro">✕</button></span>`).join('')}<button class="tog small" data-unf="all" style="background:#fff;color:#6b4a00;border-color:#e6c46d">Quitar todos</button><span style="margin-left:auto;font-size:11px">Clic de nuevo en la fila elegida para quitar su filtro.</span></div>`;
 }
 
 // "← Volver": back to the selection before opening one salesperson (1 dec, cony).
@@ -332,15 +369,12 @@ function analysisView() {
   const box = (l, v, ly2, vs) => `<div class="k"><p class="l">${l}</p><p class="v num">${v}</p><p class="s num"><span>${D.year-1}: ${ly2}</span><b>${vs}</b></p></div>`;
   const all = B.rows.filter(r => S.sel.has(r[0]) && (S.gsa === 'ALL' || r[1] === S.gsa));
   const opts = idx => [...new Set(all.map(r => r[idx]))].sort();
-  const ri = S.rmode === 'seg' ? 5 : 4;
   const names = S.sel.size === D.sellers.length ? 'todo el equipo' : selected().map(s => s.name).join(', ');
   return `${S.sel.size === 1 ? backBtn() : ''}
-  <section class="card"><div class="ch"><h3>Filtros<small>${esc(names)} · ${esc(S.gsa === 'ALL' ? 'todos los negocios' : S.gsa)} · vendedores y negocio se eligen en la barra azul</small></h3></div>
+  <section class="card"><div class="ch"><h3>Filtros<small>${esc(names)} · ${esc(S.gsa === 'ALL' ? 'todos los negocios' : S.gsa)} · vendedores y negocio se eligen en la barra azul · origen y destino, abajo en la tabla de rutas</small></h3></div>
     <div class="fbar">
       <div class="f"><label>Producto</label><select data-fsel="product"><option value="">Todos los productos</option>${opts(2).map(x => `<option ${S.f.product === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
       <div class="f"><label>Cliente</label><input data-flist="customer" list="dlCust" placeholder="Todos los clientes" value="${esc(S.f.customer || '')}"><datalist id="dlCust">${opts(3).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
-      <div class="f"><label>Ruta (${S.rmode === 'seg' ? 'vuelo' : 'booking'})</label><input data-flist="route" list="dlRoute" placeholder="Todas las rutas, ej. MIA-SCL" value="${esc(S.f.route_mode === S.rmode ? (S.f.route || '') : '')}"><datalist id="dlRoute">${opts(ri).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
-      <div class="f"><label>Ruta por</label><div class="seg" style="background:var(--soft)"><button data-rmode="bkg" class="${S.rmode === 'bkg' ? 'on' : ''}" style="color:var(--ink)">Booking</button><button data-rmode="seg" class="${S.rmode === 'seg' ? 'on' : ''}" style="color:var(--ink)">Vuelo</button></div></div>
       ${filtered() ? `<button class="clear" data-unf="all">Quitar filtros</button>` : ''}
     </div>
   </section>
@@ -357,6 +391,9 @@ function analysisView() {
 // ---------- views ----------
 function sellerView(s) {
   const a = agg([s], S.gsa);
+  // 1 dec, cony: the monthly chart has its own business picker (only the seller's businesses in the page filter).
+  if (S.cgsa !== 'ALL' && !a.L.some(b => b.g === S.cgsa)) S.cgsa = 'ALL';
+  const cg = S.cgsa;
   return `${backBtn()}
   <section class="hero">
     <div>${gauge(a.pct, 'de la meta de toneladas YTD')}</div>
@@ -367,7 +404,7 @@ function sellerView(s) {
   </section>
   <div class="card"><div class="ch"><h3>Detalle por negocio<small>${ytdLabel()}, contra la meta y contra ${D.year-1}</small></h3></div>${detail(a)}</div>
   <div class="g2">
-    <div class="card"><div class="ch"><h3>${S.chart === 'p' ? 'Profit' : 'Toneladas'} por mes contra la meta<small>${esc(S.gsa === 'ALL' ? 'todos los negocios' : S.gsa)}</small></h3><div class="seg"><button data-chart="t" class="${S.chart === 't' ? 'on' : ''}">Toneladas</button><button data-chart="p" class="${S.chart === 'p' ? 'on' : ''}">Profit</button></div></div>${chartMonth(a)}</div>
+    <div class="card"><div class="ch"><h3>${S.chart === 'p' ? 'Profit' : 'Toneladas'} por mes contra la meta<small>${esc(cg === 'ALL' ? 'todos los negocios' : cg)}</small></h3><div class="chtools">${a.L.length > 1 ? `<select data-cgsa class="cg-sel" title="Negocio del gráfico"><option value="ALL">Todos los negocios</option>${a.L.map(b => `<option value="${esc(b.g)}" ${cg === b.g ? 'selected' : ''}>${esc(b.g)}</option>`).join('')}</select>` : ''}<div class="seg"><button data-chart="t" class="${S.chart === 't' ? 'on' : ''}">Toneladas</button><button data-chart="p" class="${S.chart === 'p' ? 'on' : ''}">Profit</button></div></div></div>${chartMonth(cg === 'ALL' ? a : agg([s], cg))}</div>
     <div class="card"><div class="ch"><h3>Cumplimiento por negocio<small>toneladas YTD</small></h3></div>${bizBars(a)}</div>
   </div>
   <div class="card">${S.open ? `<div class="ch"><h3>Mes a mes contra la meta<small>${S.heat === 'p' ? 'profit contra meta de profit (meta en t × meta de margen por kg)' : 'toneladas contra meta del PPTO'} · el mes en curso, proporcional a los días cerrados</small></h3><div style="display:flex;gap:8px;align-items:center"><div class="seg"><button data-heat="t" class="${S.heat === 't' ? 'on' : ''}">Toneladas</button><button data-heat="p" class="${S.heat === 'p' ? 'on' : ''}">Profit</button></div><button class="tog small" data-open="0">Cerrar</button></div></div>${monthHeat(a)}` : `<button class="tog" data-open="1">▸ Ver mes a mes contra la meta (mapa de calor)</button>`}</div>
@@ -425,26 +462,42 @@ function render() {
   m.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { S.sel = S.back && S.back.size > 1 ? new Set(S.back) : new Set(D.sellers.map(s => s.code)); S.back = null; S.gsa = 'ALL'; render(); window.scrollTo(0, 0); });
   m.querySelectorAll('[data-fsel]').forEach(el => el.onchange = () => { if (el.value) S.f[el.dataset.fsel] = el.value; else delete S.f[el.dataset.fsel]; render(); });
   m.querySelectorAll('[data-flist]').forEach(el => el.onchange = () => { const k = el.dataset.flist, v = el.value.trim();
-    if (k === 'route') { if (v) { S.f.route = v.replace(/\s*→\s*/, '-').toUpperCase(); S.f.route_mode = S.rmode; } else { delete S.f.route; delete S.f.route_mode; } }
-    else if (v) S.f[k] = v; else delete S.f[k];
+    if (v) S.f[k] = v; else delete S.f[k];
     render(); });
+  m.querySelectorAll('[data-cgsa]').forEach(el => el.onchange = () => { S.cgsa = el.value; render(); });
+  m.querySelectorAll('[data-dd]').forEach(b => b.onclick = e => { e.stopPropagation(); S.dd = S.dd === b.dataset.dd ? null : b.dataset.dd; render(); const q = m.querySelector('[data-ddq]'); if (q) q.focus(); });
+  m.querySelectorAll('[data-ddp]').forEach(pn => {
+    const k = pn.dataset.ddp;
+    pn.onclick = e => e.stopPropagation();
+    pn.querySelector('[data-ddq]').oninput = e => { const q = e.target.value.trim().toUpperCase(); pn.querySelectorAll('.dd-opt').forEach(o => { o.style.display = o.dataset.code.includes(q) ? '' : 'none'; }); };
+    pn.querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => {
+      const c = [...pn.querySelectorAll('input[type=checkbox]:checked')].map(i => i.value);
+      if (c.length) S.f[k] = c; else delete S.f[k];
+      const q = pn.querySelector('[data-ddq]').value; render();
+      const again = m.querySelector('[data-ddq]'); if (again && q) { again.value = q; again.dispatchEvent(new Event('input')); }
+    });
+    pn.querySelector('[data-ddall]').onclick = () => { delete S.f[k]; render(); };
+    pn.querySelector('[data-ddclose]').onclick = () => { S.dd = null; render(); };
+  });
   m.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { S.open = b.dataset.open === '1'; render(); });
   m.querySelectorAll('[data-heat]').forEach(b => b.onclick = () => { S.heat = b.dataset.heat; render(); });
   m.querySelectorAll('[data-chart]').forEach(b => b.onclick = () => { S.chart = b.dataset.chart; render(); });
   m.querySelectorAll('[data-place]').forEach(b => b.onclick = () => { S.place = b.dataset.place; render(); });
-  m.querySelectorAll('[data-rmode]').forEach(b => b.onclick = () => { S.rmode = b.dataset.rmode; render(); });
+  // Booking and segment have different origins and destinations, so switching clears them.
+  m.querySelectorAll('[data-rmode]').forEach(b => b.onclick = () => { if (S.rmode !== b.dataset.rmode) { S.rmode = b.dataset.rmode; delete S.f.ori; delete S.f.des; S.dd = null; } render(); });
   m.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { S.all[b.dataset.all] = !S.all[b.dataset.all]; render(); });
   m.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.sort.split(':'); S.sort[k] = v; render(); });
-  m.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { S.back = new Set(S.sel); S.sel = new Set([b.dataset.go]); S.gsa = 'ALL'; render(); window.scrollTo(0, 0); });
+  m.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { S.back = new Set(S.sel); S.sel = new Set([b.dataset.go]); S.gsa = 'ALL'; S.cgsa = 'ALL'; render(); window.scrollTo(0, 0); });
   m.querySelectorAll('[data-q]').forEach(inp => inp.oninput = () => { S.q[inp.dataset.q] = inp.value; const pos = inp.selectionStart; render(); const again = document.querySelector(`[data-q="${inp.dataset.q}"]`); if (again) { again.focus(); again.setSelectionRange(pos, pos); } });
   m.querySelectorAll('[data-pick]').forEach(tr => tr.onclick = () => {
     const kind = tr.dataset.pick, key = tr.dataset.key;
-    if (kind === 'route') { if (S.f.route === key && S.f.route_mode === S.rmode) { delete S.f.route; delete S.f.route_mode; } else { S.f.route = key; S.f.route_mode = S.rmode; } }
+    if (kind === 'route') { const [o, d] = key.split('-'); if (S.f.ori && S.f.des && S.f.ori.join() === o && S.f.des.join() === d) { delete S.f.ori; delete S.f.des; } else { S.f.ori = [o]; S.f.des = [d]; } }
     else if (S.f[kind] === key) delete S.f[kind]; else S.f[kind] = key;
     render();
   });
-  m.querySelectorAll('[data-unf]').forEach(b => b.onclick = () => { const k = b.dataset.unf; if (k === 'all') S.f = {}; else { delete S.f[k]; if (k === 'route') delete S.f.route_mode; } render(); });
+  m.querySelectorAll('[data-unf]').forEach(b => b.onclick = () => { const k = b.dataset.unf; if (k === 'all') S.f = {}; else if (k === 'route') { delete S.f.ori; delete S.f.des; } else delete S.f[k]; render(); });
 }
+document.addEventListener('click', () => { if (S.dd) { S.dd = null; render(); } });
 async function load(keepScroll) {
   const seq = ++reqSeq;
   setStatus('Loading');
