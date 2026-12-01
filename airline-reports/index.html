@@ -396,6 +396,14 @@
   .cx-ch .vol { fill:#e3ebeb; } .cx-ch .lt { fill:none; stroke:#006564; stroke-width:3; stroke-linejoin:round; }
   .cx-ch .lf { fill:none; stroke:#5fb8b0; stroke-width:2; stroke-dasharray:5 4; stroke-linejoin:round; }
   /* Cathay Mexico weekly insights (26 nov, cony): from CargoSystem CX-MEX, same jade page as SCL - Asia. */
+  /* Data RAW from Cargo Spot (1 dec, cony, for Naomi) */
+  .cxm-raw { margin-top:10px; border:1px solid #cfe3e1; background:#f4faf9; border-radius:8px; padding:10px 12px; font-size:12.5px; color:var(--text2); }
+  .cxm-raw b { color:#006564; }
+  .cxm-raw .row { display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  .cxm-raw .kpi { background:#fff; border:1px solid #dbe9e7; border-radius:6px; padding:5px 10px; }
+  .cxm-raw details { margin-top:8px; } .cxm-raw summary { cursor:pointer; color:#006564; font-weight:600; }
+  .cxm-raw ul { margin:6px 0 0 18px; padding:0; } .cxm-raw li { margin:2px 0; }
+  .cxm-raw .alert { margin-top:8px; padding:7px 10px; border-radius:6px; background:#fff1f1; color:#9b1c1c; border:1px solid #f3c4c4; }
   .cxm-warn { display:inline-block; margin-top:6px; padding:5px 10px; border-radius:6px; background:#fff6e0; color:#8a5300; border:1px solid #f3dfa6; }
   .cxm-st { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
   .cxm-stc { background:#fff; border:1px solid var(--line); border-top:5px solid var(--jade); border-radius:12px; padding:14px 18px; }
@@ -723,10 +731,14 @@
       <div class="cx-bar">
         <div class="field"><label for="cxmWeek">Report week</label><select id="cxmWeek"></select></div>
         <span class="spacer"></span>
+        <button class="tool-btn" id="cxmRawBtn" type="button" title="Data RAW exported from Cargo Spot (.xlsx)">Upload Data RAW</button>
+        <input type="file" id="cxmRawFile" accept=".xlsx" hidden>
+        <button class="tool-btn" id="cxmCsupBtn" type="button" hidden title="File to upload the week AWB by AWB to CargoSystem">Download CS Up</button>
         <button class="tool-btn primary" id="cxmPdfBtn" type="button">Export PDF</button>
         <button class="tool-btn" id="cxmExcelBtn" type="button">Export Excel</button>
       </div>
       <div class="note" id="cxmNote"></div>
+      <div class="cxm-raw" id="cxmRaw" hidden></div>
     </section>
     <div class="cx-wrap"><div id="cxmReport"></div></div>
     <section class="panel cxm-notes" id="cxmNotes" hidden>
@@ -3131,6 +3143,7 @@ const cxmEls = {
   note: document.getElementById("cxmNote"),
   report: document.getElementById("cxmReport"),
   notes: document.getElementById("cxmNotes"),
+  raw: document.getElementById("cxmRaw"),
 };
 let cxm = null;
 let cxmSeq = 0;
@@ -3322,10 +3335,14 @@ async function loadCxm(start) {
     fillSelect(cxmEls.week, opts, cxm.start);
     const warn = [];
     if (!cxm.closed) warn.push("This week is not over yet.");
-    if (cxm.dummy && cxm.dummy.kg) warn.push(`${cxmN(cxm.dummy.kg)} kg of this week were loaded in CargoSystem as DUMMY totals (${cxm.dummy.lines} line${cxm.dummy.lines === 1 ? "" : "s"}): they count in the tons but have no customer or destination, so the destination and customer tables leave them out.`);
-    if (!cxm.total.kg) warn.push("CargoSystem has no CX-MEX AWBs for this week yet (they are loaded on Mondays).");
-    cxmEls.note.innerHTML = `CargoSystem, GSA CX-MEX, first segment, Monday to Sunday. ${warn.map(w => `<span class="cxm-warn">${esc(w)}</span>`).join(" ")}`;
+    if (cxm.source !== "dataraw" && cxm.dummy && cxm.dummy.kg) warn.push(`${cxmN(cxm.dummy.kg)} kg of this week were loaded in CargoSystem as DUMMY totals (${cxm.dummy.lines} line${cxm.dummy.lines === 1 ? "" : "s"}): they count in the tons but have no customer or destination, so the destination and customer tables leave them out.`);
+    if (!cxm.total.kg) warn.push("CargoSystem has no CX-MEX AWBs for this week yet (they are loaded on Mondays). Upload the Data RAW from Cargo Spot to see the week now.");
+    const src = cxm.source === "dataraw"
+      ? `Data RAW from Cargo Spot (uploaded ${cxm.dataraw && cxm.dataraw.uploaded_at ? new Date(cxm.dataraw.uploaded_at).toLocaleString("en-US") : ""}), because CargoSystem does not have this week AWB by AWB yet; revenue = CHW × sales price.`
+      : "CargoSystem, GSA CX-MEX, first segment.";
+    cxmEls.note.innerHTML = `${src} Monday to Sunday. ${warn.map(w => `<span class="cxm-warn">${esc(w)}</span>`).join(" ")}`;
     renderCxm();
+    loadCxmRaw(cxm.start);
     els.status.textContent = "Live";
   } catch (error) {
     if (seq !== cxmSeq) return;
@@ -3335,6 +3352,82 @@ async function loadCxm(start) {
     els.status.textContent = "Error";
   }
 }
+
+// ---- Data RAW from Cargo Spot -> report + CS Up file for CargoSystem (1 dec, cony) ----
+let cxmRaw = null;
+function renderCxmRaw(sum, justUploaded) {
+  cxmRaw = sum;
+  document.getElementById("cxmCsupBtn").hidden = !sum;
+  if (!sum) {
+    cxmEls.raw.hidden = false;
+    cxmEls.raw.innerHTML = `No Data RAW uploaded for this week. <b>Upload Data RAW</b> takes the file exported from Cargo Spot as it comes (no find-and-replace, no copying columns): the report shows the week at once and <b>Download CS Up</b> gives the file to upload the week AWB by AWB to CargoSystem.`;
+    return;
+  }
+  const st = Object.entries(sum.stations || {}).map(([k, v]) => `${k} ${cxmN(v * 1000)} kg`).join(" · ");
+  const rev = sum.review || [];
+  cxmEls.raw.hidden = false;
+  cxmEls.raw.innerHTML = `
+    <div class="row"><span>${justUploaded ? "<b>Data RAW uploaded.</b>" : "<b>Data RAW of this week</b>"} ${esc(sum.file_name || "")} · ${sum.uploaded_at ? new Date(sum.uploaded_at).toLocaleString("en-US") : ""}${sum.by ? " · " + esc(sum.by) : ""}</span></div>
+    <div class="row" style="margin-top:6px">
+      <span class="kpi"><b>${sum.awbs}</b> AWBs for CX-MEX</span><span class="kpi"><b>${cxmN(sum.tons * 1000)}</b> kg CHW</span><span class="kpi">${esc(st)}</span><span class="kpi">Revenue USD <b>${cxmN(sum.revenue)}</b></span>
+      ${sum.other_origins ? `<span class="kpi">${sum.other_origins} AWBs from other origins left out (not CX-MEX)</span>` : ""}
+      ${sum.already_loaded ? `<span class="kpi">${sum.already_loaded} AWBs already in CargoSystem</span>` : ""}
+    </div>
+    ${(sum.dummies || []).length ? `<div class="alert"><b style="color:#9b1c1c">Before uploading the CS Up file:</b> delete in CargoSystem the DUMMY line${sum.dummies.length > 1 ? "s" : ""} of this week (${sum.dummies.map(d => `${esc(d.awb)} · ${esc(d.route)} · ${d.tons} t`).join("; ")}). They use real AWBs that are in the file, so they would clash or count twice.</div>` : ""}
+    ${rev.length ? `<details><summary>${rev.length} adjustment${rev.length > 1 ? "s" : ""} made to the file (check them)</summary><ul>${rev.map(r => `<li>${esc(r.awb)} ${esc(r.ori)}-${esc(r.des)}: ${esc(r.note)}</li>`).join("")}</ul></details>` : ""}`;
+}
+async function loadCxmRaw(start) {
+  if (!start) return;
+  try {
+    const params = new URLSearchParams({ email: user().email || "", start });
+    const response = await fetch(`${API_BASE}/api/airline_reports/cx_mexico/dataraw?${params}`, { headers: { "x-api-key": API_KEY } });
+    if (response.status === 404) { renderCxmRaw(null); return; }
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail || "Could not read the Data RAW");
+    if (cxm && cxm.start === start) renderCxmRaw(body);
+  } catch (error) {
+    cxmEls.raw.hidden = false;
+    cxmEls.raw.textContent = error.message;
+  }
+}
+async function uploadCxmRaw(file) {
+  if (!file) return;
+  cxmEls.raw.hidden = false;
+  cxmEls.raw.textContent = `Reading ${file.name}…`;
+  try {
+    const form = new FormData();
+    form.append("file", file);
+    const response = await fetch(`${API_BASE}/api/airline_reports/cx_mexico/dataraw?email=${encodeURIComponent(user().email || "")}`, { method: "POST", headers: { "x-api-key": API_KEY }, body: form });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.detail || "Could not upload the Data RAW");
+    await loadCxm(body.week.start);
+    renderCxmRaw(body, true);
+  } catch (error) {
+    cxmEls.raw.innerHTML = `<span class="cxm-warn">${esc(error.message)}</span>`;
+  } finally {
+    document.getElementById("cxmRawFile").value = "";
+  }
+}
+async function downloadCxmCsup() {
+  if (!cxm || !cxmRaw) return;
+  const btn = document.getElementById("cxmCsupBtn");
+  btn.disabled = true;
+  try {
+    const params = new URLSearchParams({ email: user().email || "", start: cxm.start });
+    const response = await fetch(`${API_BASE}/api/airline_reports/cx_mexico/csup?${params}`, { headers: { "x-api-key": API_KEY } });
+    if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.detail || "Could not build the CS Up file"); }
+    const blob = await response.blob(), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `CS Up CX-MEX W${cxm.week} ${cxm.year}.xlsx`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (error) {
+    cxmEls.raw.insertAdjacentHTML("beforeend", `<div class="alert">${esc(error.message)}</div>`);
+  } finally { btn.disabled = false; }
+}
+document.getElementById("cxmRawBtn").addEventListener("click", () => document.getElementById("cxmRawFile").click());
+document.getElementById("cxmRawFile").addEventListener("change", e => uploadCxmRaw(e.target.files[0]));
+document.getElementById("cxmCsupBtn").addEventListener("click", downloadCxmCsup);
 
 async function saveCxmNotes() {
   if (!cxm) return;
