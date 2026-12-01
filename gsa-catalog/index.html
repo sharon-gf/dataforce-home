@@ -29,7 +29,7 @@ th { background: #eaf0f8; white-space: nowrap; }
 <main hidden>
   <p>Vista de solo lectura del catálogo.</p>
   <div class="toolbar">
-    <label>Buscar GSA o alias <input id="search" type="search"></label>
+    <label>Buscar GSA o nombre corto <input id="search" type="search"></label>
     <label>Año <input id="year" type="number" min="2000" max="2099" value="2026"></label>
     <label>Asignación <select id="assignment"></select></label>
     <label>Movimiento <select id="activity"><option value="">Todos</option><option value="zero">Sin guías</option><option value="active">Con guías</option></select></label>
@@ -38,13 +38,13 @@ th { background: #eaf0f8; white-space: nowrap; }
   <div id="google-login" hidden></div>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>GSA</th><th>Alias</th><th>Negocio</th><th>Regla</th><th>Guías</th><th>Último movimiento</th></tr></thead>
+      <thead><tr><th>GSA</th><th>Nombre corto</th><th>Negocio</th><th>Regla</th><th>Guías</th><th>Último movimiento</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
 </main>
 <script src="../dataforce-auth.js"></script>
 <script src="../permission-guard.js"></script>
-<script src="catalog.js?v=review-2" defer></script>
+<script src="catalog.js?v=review-3" defer></script>
 </body>
 </html>

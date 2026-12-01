@@ -1,7 +1,7 @@
 "use strict";
 
 const API_BASE = "https://dataforce-api-test-911713216717.us-east1.run.app";
-const CATALOG_API = "https://gsa-catalog---dataforce-api-test-7qdfjycbha-ue.a.run.app";
+const CATALOG_API = "https://gsa-catalog-v2---dataforce-api-test-7qdfjycbha-ue.a.run.app";
 const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map(el => [el.id, el]));
 let rows = [];
 let labels = {};
@@ -25,6 +25,8 @@ function offerGoogleSignIn() {
       client_id: "911713216717-0434lgkd25hk5jf62jam67go19h78vsg.apps.googleusercontent.com",
       callback: ({ credential }) => {
         refreshedGoogleToken = credential;
+        // Save a renewed Dataforce session when Google confirms the same account.
+        DataforceAuth.establishSession(credential).catch(() => {});
         loadCatalog();
       }
     });
@@ -61,22 +63,23 @@ function showRows() {
   const filter = ui.assignment.value;
   const activity = ui.activity.value;
   const matching = rows.filter(row => {
-    const business = row.business ?? row.default_business ?? "unassigned";
-    return (row.gsa.includes(search) || (row.booking_alias || "").includes(search))
+    const business = row.business ?? row.default_business ?? "MERC_GSA";
+    return (row.gsa.includes(search) || (row.short_name || row.booking_alias || row.gsa).includes(search))
       && (!filter || filter === business)
       && (!activity || (activity === "zero" ? row.awbs === 0 : row.awbs > 0));
   });
   const fragment = document.createDocumentFragment();
   for (const row of matching) {
-    const business = row.business ?? row.default_business;
+    const assignedBusiness = row.business ?? row.default_business;
+    const business = assignedBusiness ?? "MERC_GSA";
     const rules = {
       EXCLUDED: "Exclusión explícita",
       "02_ET": "Segmento ET, origen y producto",
       "03_UPS": "Seg_corr = 1, prefijo distinto de 502"
     };
-    const rule = rules[business] || (business ? "Seg_corr = 1" : "MA-GSA por descarte");
+    const rule = rules[business] || (assignedBusiness ? "Seg_corr = 1" : "Por descarte · Seg_corr = 1");
     const tr = document.createElement("tr");
-    for (const value of [row.gsa, row.booking_alias || "—", labels[business] || "Sin negocio", rule, row.awbs, row.last_movement || "—"]) {
+    for (const value of [row.gsa, row.short_name || row.booking_alias || row.gsa, labels[business] || business, rule, row.awbs, row.last_movement || "—"]) {
       tr.insertCell().textContent = value;
     }
     fragment.append(tr);
@@ -98,7 +101,7 @@ async function loadCatalog() {
     rows = data.gsas;
     labels = Object.fromEntries(data.businesses.map(item => [item.key, item.label]));
     const current = ui.assignment.value;
-    ui.assignment.replaceChildren(new Option("Todas", ""), new Option("Sin negocio", "unassigned"),
+    ui.assignment.replaceChildren(new Option("Todas", ""),
       ...data.businesses.map(item => new Option(item.label, item.key)));
     ui.assignment.value = current || "";
     loaded = true;
