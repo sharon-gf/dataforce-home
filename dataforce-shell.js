@@ -40,7 +40,8 @@
     { key: "vvi_charters", label: "VVI Charters", href: "https://dataforce.gsaforce.com/vvi-charters/" },
     { key: "upload", label: "Upload Data", href: "https://dataforce.gsaforce.com/upload-data/" },
     { key: "customers", label: "Customers", href: "https://dataforce.gsaforce.com/customers/" },
-    { key: "admin", label: "Users", href: "https://dataforce.gsaforce.com/users/" }
+    { key: "admin", label: "Users", href: "https://dataforce.gsaforce.com/users/" },
+    { key: "admin", label: "Catálogo de GSAs", href: "https://dataforce.gsaforce.com/gsa-catalog/" }
   ];
 
  

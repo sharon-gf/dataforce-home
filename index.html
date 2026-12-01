@@ -407,6 +407,12 @@ main { display:flex; flex-direction:column; align-items:center; justify-content:
         <div><div class="card-name">Users</div><div class="card-desc">Manage user access, roles and permissions</div></div>
         <div class="card-arrow"><svg viewBox="0 0 10 10" fill="none" stroke="#1a56db" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h6M5.5 2.5L8 5l-2.5 2.5"/></svg></div>
       </a>
+
+      <a class="card card-admin" id="gsa-catalog-card" href="./gsa-catalog/" style="display: none;">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1a56db" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div>
+        <div><div class="card-name">Catálogo de GSAs</div><div class="card-desc">Administra negocios, alias y actividad por año</div></div>
+        <div class="card-arrow">→</div>
+      </a>
 </div>
     <div class="hub-footer"><span></span>DATAFORCE · GSA Cargo Intelligence Platform<span></span></div>
   </main>
@@ -503,7 +509,7 @@ async function applyModulePermissions() {
       'market_data': '.card-market-data',
       'forwarding_automatico': '.card-forwarding-automatico',
       'mkt_data_review': '.card-mkt-data-review',
-      'admin': '.card-mkt-data-review, #users-admin-card, .card-check-rates, .card-cod, .card-spot-opportunities, .card-pending-spots, .card-customers'
+      'admin': '.card-mkt-data-review, #users-admin-card, #gsa-catalog-card, .card-check-rates, .card-cod, .card-spot-opportunities, .card-pending-spots, .card-customers'
     };
     
     allowedModules.forEach(module => {

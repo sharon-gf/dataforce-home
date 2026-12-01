@@ -359,6 +359,7 @@ main {
       <option value="08_AVCHI">AV-CHILE</option>
       <option value="10_VIRGIN">VIRGIN</option>
       <option value="11_ULTRACN">ULTRA CN</option>
+      <option value="BOLIVIA">BOLIVIA</option>
     </select>
     <select class="hdr-select" id="gsaSelect" aria-label="GSA" onchange="loadData()">
       <option value="">All GSAs</option>
@@ -961,6 +962,7 @@ const TITLES = {
   '09_AVOTHER': 'AV-OTHER',
   '10_VIRGIN':  'VIRGIN',
   '11_ULTRACN': 'ULTRA CN',
+  'BOLIVIA': 'BOLIVIA',
 };
 
 async function fetchWithRetry(url, options, retries=5, delay=5000){
@@ -1028,7 +1030,7 @@ const ALL_BIZ_LIST = [
   "01_CXSUD","01_CXOFF","02_ET","02_ET_LGG","02_ET_WITH_LGG",
   "03_UPS","03_UPS_805","04_ELAL","04_ELAL_805",
   "07_JPN","05_AVASIA","09_AVOTHER","08_AVCHI",
-  "10_VIRGIN","10_VIRGIN_805","11_ULTRACN"
+  "10_VIRGIN","10_VIRGIN_805","11_ULTRACN","BOLIVIA"
 ];
 
 const SELECTABLE_BIZ_LIST = ALL_BIZ_LIST.filter(biz => !biz.endsWith('_805') && biz !== "02_ET_LGG" && biz !== "02_ET_WITH_LGG");
