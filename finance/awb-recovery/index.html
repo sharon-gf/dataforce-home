@@ -107,6 +107,10 @@
   .gsa-btn span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .gsa-menu { position:absolute; top:38px; left:0; z-index:20; min-width:240px; max-height:360px; overflow:auto; background:#fff; border:1px solid var(--line2); border-radius:9px; box-shadow:0 12px 32px rgba(13,31,60,.16); padding:6px; }
   .gsa-group { display:flex; align-items:center; gap:4px; }
+  #listTable tr.gsa-head td { background:#eef3fd; color:var(--text); font-weight:700; border-top:2px solid #c3d3f5; padding-top:7px; padding-bottom:7px; }
+  #listTable tr.gsa-head .gh-name { font-size:13px; margin-right:12px; }
+  #listTable tr.gsa-head .gh-stat { color:var(--text2); font-weight:600; margin-right:12px; }
+  #listTable tr.gsa-head .gh-bad { color:#c81e1e; }
   .gsa-line { display:flex; align-items:center; gap:8px; flex:1; margin:0; padding:6px 7px; border-radius:7px; color:var(--text1); font-size:12.5px; font-weight:400; cursor:pointer; }
   .gsa-line:hover { background:var(--indigo-bg); }
   .gsa-line input { width:14px; height:14px; flex:none; }
@@ -656,7 +660,7 @@ function render() {
   const rows = filtered();
   const shown = rows.slice(0, MAX_ROWS_SHOWN);
   $("resultNote").textContent = rows.length > shown.length ? `Showing ${fmt(shown.length)} of ${fmt(rows.length)}` : `${fmt(rows.length)} rows`;
-  $("rowsBody").innerHTML = shown.map(r => {
+  const rowHtml = r => {
     const dayClass = r.days > 30 ? "days-bad" : r.days > 15 ? "days-warn" : "";
     const picked = state.selected.has(r.awb);
     const flight = r.flight ? esc(r.flight) : `<span class="not-flown" title="No air segment flown yet">${esc(r.status)}</span>`;
@@ -664,23 +668,36 @@ function render() {
       <td class="pick-col"><input type="checkbox" data-pick="${esc(r.awb)}" ${picked ? "checked" : ""} aria-label="Select ${esc(r.awb)}"></td>
       <td>${esc(r.gsa)}</td><td>${esc(r.sales_person)}</td><td class="customer" title="${esc(r.customer)}">${esc(r.customer)}</td><td class="awb">${esc(r.awb)}</td><td>${esc(r.route)}</td>
       <td class="num ${dayClass}">${r.days ?? "-"}</td><td>${sentCell(r)}</td><td>${esc(r.bill_status)}</td><td>${esc(r.booking_date)}</td><td>${esc(r.company)}</td><td>${flight}</td><td class="num">${fmt(r.chw)}</td><td class="num">${fmt(r.rev)}</td></tr>`;
-  }).join("");
+  };
+  const grouped = state.view === "group";
+  if (grouped) {
+    // By GSA: the same table, in blocks per GSA (most AWBs first), all open, a title row per GSA
+    const stats = new Map();
+    rows.forEach(r => {
+      const g = stats.get(r.gsa) || { n: 0, late: 0, rev: 0 };
+      g.n += 1; g.late += r.days > 30 ? 1 : 0; g.rev += Number(r.rev || 0);
+      stats.set(r.gsa, g);
+    });
+    const blocks = new Map();
+    shown.forEach(r => { if (!blocks.has(r.gsa)) blocks.set(r.gsa, []); blocks.get(r.gsa).push(r); });
+    $("rowsBody").innerHTML = [...blocks.keys()].sort((a, b) => stats.get(b).n - stats.get(a).n || String(a).localeCompare(String(b))).map(gsa => {
+      const g = stats.get(gsa);
+      return `<tr class="gsa-head"><td colspan="14"><span class="gh-name">${esc(gsa)}</span><span class="gh-stat">${fmt(g.n)} AWB${g.n === 1 ? "" : "s"}</span>${g.late ? `<span class="gh-stat gh-bad">${fmt(g.late)} over 30 d</span>` : ""}<span class="gh-stat">USD ${fmt(g.rev)}</span></td></tr>`
+        + blocks.get(gsa).map(rowHtml).join("");
+    }).join("");
+  } else {
+    $("rowsBody").innerHTML = shown.map(rowHtml).join("");
+  }
   const pickAll = $("pickAll");
   const shownPicked = shown.filter(r => state.selected.has(r.awb)).length;
   pickAll.checked = shown.length > 0 && shownPicked === shown.length;
   pickAll.indeterminate = shownPicked > 0 && shownPicked < shown.length;
-  $("selBar").hidden = !state.selected.size || state.view !== "list";
+  $("selBar").hidden = !state.selected.size;
   $("selText").textContent = `${fmt(state.selected.size)} AWB${state.selected.size === 1 ? "" : "s"} selected`;
   saveFilters();
-  const grouped = state.view === "group";
-  $("listTable").hidden = grouped;
-  $("groupTable").hidden = !grouped;
-  $("expandBtn").hidden = !grouped;
-  if (grouped) {
-    renderGroups(rows);
-    const keys = allGroupKeys(groupTree(rows));
-    $("expandBtn").textContent = keys.length && keys.every(k => state.open.has(k)) ? "Collapse all" : "Expand all";
-  }
+  $("listTable").hidden = false;
+  $("groupTable").hidden = true;
+  $("expandBtn").hidden = true;
   const empty = $("emptyBox");
   empty.hidden = shown.length > 0 || state.loading;
   empty.textContent = state.rows.length ? "No AWBs match these filters." : "There are no pending AWBs for these dates.";
