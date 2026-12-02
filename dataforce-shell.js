@@ -106,26 +106,42 @@
     }
   }
 
-  function readPermissions() {
+  // 2 dic, cony: el menú muestra solo los módulos asignados a la persona en Users.
+  // Siempre se le preguntan a la API. Lo último que respondió queda guardado con el
+  // correo, para pintar el menú altiro en la página siguiente. Sin respuesta ni copia
+  // guardada no se muestra ningún módulo (antes se mostraban casi todos).
+  const MENU_CACHE_KEY = "df_menu_modules";
+
+  function userEmail() {
+    return String((readUser() || {}).email || "").trim().toLowerCase();
+  }
+
+  function isLocalPreview() {
+    return !!(window.DataforceAuth && DataforceAuth.isLocalPreview && DataforceAuth.isLocalPreview());
+  }
+
+  function cachedModules(email) {
     try {
-      const saved = window.DataforceAuth
-        ? DataforceAuth.getItem("df_permissions")
-        : (localStorage.getItem("df_permissions") || sessionStorage.getItem("df_permissions"));
-      return JSON.parse(saved || "null");
+      const saved = JSON.parse(localStorage.getItem(MENU_CACHE_KEY) || "null");
+      return saved && saved.email === email && Array.isArray(saved.modules) ? saved.modules : null;
     } catch (e) {
       return null;
     }
   }
 
-  function permittedModules() {
-    return permittedByRole();
+  async function fetchModules(email) {
+    if (isLocalPreview()) return (DataforceAuth.getPermissions() || {}).modules || [];
+    const response = await fetch(`${DEFAULT_API_BASE}/api/user_modules?email=${encodeURIComponent(email)}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const modules = Array.isArray(data.modules) ? data.modules : [];
+    try {
+      localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ email, modules }));
+    } catch (e) {}
+    return modules;
   }
 
-  function permittedByRole() {
-    const permissions = readPermissions();
-    const modules = permissions && Array.isArray(permissions.modules) ? permissions.modules : null;
-    if (!modules) return MODULES.filter((module) => !["admin", "mkt_data_review", "dashboard_v2"].includes(module.key));
-
+  function permittedModules(modules) {
     const allowed = new Set(
       modules.map((name) => String(name).toLowerCase().replace(/-/g, "_"))
     );
@@ -335,9 +351,39 @@
     navTitle.textContent = "Modules";
     nav.appendChild(navTitle);
 
+    const list = document.createElement("div");
+    nav.appendChild(list);
+
+    drawer.append(title, home, nav);
+    document.body.append(overlay, drawer);
+    loadModules(list);
+  }
+
+  function showMenuNote(list, text) {
+    const note = document.createElement("div");
+    note.className = "df-shell-drawer-link";
+    note.textContent = text;
+    list.replaceChildren(note);
+  }
+
+  async function loadModules(list) {
+    const email = userEmail();
+    if (!email) return;
+    const saved = cachedModules(email);
+    if (saved) renderModules(list, saved);
+    else showMenuNote(list, "Cargando módulos…");
+    try {
+      renderModules(list, await fetchModules(email));
+    } catch (e) {
+      if (!saved) showMenuNote(list, "No se pudieron cargar los módulos. Recarga la página.");
+    }
+  }
+
+  function renderModules(list, modules) {
     const path = currentPath();
-    const email = readUser().email;
-    permittedModules().forEach((module) => {
+    const email = userEmail();
+    list.replaceChildren();
+    permittedModules(modules).forEach((module) => {
       const link = document.createElement("a");
       link.href = module.href;
       // 22 oct, cony: Market Data y Forwarding Automático necesitan el correo
@@ -359,11 +405,8 @@
       link.addEventListener("click", function () {
         setDrawerOpen(false);
       });
-      nav.appendChild(link);
+      list.appendChild(link);
     });
-
-    drawer.append(title, home, nav);
-    document.body.append(overlay, drawer);
   }
 
   function ensureHiddenLastUpdate() {
