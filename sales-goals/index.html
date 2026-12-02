@@ -120,6 +120,13 @@
   .kp.light .k .l { color:var(--mut); } .kp.light .k .v { color:var(--ink); } .kp.light .k .s { color:var(--mut); }
   .kp.light .k .s + .s { border-top-color:var(--line); }
   .kp.light .up { color:var(--ok); } .kp.light .dn { color:var(--ba); }
+  /* 2 dec: profit and margin hidden everywhere unless "Mostrar profit" is checked */
+  body:not(.show-profit) .pfh { display:none; }
+  body:not(.show-profit) .kp:not(.light) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body:not(.show-profit) .kp.light { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body:not(.show-profit) .sp-row { grid-template-columns:200px repeat(2,minmax(0,1fr)); }
+  .pf-chk { cursor:pointer; white-space:nowrap; }
+  .pf-chk input { width:15px; height:15px; margin:0; cursor:pointer; accent-color:var(--acc2); }
   .empty { padding:30px; text-align:center; color:var(--mut); }
   dialog { margin:auto; border:0; border-radius:8px; padding:0; width:min(1100px,96vw); box-shadow:0 20px 50px rgba(13,31,60,.3); }
   dialog::backdrop { background:rgba(13,31,60,.45); }
@@ -149,6 +156,7 @@
       <label>Año <select id="fYear"></select></label>
       <span class="ms-wrap" style="display:flex;align-items:center;gap:6px;color:#8a9bc4;font-size:10px;text-transform:uppercase;letter-spacing:.06em">Vendedores <span class="ms"><button type="button" id="msBtn">Todo el equipo ▾</button><div class="ms-panel" id="msPanel" hidden></div></span></span>
       <label>Negocio <select id="fGsa"></select></label>
+      <label class="pf-chk"><input type="checkbox" id="fProfit" autocomplete="off"> Mostrar profit</label>
       <button type="button" id="goalsBtn" hidden>Editar metas</button>
       <button type="button" class="primary" id="excelBtn">Exportar Excel</button>
     </div>
@@ -160,7 +168,7 @@
 <dialog id="goalsDlg">
   <div class="dlg-hd"><span id="goalsTitle">Metas mensuales</span><select id="goalsSeller"></select></div>
   <div class="dlg-bd"><table class="tb num" id="goalsTable"></table>
-    <p style="color:var(--mut);font-size:11px;margin:8px 0 0">Toneladas por mes y margen por kg (USD) de cada negocio. Un negocio sin toneladas queda sin meta. El mes en curso cuenta su meta en proporción a los días cerrados.</p></div>
+    <p style="color:var(--mut);font-size:11px;margin:8px 0 0">Toneladas por mes<span class="pfh"> y margen por kg (USD)</span> de cada negocio. Un negocio sin toneladas queda sin meta. El mes en curso cuenta su meta en proporción a los días cerrados.</p></div>
   <div class="dlg-ft"><span class="msg" id="goalsMsg"></span><button type="button" id="goalsCancel">Cancelar</button><button type="button" class="primary" id="goalsSave">Guardar metas</button></div>
 </dialog>
 
@@ -173,9 +181,11 @@ const MES12 = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov'
 let D = null, B = null, MO = [], NW = 1, reqSeq = 0, bdSeq = 0;
 // sel: chosen salespeople (one = their detail; several = team view). f: client/product/route filter on the whole page.
 // cgsa: business shown in the monthly chart only. f.ori / f.des: chosen origins and destinations (booking or segment, per rmode).
-const S = { tab:'goals', back:null, sel:null, gsa:'ALL', cgsa:'ALL', dd:null, open:false, heat:'t', chart:'t', place:'t', rmode:'bkg', f:{},
+const S = { profit:false, tab:'goals', back:null, sel:null, gsa:'ALL', cgsa:'ALL', dd:null, open:false, heat:'t', chart:'t', place:'t', rmode:'bkg', f:{},
             sort:{ product:'t', customer:'t', route:'t' }, all:{ customer:false, route:false }, q:{ customer:'', route:'' } };
 
+// Profit and margin per kg (margin x tons = profit) only show with the "Mostrar profit" checkbox.
+const pf = html => S.profit ? html : '';
 const f1 = v => (v ?? 0).toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
 const f0 = v => Math.round(v ?? 0).toLocaleString('en-US');
 // 1 dec, Sharon: tons without decimals (except the weekly average).
@@ -268,25 +278,25 @@ function places(a, kind) {
   const P = S.place === 'p', tot = P ? a.pr : a.t, list = Object.entries(acc).sort((x, y) => (P ? y[1][1] - x[1][1] : y[1][0] - x[1][0])).slice(0, 8), clr = kind === 'ori' ? 'var(--acc)' : 'var(--teal)';
   if (!list.length) return `<p style="color:var(--mut)">Sin datos.</p>`;
   const mx = Math.max(...list.map(x => P ? x[1][1] : x[1][0]), 1);
-  return list.map(([x, d], i) => { const v = P ? d[1] : d[0]; return `<div style="display:grid;grid-template-columns:18px 46px minmax(0,1fr) 190px;gap:8px;align-items:center;margin-bottom:9px;font-size:12px"><span style="color:var(--mut)">${i+1}</span><b style="font-weight:500">${esc(x)}</b><div style="height:10px;background:var(--soft);border-radius:5px"><div style="height:100%;width:${(100*Math.max(v,0)/mx).toFixed(1)}%;background:${clr};border-radius:5px"></div></div><span class="num" style="text-align:right;color:var(--mut)">${ft(d[0])} t · ${usd(d[1])} · <b style="color:var(--ink);font-weight:500">${tot ? (100*v/tot).toFixed(1) : '0'}%</b></span></div>`; }).join('');
+  return list.map(([x, d], i) => { const v = P ? d[1] : d[0]; return `<div style="display:grid;grid-template-columns:18px 46px minmax(0,1fr) 190px;gap:8px;align-items:center;margin-bottom:9px;font-size:12px"><span style="color:var(--mut)">${i+1}</span><b style="font-weight:500">${esc(x)}</b><div style="height:10px;background:var(--soft);border-radius:5px"><div style="height:100%;width:${(100*Math.max(v,0)/mx).toFixed(1)}%;background:${clr};border-radius:5px"></div></div><span class="num" style="text-align:right;color:var(--mut)">${ft(d[0])} t · ${pf(usd(d[1]) + ' · ')}<b style="color:var(--ink);font-weight:500">${tot ? (100*v/tot).toFixed(1) : '0'}%</b></span></div>`; }).join('');
 }
 function detail(a) {
   const r = (n, x, tot) => { const p = tot ? a.pct : x.gt ? 100*x.t/x.gt : null, pp = tot ? a.pp : x.gp ? 100*x.pr/x.gp : null, mg = x.t ? x.pr/x.t/1000 : null, gmg = tot ? a.gmg : x.mgGoal;
-    return `<tr class="${tot ? 'tot' : ''}"><td>${esc(n)}</td><td class="sep">${ft(x.t)}</td><td style="color:var(--mut)">${x.gt ? ft(x.gt) : '—'}</td><td>${pill(p)}</td><td class="sep">${mg == null ? '—' : '$' + mg.toFixed(2)}</td><td style="color:var(--mut)">${gmg ? '$' + gmg.toFixed(2) : '—'}</td><td class="sep">${usd(x.pr)}</td><td style="color:var(--mut)">${x.gp ? usd(x.gp) : '—'}</td><td>${pill(pp)}</td><td class="sep">${f1(x.t/NW)}</td><td style="color:var(--mut)">${x.gt ? f1(x.gt/NW) : '—'}</td><td class="sep">${ft(x.ly)}</td><td>${vsCell(x.t, x.ly)}</td></tr>`; };
-  return `<div style="overflow-x:auto"><table class="tb num"><tr><th>Negocio</th><th class="sep">Ton YTD</th><th>Meta ton YTD</th><th>% meta</th><th class="sep">Mg/kg</th><th>Meta mg/kg</th><th class="sep">Profit YTD</th><th>Meta profit</th><th>% profit</th><th class="sep">Prom ton/sem</th><th>Meta ton/sem</th><th class="sep">Ton ${D.year-1} YTD</th><th>vs ${D.year-1}</th></tr>
+    return `<tr class="${tot ? 'tot' : ''}"><td>${esc(n)}</td><td class="sep">${ft(x.t)}</td><td style="color:var(--mut)">${x.gt ? ft(x.gt) : '—'}</td><td>${pill(p)}</td>${pf(`<td class="sep">${mg == null ? '—' : '$' + mg.toFixed(2)}</td><td style="color:var(--mut)">${gmg ? '$' + gmg.toFixed(2) : '—'}</td><td class="sep">${usd(x.pr)}</td><td style="color:var(--mut)">${x.gp ? usd(x.gp) : '—'}</td><td>${pill(pp)}</td>`)}<td class="sep">${f1(x.t/NW)}</td><td style="color:var(--mut)">${x.gt ? f1(x.gt/NW) : '—'}</td><td class="sep">${ft(x.ly)}</td><td>${vsCell(x.t, x.ly)}</td></tr>`; };
+  return `<div style="overflow-x:auto"><table class="tb num"><tr><th>Negocio</th><th class="sep">Ton YTD</th><th>Meta ton YTD</th><th>% meta</th>${pf(`<th class="sep">Mg/kg</th><th>Meta mg/kg</th><th class="sep">Profit YTD</th><th>Meta profit</th><th>% profit</th>`)}<th class="sep">Prom ton/sem</th><th>Meta ton/sem</th><th class="sep">Ton ${D.year-1} YTD</th><th>vs ${D.year-1}</th></tr>
     ${a.L.map(b => r(b.g, b)).join('')}${a.L.length > 1 ? r('Total', { t:a.t, gt:a.gt || null, pr:a.pr, gp:a.gp || null, ly:a.ly }, true) : ''}</table></div>`;
 }
 function yearGoal(a) {
   if (!a.gy) return `<div class="year-goal"><div><p class="yl" style="margin:0">Meta ${D.year}</p><p class="yv" style="margin:0">Sin meta</p></div></div>`;
-  return `<div class="year-goal"><div><p class="yl" style="margin:0">Meta ${D.year} · año completo</p><p class="yv num" style="margin:0">${f0(a.gy)} t</p><p class="ys num" style="margin:0">${f1(a.gy/52)} t por semana</p></div><div><p class="yl" style="margin:0">Profit</p><p class="yv num" style="margin:0">${usd(a.gpy)}</p><p class="ys num" style="margin:0">margen $${(a.gpy/a.gy/1000).toFixed(2)} / kg</p></div></div>`;
+  return `<div class="year-goal"><div><p class="yl" style="margin:0">Meta ${D.year} · año completo</p><p class="yv num" style="margin:0">${f0(a.gy)} t</p><p class="ys num" style="margin:0">${f1(a.gy/52)} t por semana</p></div>${pf(`<div><p class="yl" style="margin:0">Profit</p><p class="yv num" style="margin:0">${usd(a.gpy)}</p><p class="ys num" style="margin:0">margen $${(a.gpy/a.gy/1000).toFixed(2)} / kg</p></div>`)}</div>`;
 }
 // 1 dec, Sharon: four boxes, each with its goal, % and vs 2025 (no progress line, no fifth box).
 function kpis(a) {
   const box = (l, v, goal, p, ly, vs) => `<div class="k"><p class="l">${l}</p><p class="v num">${v}</p><p class="s num"><span>meta ${goal}</span>${p === undefined ? '' : pill(p)}</p><p class="s num"><span>${D.year-1}: ${ly}</span><b>${vs}</b></p></div>`;
   return `<div class="kp">
     ${box('Toneladas YTD', ft(a.t) + ' t', a.gt ? ft(a.gt) + ' t' : '—', a.gt ? a.pct : null, ft(a.ly) + ' t', vsTxt(a.t, a.ly))}
-    ${box('Profit YTD', usd(a.pr), a.gp ? usd(a.gp) : '—', a.gp ? a.pp : null, usd(a.ply), vsTxt(a.pr, a.ply))}
-    ${box('Margen por kg', a.mg == null ? '—' : '$' + a.mg.toFixed(2), a.gmg ? '$' + a.gmg.toFixed(2) : '—', a.gmg && a.mg != null ? 100*a.mg/a.gmg : null, a.mgly == null ? '—' : '$' + a.mgly.toFixed(2), a.mgly ? vsTxt(a.mg, a.mgly) : '')}
+    ${pf(box('Profit YTD', usd(a.pr), a.gp ? usd(a.gp) : '—', a.gp ? a.pp : null, usd(a.ply), vsTxt(a.pr, a.ply)))}
+    ${pf(box('Margen por kg', a.mg == null ? '—' : '$' + a.mg.toFixed(2), a.gmg ? '$' + a.gmg.toFixed(2) : '—', a.gmg && a.mg != null ? 100*a.mg/a.gmg : null, a.mgly == null ? '—' : '$' + a.mgly.toFixed(2), a.mgly ? vsTxt(a.mg, a.mgly) : ''))}
     ${box('Promedio por semana', f1(a.t/NW) + ' t', a.gw ? f1(a.gw) + ' t' : '—', a.gw ? 100*(a.st/NW)/a.gw : null, f1(a.ly/NW) + ' t', vsTxt(a.t, a.ly))}
   </div>`;
 }
@@ -321,9 +331,9 @@ function bdTable(kind, label) {
   const showAll = kind === 'product' || S.all[kind] || q, shown = showAll ? list : list.slice(0, 10), mx = Math.max(...list.map(x => x.t), 1);
   const cur = kind === 'route' ? (S.f.ori && S.f.des && S.f.ori.length === 1 && S.f.des.length === 1 ? S.f.ori[0] + '-' + S.f.des[0] : null) : S.f[kind];
   const th = (k, n) => `<th class="sort${key === k ? ' sorted' : ''}" data-sort="${kind}:${k}" title="Ordenar de mayor a menor">${n}${key === k ? ' ▼' : ''}</th>`;
-  return `<div style="overflow:auto;max-height:520px"><table class="tb num"><tr><th>#</th><th class="name">${label}</th>${th('t', 'Ton YTD')}<th>% del total</th>${th('n', 'Guías')}${th('p', 'Profit total')}${th('mg', 'Mg/kg')}<th class="sep">Ton ${D.year-1}</th><th>vs ${D.year-1}</th></tr>
-    ${shown.map((x, i) => `<tr class="pick${cur === x.k ? ' chosen' : ''}" data-pick="${kind}" data-key="${esc(x.k)}" title="Filtrar la página por ${esc(kind === 'route' ? route(x.k) : x.k)}"><td style="color:var(--mut)">${i+1}</td><td class="name">${esc(kind === 'route' ? route(x.k) : x.k)}</td><td>${ft(x.t)}</td><td><span class="share"><i style="width:${(100*Math.max(x.t,0)/mx).toFixed(0)}%"></i></span>${(100*x.t/tot).toFixed(1)}%</td><td>${x.n}</td><td>${usd(x.p)}</td><td>${x.t ? '$' + (x.p/x.t/1000).toFixed(2) : '—'}</td><td class="sep" style="color:var(--mut)">${x.ly ? ft(x.ly) : '—'}</td><td>${vsCell(x.t, x.ly)}</td></tr>`).join('')}
-    <tr class="tot"><td></td><td>Total ${list.length} ${kind === 'route' ? 'rutas' : kind === 'product' ? 'productos' : 'clientes'}${shown.length < list.length ? ` (mostrando ${shown.length})` : ''}</td><td>${ft(tot)}</td><td>100%</td><td>${totN}</td><td>${usd(totP)}</td><td>$${(totP/tot/1000).toFixed(2)}</td><td class="sep">${ft(totLy)}</td><td>${vsCell(tot, totLy)}</td></tr></table></div>`;
+  return `<div style="overflow:auto;max-height:520px"><table class="tb num"><tr><th>#</th><th class="name">${label}</th>${th('t', 'Ton YTD')}<th>% del total</th>${th('n', 'Guías')}${pf(th('p', 'Profit total') + th('mg', 'Mg/kg'))}<th class="sep">Ton ${D.year-1}</th><th>vs ${D.year-1}</th></tr>
+    ${shown.map((x, i) => `<tr class="pick${cur === x.k ? ' chosen' : ''}" data-pick="${kind}" data-key="${esc(x.k)}" title="Filtrar la página por ${esc(kind === 'route' ? route(x.k) : x.k)}"><td style="color:var(--mut)">${i+1}</td><td class="name">${esc(kind === 'route' ? route(x.k) : x.k)}</td><td>${ft(x.t)}</td><td><span class="share"><i style="width:${(100*Math.max(x.t,0)/mx).toFixed(0)}%"></i></span>${(100*x.t/tot).toFixed(1)}%</td><td>${x.n}</td>${pf(`<td>${usd(x.p)}</td><td>${x.t ? '$' + (x.p/x.t/1000).toFixed(2) : '—'}</td>`)}<td class="sep" style="color:var(--mut)">${x.ly ? ft(x.ly) : '—'}</td><td>${vsCell(x.t, x.ly)}</td></tr>`).join('')}
+    <tr class="tot"><td></td><td>Total ${list.length} ${kind === 'route' ? 'rutas' : kind === 'product' ? 'productos' : 'clientes'}${shown.length < list.length ? ` (mostrando ${shown.length})` : ''}</td><td>${ft(tot)}</td><td>100%</td><td>${totN}</td>${pf(`<td>${usd(totP)}</td><td>$${(totP/tot/1000).toFixed(2)}</td>`)}<td class="sep">${ft(totLy)}</td><td>${vsCell(tot, totLy)}</td></tr></table></div>`;
 }
 function breakdownCards() {
   if (!B) return `<section class="card"><div class="empty">Cargando clientes, rutas y productos…</div></section>`;
@@ -381,8 +391,8 @@ function analysisView() {
   ${chipsBar()}
   <div class="kp light">
     ${box('Toneladas YTD', ft(t) + ' t', ft(ly) + ' t', vsTxt(t, ly))}
-    ${box('Profit total', usd(p), usd(ply), vsTxt(p, ply))}
-    ${box('Margen por kg', t ? '$' + (p/t/1000).toFixed(2) : '—', ly ? '$' + (ply/ly/1000).toFixed(2) : '—', ly && t ? vsTxt(p/t, ply/ly) : '')}
+    ${pf(box('Profit total', usd(p), usd(ply), vsTxt(p, ply)))}
+    ${pf(box('Margen por kg', t ? '$' + (p/t/1000).toFixed(2) : '—', ly ? '$' + (ply/ly/1000).toFixed(2) : '—', ly && t ? vsTxt(p/t, ply/ly) : ''))}
     <div class="k"><p class="l">Guías</p><p class="v num">${f0(n)}</p><p class="s num"><span>con toneladas voladas en ${D.year}</span></p></div>
   </div>
   ${breakdownCards()}`;
@@ -404,13 +414,13 @@ function sellerView(s) {
   </section>
   <div class="card"><div class="ch"><h3>Detalle por negocio<small>${ytdLabel()}, contra la meta y contra ${D.year-1}</small></h3></div>${detail(a)}</div>
   <div class="g2">
-    <div class="card"><div class="ch"><h3>${S.chart === 'p' ? 'Profit' : 'Toneladas'} por mes contra la meta<small>${esc(cg === 'ALL' ? 'todos los negocios' : cg)}</small></h3><div class="chtools">${a.L.length > 1 ? `<select data-cgsa class="cg-sel" title="Negocio del gráfico"><option value="ALL">Todos los negocios</option>${a.L.map(b => `<option value="${esc(b.g)}" ${cg === b.g ? 'selected' : ''}>${esc(b.g)}</option>`).join('')}</select>` : ''}<div class="seg"><button data-chart="t" class="${S.chart === 't' ? 'on' : ''}">Toneladas</button><button data-chart="p" class="${S.chart === 'p' ? 'on' : ''}">Profit</button></div></div></div>${chartMonth(cg === 'ALL' ? a : agg([s], cg))}</div>
+    <div class="card"><div class="ch"><h3>${S.chart === 'p' ? 'Profit' : 'Toneladas'} por mes contra la meta<small>${esc(cg === 'ALL' ? 'todos los negocios' : cg)}</small></h3><div class="chtools">${a.L.length > 1 ? `<select data-cgsa class="cg-sel" title="Negocio del gráfico"><option value="ALL">Todos los negocios</option>${a.L.map(b => `<option value="${esc(b.g)}" ${cg === b.g ? 'selected' : ''}>${esc(b.g)}</option>`).join('')}</select>` : ''}${pf(`<div class="seg"><button data-chart="t" class="${S.chart === 't' ? 'on' : ''}">Toneladas</button><button data-chart="p" class="${S.chart === 'p' ? 'on' : ''}">Profit</button></div>`)}</div></div>${chartMonth(cg === 'ALL' ? a : agg([s], cg))}</div>
     <div class="card"><div class="ch"><h3>Cumplimiento por negocio<small>toneladas YTD</small></h3></div>${bizBars(a)}</div>
   </div>
-  <div class="card">${S.open ? `<div class="ch"><h3>Mes a mes contra la meta<small>${S.heat === 'p' ? 'profit contra meta de profit (meta en t × meta de margen por kg)' : 'toneladas contra meta del PPTO'} · el mes en curso, proporcional a los días cerrados</small></h3><div style="display:flex;gap:8px;align-items:center"><div class="seg"><button data-heat="t" class="${S.heat === 't' ? 'on' : ''}">Toneladas</button><button data-heat="p" class="${S.heat === 'p' ? 'on' : ''}">Profit</button></div><button class="tog small" data-open="0">Cerrar</button></div></div>${monthHeat(a)}` : `<button class="tog" data-open="1">▸ Ver mes a mes contra la meta (mapa de calor)</button>`}</div>
+  <div class="card">${S.open ? `<div class="ch"><h3>Mes a mes contra la meta<small>${S.heat === 'p' ? 'profit contra meta de profit (meta en t × meta de margen por kg)' : 'toneladas contra meta del PPTO'} · el mes en curso, proporcional a los días cerrados</small></h3><div style="display:flex;gap:8px;align-items:center">${pf(`<div class="seg"><button data-heat="t" class="${S.heat === 't' ? 'on' : ''}">Toneladas</button><button data-heat="p" class="${S.heat === 'p' ? 'on' : ''}">Profit</button></div>`)}<button class="tog small" data-open="0">Cerrar</button></div></div>${monthHeat(a)}` : `<button class="tog" data-open="1">▸ Ver mes a mes contra la meta (mapa de calor)</button>`}</div>
   <div class="g2" style="grid-template-columns:1fr 1fr">
-    <div class="card"><div class="ch"><h3>Top orígenes<small>${S.place === 'p' ? 'ordenado por profit' : 'ordenado por toneladas'}</small></h3><div class="seg"><button data-place="t" class="${S.place === 't' ? 'on' : ''}">Toneladas</button><button data-place="p" class="${S.place === 'p' ? 'on' : ''}">Profit</button></div></div>${places(a, 'ori')}</div>
-    <div class="card"><div class="ch"><h3>Top destinos<small>${S.place === 'p' ? 'ordenado por profit' : 'ordenado por toneladas'}</small></h3><div class="seg"><button data-place="t" class="${S.place === 't' ? 'on' : ''}">Toneladas</button><button data-place="p" class="${S.place === 'p' ? 'on' : ''}">Profit</button></div></div>${places(a, 'des')}</div>
+    <div class="card"><div class="ch"><h3>Top orígenes<small>${S.place === 'p' ? 'ordenado por profit' : 'ordenado por toneladas'}</small></h3>${pf(`<div class="seg"><button data-place="t" class="${S.place === 't' ? 'on' : ''}">Toneladas</button><button data-place="p" class="${S.place === 'p' ? 'on' : ''}">Profit</button></div>`)}</div>${places(a, 'ori')}</div>
+    <div class="card"><div class="ch"><h3>Top destinos<small>${S.place === 'p' ? 'ordenado por profit' : 'ordenado por toneladas'}</small></h3>${pf(`<div class="seg"><button data-place="t" class="${S.place === 't' ? 'on' : ''}">Toneladas</button><button data-place="p" class="${S.place === 'p' ? 'on' : ''}">Profit</button></div>`)}</div>${places(a, 'des')}</div>
   </div>
   <button class="tog" data-tab="an">▸ Ver clientes, rutas y productos de ${esc(s.name)}</button>`;
 }
@@ -422,8 +432,8 @@ function teamView() {
   const sp = rows.map(({ s, a:x }) => `<div class="sp-row" data-go="${esc(s.code)}" title="Abrir el detalle de ${esc(s.name)}">
       <div class="sp-name"><div class="av" style="width:36px;height:36px;font-size:12px">${ini(s.name)}</div><div><p style="margin:0;font-size:13px;font-weight:500">${esc(s.name)}</p><p style="margin:0;font-size:10px;color:var(--mut)">${esc(s.code)}${s.left ? ' · ya no está' : ''}</p></div></div>
       ${box('Toneladas YTD', ft(x.t) + ' t', x.gt ? 'meta ' + ft(x.gt) : 'sin meta', x.gt ? x.pct : null, vsCell(x.t, x.ly))}
-      ${box('Profit YTD', usd(x.pr), x.gp ? 'meta ' + usd(x.gp) : 'sin meta', x.gp ? x.pp : null, vsCell(x.pr, x.ply))}
-      ${box('Margen por kg', x.mg == null ? '—' : '$' + x.mg.toFixed(2), x.gmg ? 'meta $' + x.gmg.toFixed(2) : 'sin meta', x.gmg && x.mg != null ? 100*x.mg/x.gmg : null, x.mgly ? '$' + x.mgly.toFixed(2) : '—')}
+      ${pf(box('Profit YTD', usd(x.pr), x.gp ? 'meta ' + usd(x.gp) : 'sin meta', x.gp ? x.pp : null, vsCell(x.pr, x.ply)))}
+      ${pf(box('Margen por kg', x.mg == null ? '—' : '$' + x.mg.toFixed(2), x.gmg ? 'meta $' + x.gmg.toFixed(2) : 'sin meta', x.gmg && x.mg != null ? 100*x.mg/x.gmg : null, x.mgly ? '$' + x.mgly.toFixed(2) : '—'))}
       ${box('Promedio por semana', f1(x.t/NW) + ' t', x.gw ? 'meta ' + f1(x.gw) : 'sin meta', x.gw ? 100*(x.st/NW)/x.gw : null, f1(x.ly/NW) + ' t')}
     </div>`).join('');
   const names = list.length === D.sellers.length ? 'Todo el equipo' : list.map(s => s.name).join(', ');
@@ -554,9 +564,9 @@ function openGoals() {
 }
 function fillGoals() {
   const code = gSel.value, g = (D.goals || {})[code] || {}, gsas = (D.gsas || {})[code] || [];
-  gTab.innerHTML = `<tr><th>Negocio</th>${MES12.map(m => `<th>${m}</th>`).join('')}<th>Total</th><th>Mg/kg</th></tr>` + gsas.map(gsa => {
+  gTab.innerHTML = `<tr><th>Negocio</th>${MES12.map(m => `<th>${m}</th>`).join('')}<th>Total</th><th class="pfh">Mg/kg</th></tr>` + gsas.map(gsa => {
     const v = g[gsa] || {}, mo = v.months || Array(12).fill('');
-    return `<tr data-gsa="${esc(gsa)}"><td>${esc(gsa)}</td>${mo.map((x, i) => `<td><input type="number" min="0" step="0.1" data-m="${i}" value="${x === '' || x == null ? '' : +(+x).toFixed(1)}"></td>`).join('')}<td data-tot class="num">${f0(sum(mo.map(Number)))}</td><td><input type="number" min="0" step="0.01" data-mg value="${v.mg ?? ''}"></td></tr>`; }).join('');
+    return `<tr data-gsa="${esc(gsa)}"><td>${esc(gsa)}</td>${mo.map((x, i) => `<td><input type="number" min="0" step="0.1" data-m="${i}" value="${x === '' || x == null ? '' : +(+x).toFixed(1)}"></td>`).join('')}<td data-tot class="num">${f0(sum(mo.map(Number)))}</td><td class="pfh"><input type="number" min="0" step="0.01" data-mg value="${v.mg ?? ''}"></td></tr>`; }).join('');
 }
 async function saveGoals() {
   const goals = {};
@@ -583,14 +593,16 @@ document.getElementById('goalsBtn').addEventListener('click', openGoals);
 async function exportExcel() {
   if (!D || !D.end) return;
   const wb = new ExcelJS.Workbook(), head = { font:{ bold:true, color:{ argb:'FFFFFFFF' } }, fill:{ type:'pattern', pattern:'solid', fgColor:{ argb:'FF1A3360' } } };
-  const sheet = (name, cols, rows) => { const ws = wb.addWorksheet(name); ws.addRow([`Sales Goals ${D.year} · ${ytdLabel()} · toneladas voladas`]).font = { bold:true }; ws.addRow([]);
+  const sheet = (name, cols, rows) => {
+    if (!S.profit) { const keep = cols.map(c => !/profit|mg\/kg/i.test(c[0])); cols = cols.filter((_, i) => keep[i]); rows = rows.map(r => r.filter((_, i) => keep[i])); }
+    const ws = wb.addWorksheet(name); ws.addRow([`Sales Goals ${D.year} · ${ytdLabel()} · toneladas voladas`]).font = { bold:true }; ws.addRow([]);
     ws.addRow(cols.map(c => c[0])).eachCell(c => { c.font = head.font; c.fill = head.fill; }); rows.forEach(r => ws.addRow(r));
     cols.forEach((c, i) => { ws.getColumn(i+1).width = c[1]; if (c[2]) ws.getColumn(i+1).numFmt = c[2]; }); };
   const P = v => v == null ? null : v/100, bizRows = [], monthRows = [];
   selected().forEach(s => biz(s).filter(b => S.gsa === 'ALL' || b.g === S.gsa).forEach(b => {
     bizRows.push([s.name, b.g, b.t, b.gt, P(b.gt ? 100*b.t/b.gt : null), b.t ? b.pr/b.t/1000 : null, b.mgGoal, b.pr, b.gp, P(b.gp ? 100*b.pr/b.gp : null), b.t/NW, b.ly, b.ly ? b.t/b.ly - 1 : null]);
     monthRows.push([s.name, b.g, 'Toneladas', ...b.m]); if (b.gm) monthRows.push([s.name, b.g, 'Meta t', ...b.gm]); monthRows.push([s.name, b.g, `Toneladas ${D.year-1}`, ...b.mly]);
-    monthRows.push([s.name, b.g, 'Profit', ...b.pm]);
+    if (S.profit) monthRows.push([s.name, b.g, 'Profit', ...b.pm]);
   }));
   sheet('Por negocio', [['Vendedor',22],['Negocio',16],['Ton YTD',11,'#,##0'],['Meta ton YTD',13,'#,##0'],['% meta',9,'0.0%'],['Mg/kg',9,'$0.00'],['Meta mg/kg',11,'$0.00'],['Profit YTD',13,'$#,##0'],['Meta profit',13,'$#,##0'],['% profit',9,'0.0%'],['Prom ton/sem',12,'#,##0.0'],[`Ton ${D.year-1} YTD`,13,'#,##0'],[`vs ${D.year-1}`,9,'0.0%']], bizRows);
   sheet('Por mes', [['Vendedor',22],['Negocio',16],['Serie',14], ...MO.map(m => [m, 11, '#,##0'])], monthRows);
@@ -603,6 +615,17 @@ async function exportExcel() {
   a.download = `Sales Goals ${D.year} al ${D.end}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 document.getElementById('excelBtn').addEventListener('click', exportExcel);
+
+// ---------- show / hide profit (always starts hidden) ----------
+const fProfit = document.getElementById('fProfit');
+fProfit.checked = false;
+fProfit.addEventListener('change', () => {
+  S.profit = fProfit.checked;
+  document.body.classList.toggle('show-profit', S.profit);
+  // Nothing may stay ordered or drawn by profit once it is hidden.
+  if (!S.profit) { S.chart = S.heat = S.place = 't'; Object.keys(S.sort).forEach(k => { if (S.sort[k] === 'p' || S.sort[k] === 'mg') S.sort[k] = 't'; }); }
+  render();
+});
 
 document.getElementById('fGsa').addEventListener('change', e => { S.gsa = e.target.value; render(); });
 document.getElementById('fYear').addEventListener('change', () => { S.f = {}; load(); loadBreakdown(); });
