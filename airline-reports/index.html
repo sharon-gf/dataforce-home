@@ -3630,8 +3630,9 @@ function m7Rows(year = m7.year) {
 }
 // Sales come in yen from the API (USD x IATA JPY rate of the flight month, the rate CargoSystem used).
 function m7Sum(rows) {
-  const t = rows.reduce((a, r) => ({ kg: a.kg + r.kg, sales: a.sales + (r.sales_jpy || 0), oth: a.oth + (r.oth_jpy || 0), awbs: a.awbs + r.awbs, flown: a.flown + r.flown_kg }),
-    { kg: 0, sales: 0, oth: 0, awbs: 0, flown: 0 });
+  const t = rows.reduce((a, r) => ({ kg: a.kg + r.kg, sales: a.sales + (r.sales_jpy || 0), oth: a.oth + (r.oth_jpy || 0), awbs: a.awbs + r.awbs, flown: a.flown + r.flown_kg,
+      cost: a.cost + (r.cost || 0), costJ: a.costJ + (r.cost_jpy || 0) }),
+    { kg: 0, sales: 0, oth: 0, awbs: 0, flown: 0, cost: 0, costJ: 0 });
   t.t = t.kg / 1000;
   t.avg = t.kg ? (t.sales + t.oth) / t.kg : null;
   t.base = t.kg ? t.sales / t.kg : null;
@@ -3757,6 +3758,33 @@ function m7MonthTable(cur, key) {
   return `<table class="m7-t m7-month"><thead><tr><th>Destino</th>${months.map(m => `<th>${M7_MONTHS[m - 1]}</th>`).join("")}<th>Total</th></tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
 }
 
+// ---------- airlines to LAX (3 dec, Constanza V.: interline cost paid and % of kilos by airline) ----------
+const M7_CARRIERS = { JL: "Japan Airlines", KZ: "Nippon Cargo Airlines", DL: "Delta", NH: "ANA" };
+const M7_CARRIER_COLORS = ["#075a46", "#78b820", "#9aa8a2", "#3f7f6a", "#c3ccc8"];
+function m7CarrierCode(name) { const m = String(name || "").match(/-\s*([A-Z0-9]{2})\s*$/); return m ? m[1] : (String(name || "").trim() || "Sin aerolínea"); }
+function m7CarrierName(code) { return M7_CARRIERS[code] ? `${M7_CARRIERS[code]} (${code})` : code; }
+function m7Carriers(cur) {
+  return [...m7By(cur, r => m7CarrierCode(r.carrier))].map(([c, rs]) => ({ c, s: m7Sum(rs) })).sort((a, b) => b.s.kg - a.s.kg)
+    .map((x, i) => ({ ...x, color: M7_CARRIER_COLORS[i % M7_CARRIER_COLORS.length] }));
+}
+function m7CarrierTable(cur) {
+  const T = m7Sum(cur), rows = m7Carriers(cur);
+  const line = x => `<tr><td class="dest" style="padding-left:10px"><i class="sw" style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${x.color}"></i>${esc(m7CarrierName(x.c))}</td>
+    <td>${m7N(x.s.awbs)}</td><td>${m7N(x.s.t, 1)}</td><td>${m7N(x.s.kg / T.kg * 100, 1)} %</td>
+    <td>${m7N(x.s.costJ)}</td><td>${m7N(x.s.kg ? x.s.costJ / x.s.kg : null)}</td></tr>`;
+  return `<table class="m7-t"><thead><tr><th>Aerolínea</th><th>Guías</th><th>Toneladas</th><th>% kilos</th><th>Costo pagado<br><small>JPY</small></th><th>Costo<br><small>JPY/kg</small></th></tr></thead>
+    <tbody>${rows.map(line).join("")}</tbody>
+    <tfoot><tr><td>Total</td><td>${m7N(T.awbs)}</td><td>${m7N(T.t, 1)}</td><td>100 %</td><td>${m7N(T.costJ)}</td><td>${m7N(T.kg ? T.costJ / T.kg : null)}</td></tr></tfoot></table>`;
+}
+// Tons and % of kilos by airline, month by month (later it will be by week).
+function m7CarrierMonthTable(cur) {
+  const months = m7Months(), carriers = m7Carriers(cur);
+  const cell = (rs, c) => { const all = m7Sum(rs), s = m7Sum(rs.filter(r => m7CarrierCode(r.carrier) === c)); return all.kg ? `<td>${m7N(s.t, 1)}<small class="s" style="display:block;font-size:10.5px;color:var(--mut)">${m7N(s.kg / all.kg * 100)} %</small></td>` : `<td class="na">–</td>`; };
+  const body = months.map(m => { const rs = cur.filter(r => r.month === m); return `<tr><td>${M7_MONTHS[m - 1]}</td>${carriers.map(x => cell(rs, x.c)).join("")}<td class="tcol">${m7N(m7Sum(rs).t, 1)}</td></tr>`; }).join("");
+  return `<table class="m7-t m7-month"><thead><tr><th>Mes</th>${carriers.map(x => `<th><i style="background:${x.color}"></i>${esc(x.c)}<br><small>t · % kilos</small></th>`).join("")}<th>Total<br><small>t</small></th></tr></thead>
+    <tbody>${body}</tbody><tfoot><tr><td>Total</td>${carriers.map(x => cell(cur, x.c)).join("")}<td class="tcol">${m7N(m7Sum(cur).t, 1)}</td></tr></tfoot></table>`;
+}
+
 function renderM7() {
   if (!m7) { m7Els.report.innerHTML = ""; return; }
   const cur = m7Rows();
@@ -3785,6 +3813,10 @@ function renderM7() {
         <div class="m7-card"><h2>Tarifa promedio por mes <small>JPY/kg, flete + otros cargos</small></h2>${m7RateChart(cur)}</div>
       </div>
       <div class="m7-card"><h2>Desempeño por destino <small>${esc(period)} · tarifas en JPY/kg</small></h2>${m7DestTable(cur)}</div>
+      <div class="m7-two" style="grid-template-columns:1.55fr 1fr">
+        <div class="m7-card"><h2>Aerolíneas a LAX <small>tramo Japón → LAX · costo interlineal pagado · ${esc(period)}</small></h2>${m7CarrierTable(cur)}</div>
+        <div class="m7-card"><h2>Kilos por aerolínea y mes <small>toneladas y % de los kilos del mes</small></h2>${m7CarrierMonthTable(cur)}</div>
+      </div>
       <div class="m7-card"><h2>Toneladas por mes y destino</h2>${m7MonthTable(cur, "tons")}</div>
       <div class="m7-two">
         <div class="m7-card"><h2>Tarifa promedio por mes y destino <small>JPY/kg</small></h2>${m7MonthTable(cur, "avg")}</div>
@@ -3793,6 +3825,7 @@ function renderM7() {
       <div class="m7-notes">
         <b>Tarifa promedio</b> = (flete + otros cargos) / kilos cobrables. <b>Tarifa base</b> = flete / kilos cobrables. Promedios ponderados por kilos, en yenes:
         CargoSystem guarda la venta en dólares convertida con el tipo de cambio IATA del mes de vuelo, y aquí se vuelve a yenes con ese mismo tipo de cambio.
+        <b>Costo interlineal</b> = lo pagado a la aerolínea del tramo Japón → LAX (costo de la guía en CargoSystem; en yenes con el mismo tipo de cambio IATA).
         Toda la carga va de Japón a LAX y desde LAX a su destino en Mas Air; ninguna guía termina en LAX. Por fecha de vuelo, una fila por guía.${open ? ` <b>${M7_MONTHS[open - 1]} ${m7.year} aún no termina:</b> incluye reservas que todavía no vuelan (ya voló el ${m7N(T.kg ? 100 * T.flown / T.kg : 0)} % del periodo).` : ""}
         Fuente: CargoSystem, GSA Force.
       </div>
@@ -3832,7 +3865,7 @@ async function loadM7(year) {
     const prevOrigin = m7Els.origin.value || "ALL";
     const origins = [...new Set(m7.rows.map(r => r.ori))].sort((a, b) => (a === "NRT" ? -1 : b === "NRT" ? 1 : a.localeCompare(b)));
     fillSelect(m7Els.origin, [{ value: "ALL", label: "Todo Japón" }, ...origins.map(o => ({ value: o, label: o }))], origins.includes(prevOrigin) ? prevOrigin : "ALL");
-    m7Els.note.textContent = "GSA MASAIR-JAPAN desde CargoSystem, tarifas en yenes. Sin costo ni margen: el reporte es para Mas Air.";
+    m7Els.note.textContent = "GSA MASAIR-JAPAN desde CargoSystem, tarifas y costo interlineal en yenes. Sin margen: el reporte es para Mas Air.";
     renderM7();
     els.status.textContent = "Live";
   } catch (error) {
@@ -3899,6 +3932,15 @@ async function exportM7Excel() {
     rows.push(tot);
     sheet(`${name} por mes`, [{ h: "Grupo", k: "g", w: 18 }, { h: "Destino", k: "d", w: 10 }, ...months.map(m => ({ h: M7_MONTHS[m - 1], k: `m${m}`, f, w: 9 })), { h: "Total", k: "t", f, w: 10 }], rows);
   });
+  sheet("Aerolíneas a LAX", [{ h: "Aerolínea", k: "c", w: 28 }, { h: "Guías", k: "n", w: 8 }, { h: "Toneladas", k: "t", f: "#,##0.0" }, { h: "% kilos", k: "sh", f: "0.0%" },
+    { h: "Costo pagado JPY", k: "cj", f: "#,##0", w: 17 }, { h: "Costo pagado USD", k: "cu", f: "#,##0", w: 17 }, { h: "Costo JPY/kg", k: "kj", f: "#,##0", w: 13 }],
+    [...m7Carriers(cur).map(x => ({ c: m7CarrierName(x.c), n: x.s.awbs, t: x.s.t, sh: x.s.kg / T.kg, cj: x.s.costJ, cu: x.s.cost, kj: x.s.kg ? x.s.costJ / x.s.kg : null })),
+      { c: "Total", n: T.awbs, t: T.t, sh: 1, cj: T.costJ, cu: T.cost, kj: T.kg ? T.costJ / T.kg : null, _bold: true }]);
+  {
+    const cs = m7Carriers(cur), rows = months.map(m => { const rs = cur.filter(r => r.month === m), all = m7Sum(rs), o = { m: M7_MONTHS[m - 1], t: all.t };
+      cs.forEach(x => { const s = m7Sum(rs.filter(r => m7CarrierCode(r.carrier) === x.c)); o[`t${x.c}`] = s.t; o[`p${x.c}`] = all.kg ? s.kg / all.kg : null; }); return o; });
+    sheet("Kilos por aerolínea y mes", [{ h: "Mes", k: "m", w: 8 }, ...cs.flatMap(x => [{ h: `${x.c} t`, k: `t${x.c}`, f: "#,##0.0", w: 10 }, { h: `${x.c} % kilos`, k: `p${x.c}`, f: "0.0%", w: 12 }]), { h: "Total t", k: "t", f: "#,##0.0", w: 10 }], rows);
+  }
   // Raw data without customers: one line per month, origin and destination.
   const data = [...m7By(cur, r => `${r.month}|${r.ori}|${r.des}`)].map(([k, rs]) => {
     const [m, ori, des] = k.split("|"), s = m7Sum(rs);
