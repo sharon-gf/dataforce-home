@@ -1138,9 +1138,10 @@ function mbAwbs(r) {
   return (r.found || []).map(a => ({ awb: a, kind: "found", marked: mbMarked(r, a) }))
     .concat((r.not_pending || []).map(a => ({ awb: a, kind: "not_pending" })));
 }
-const mbToMark = x => x.kind === "found" && !x.marked && !x.retrieved;
+const mbToMark = x => x.in_cs !== false && !x.marked && !x.retrieved;
 // The robot's colour: green = AWBs to mark in CS, orange = AWBs read but none to mark,
-// red = error, grey with ✓ = every AWB found already recovered, no colour = not read yet
+// red = error, grey with ✓ = marked with Mark CS from this module and nothing left to mark (shows
+// who uses the module; recovered directly in Cargo System is orange), no colour = not read yet
 function mbRobot(r) {
   const folder = r.folder || mb.label;
   if (folder === "input") return { cls: "", tip: "The robot has not read this email yet" };
@@ -1148,7 +1149,9 @@ function mbRobot(r) {
   const awbs = mbAwbs(r);
   const toMark = awbs.filter(mbToMark);
   if (toMark.length) return { cls: "green", tip: `${toMark.length} AWB${toMark.length === 1 ? "" : "s"} to mark in Cargo System` };
-  if (awbs.some(x => x.kind === "found")) return { cls: "done", tip: "Every AWB found is already recovered in Cargo System" };
+  const marked = awbs.filter(x => x.marked).length;
+  if (marked) return { cls: "done", tip: `${marked} AWB${marked === 1 ? "" : "s"} marked with Mark CS, nothing left to mark` };
+  if (awbs.some(x => x.retrieved)) return { cls: "orange", tip: "Already recovered in Cargo System, not with Mark CS" };
   if (awbs.length) return { cls: "orange", tip: "AWBs read, none to mark in Cargo System" };
   return { cls: "", tip: r.note || "No AWB" };
 }
@@ -1163,9 +1166,7 @@ function mbRobotPanel(r) {
     const cs = (r.cs || {})[x.awb];
     const csNote = mbToMark(x) && cs && cs.state !== "marked" ? `<div class="mb-cs-note ${cs.state === "error" ? "err" : ""}">${esc(cs.text)}</div>` : "";
     const tag = mbToMark(x) ? ` <span class="mb-st ${cs && cs.state === "error" ? "err" : "mark"}" title="${esc(cs ? cs.text : "")}">To mark</span>${csNote}` : "";
-    const notFlown = x.in_cs !== false && x.flown === false && !x.retrieved;
-    const recovered = x.retrieved ? `<span class="mb-yes">✓ Yes</span>` : x.marked ? `<span class="mb-yes">✓ Marked by Dataforce${test}</span>`
-      : notFlown ? `<span class="mb-st wait" title="When it flies, the robot moves it to To mark and the email comes back to AWB Processed">Not flown yet · robot waits</span>` : `<span class="mb-no">No</span>`;
+    const recovered = x.retrieved ? `<span class="mb-yes">✓ Yes</span>` : x.marked ? `<span class="mb-yes">✓ Marked by Dataforce${test}</span>` : `<span class="mb-no">No</span>`;
     const fileName = x.file_name || "Open the page";
     const page = x.file ? `<span class="mb-page" data-awbfile="${esc(x.awb)}" data-id="${esc(r.id)}" title="${esc(fileName)}: only the page of this AWB">📄 ${esc(fileName)}</span>` : (r.pages_checked ? `<span class="muted" title="The robot read this email again and this AWB is not the copy of an AWB in any file (a phone, a manifest...)">Page not found</span>` : `<span class="muted" title="The robot is keeping the pages of the emails it read before">Getting the page…</span>`);
     if (x.in_cs === false) return `<tr><td class="awb">${esc(x.awb)}</td><td colspan="4"><span class="mb-st notp">Not found in Cargo System</span></td><td>${page}</td></tr>`;
@@ -1219,7 +1220,7 @@ function renderMailbox() {
 }
 async function markInCargoSystem(ids) {
   const rows = mb.rows.filter(r => ids.includes(r.id));
-  const awbs = [...new Set(rows.flatMap(r => mbAwbs(r).filter(x => x.kind === "found").map(x => x.awb)))].sort();
+  const awbs = [...new Set(rows.flatMap(r => mbAwbs(r).filter(mbToMark).map(x => x.awb)))].sort();
   if (!awbs.length) { setMbMsg("The selected emails have no AWB to mark of your GSAs.", "err"); return; }
   const where = mb.csTest ? "the TEST Cargo System (beta)" : "Cargo System";
   if (!confirm(`Mark ${awbs.length} AWB${awbs.length === 1 ? "" : "s"} as recovered in ${where}?\n\n${awbs.join("\n")}\n\nThis cannot be undone.`)) return;
