@@ -268,6 +268,8 @@
      (dark green #075a46, green #009038, lime #78b820) on a white page, so it does not look like Cathay. */
   .m7-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
   .m7-bar .spacer { flex:1; }
+  .m7-chk { display:inline-flex; align-items:center; gap:7px; cursor:pointer; white-space:nowrap; font-size:13px; padding-bottom:9px; }
+  .m7-chk input { width:15px; height:15px; margin:0; cursor:pointer; accent-color:#075a46; }
   .m7-wrap { overflow-x:auto; padding-bottom:6px; }
   .m7-page { --dk:#075a46; --gr:#009038; --lm:#78b820; --line:#e3e9e6; --soft:#f4f7f5; --txt:#13271f; --mut:#5f6f68; --up:#1e7d32; --down:#b42318;
     width:1180px; margin:0 auto 18px; background:#fff; color:var(--txt); font-family:'DM Sans',Inter,sans-serif; border-radius:12px; overflow:hidden; box-shadow:0 1px 3px rgba(7,90,70,.14); }
@@ -765,6 +767,7 @@
           <option value="Q4">Q4</option><option value="Q3Q4">Q3 + Q4</option><option value="Q1">Q1</option><option value="Q2">Q2</option><option value="Q3">Q3</option><option value="YEAR">Año completo</option>
         </select></div>
         <div class="field"><label for="m7Origin">Origen</label><select id="m7Origin"></select></div>
+        <label class="m7-chk"><input type="checkbox" id="m7Weekly" autocomplete="off"> Ver por semana</label>
         <span class="spacer"></span>
         <button class="tool-btn primary" id="m7PdfBtn" type="button">Exportar PDF</button>
         <button class="tool-btn" id="m7ExcelBtn" type="button">Exportar Excel</button>
@@ -3600,6 +3603,7 @@ const m7Els = {
   year: document.getElementById("m7Year"),
   period: document.getElementById("m7Period"),
   origin: document.getElementById("m7Origin"),
+  weekly: document.getElementById("m7Weekly"),
   note: document.getElementById("m7Note"),
   report: document.getElementById("m7Report"),
 };
@@ -3759,9 +3763,9 @@ function m7MonthTable(cur, key) {
 }
 
 // ---------- airlines to LAX (3 dec, Constanza V.: interline cost paid and % of kilos by airline) ----------
-const M7_CARRIERS = { JL: "Japan Airlines", KZ: "Nippon Cargo Airlines", DL: "Delta", NH: "ANA" };
+const M7_CARRIERS = { JL: "Japan Airlines", KZ: "Nippon Cargo Airlines", DL: "Delta", NH: "All Nippon Airways" };
 const M7_CARRIER_COLORS = ["#075a46", "#78b820", "#9aa8a2", "#3f7f6a", "#c3ccc8"];
-function m7CarrierCode(name) { const m = String(name || "").match(/-\s*([A-Z0-9]{2})\s*$/); return m ? m[1] : (String(name || "").trim() || "Sin aerolínea"); }
+function m7CarrierCode(name) { const m = String(name || "").match(/[-\s]([A-Z0-9]{2})\s*$/); return m ? m[1] : (String(name || "").trim() || "Sin aerolínea"); }
 function m7CarrierName(code) { return M7_CARRIERS[code] ? `${M7_CARRIERS[code]} (${code})` : code; }
 function m7Carriers(cur) {
   return [...m7By(cur, r => m7CarrierCode(r.carrier))].map(([c, rs]) => ({ c, s: m7Sum(rs) })).sort((a, b) => b.s.kg - a.s.kg)
@@ -3771,10 +3775,10 @@ function m7CarrierTable(cur) {
   const T = m7Sum(cur), rows = m7Carriers(cur);
   const line = x => `<tr><td class="dest" style="padding-left:10px"><i class="sw" style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:${x.color}"></i>${esc(m7CarrierName(x.c))}</td>
     <td>${m7N(x.s.awbs)}</td><td>${m7N(x.s.t, 1)}</td><td>${m7N(x.s.kg / T.kg * 100, 1)} %</td>
-    <td>${m7N(x.s.costJ)}</td><td>${m7N(x.s.kg ? x.s.costJ / x.s.kg : null)}</td></tr>`;
-  return `<table class="m7-t"><thead><tr><th>Aerolínea</th><th>Guías</th><th>Toneladas</th><th>% kilos</th><th>Costo pagado<br><small>JPY</small></th><th>Costo<br><small>JPY/kg</small></th></tr></thead>
+    <td>${m7N(x.s.kg ? x.s.costJ / x.s.kg : null)}</td></tr>`;
+  return `<table class="m7-t"><thead><tr><th>Aerolínea</th><th>Guías</th><th>Toneladas</th><th>% kilos</th><th>Costo interlineal<br><small>JPY/kg, ponderado</small></th></tr></thead>
     <tbody>${rows.map(line).join("")}</tbody>
-    <tfoot><tr><td>Total</td><td>${m7N(T.awbs)}</td><td>${m7N(T.t, 1)}</td><td>100 %</td><td>${m7N(T.costJ)}</td><td>${m7N(T.kg ? T.costJ / T.kg : null)}</td></tr></tfoot></table>`;
+    <tfoot><tr><td>Total</td><td>${m7N(T.awbs)}</td><td>${m7N(T.t, 1)}</td><td>100 %</td><td>${m7N(T.kg ? T.costJ / T.kg : null)}</td></tr></tfoot></table>`;
 }
 // Tons and % of kilos by airline, month by month (later it will be by week).
 function m7CarrierMonthTable(cur) {
@@ -3783,6 +3787,39 @@ function m7CarrierMonthTable(cur) {
   const body = months.map(m => { const rs = cur.filter(r => r.month === m); return `<tr><td>${M7_MONTHS[m - 1]}</td>${carriers.map(x => cell(rs, x.c)).join("")}<td class="tcol">${m7N(m7Sum(rs).t, 1)}</td></tr>`; }).join("");
   return `<table class="m7-t m7-month"><thead><tr><th>Mes</th>${carriers.map(x => `<th><i style="background:${x.color}"></i>${esc(x.c)}<br><small>t · % kilos</small></th>`).join("")}<th>Total<br><small>t</small></th></tr></thead>
     <tbody>${body}</tbody><tfoot><tr><td>Total</td>${carriers.map(x => cell(cur, x.c)).join("")}<td class="tcol">${m7N(m7Sum(cur).t, 1)}</td></tr></tfoot></table>`;
+}
+
+// Weekly view (checkbox "Ver por semana", like "Mostrar profit" in Sales Goals): ISO weeks, Monday to Sunday.
+function m7WeekKey(r) { return r.wyear * 100 + r.week; }
+function m7WeekMonday(wy, w) {
+  const jan4 = new Date(Date.UTC(wy, 0, 4)), day = (jan4.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(wy, 0, 4 - day + (w - 1) * 7));
+}
+function m7WeekLabel(key) {
+  const d = m7WeekMonday(Math.floor(key / 100), key % 100);
+  return `W${key % 100} · ${d.getUTCDate()} ${M7_MONTHS[d.getUTCMonth()].toLowerCase()}`;
+}
+function m7TodayWeek() {
+  // ISO week: the Thursday of the week decides its year.
+  const d = new Date(`${m7.today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  const wy = d.getUTCFullYear();
+  return wy * 100 + Math.ceil(((d - Date.UTC(wy, 0, 1)) / 864e5 + 1) / 7);
+}
+// Year to date: every week of the year up to this one (the whole year if it is a past year).
+function m7Ytd() {
+  const o = m7Els.origin.value, now = m7TodayWeek();
+  return (m7?.rows || []).filter(r => r.year === m7.year && (o === "ALL" || r.ori === o) && r.week && (m7.year < Math.floor(now / 100) || m7WeekKey(r) <= now));
+}
+function m7CarrierWeekTable(cur) {
+  const carriers = m7Carriers([...cur, ...m7Ytd()]), weeks = [...new Set(cur.filter(r => r.week).map(m7WeekKey))].sort((a, b) => a - b);
+  const cells = rs => { const all = m7Sum(rs); return carriers.map(x => { const s = m7Sum(rs.filter(r => m7CarrierCode(r.carrier) === x.c));
+    return all.kg && s.kg ? `<td>${m7N(s.t, 1)}<small class="s" style="display:block;font-size:10.5px;color:var(--mut)">${m7N(s.kg / all.kg * 100)} %</small></td><td>${m7N(s.costJ / s.kg)}</td>` : `<td class="na">–</td><td class="na">–</td>`; }).join("") +
+    `<td class="tcol">${m7N(all.t, 1)}</td><td class="tcol">${m7N(all.kg ? all.costJ / all.kg : null)}</td>`; };
+  const body = weeks.map(k => `<tr><td>${m7WeekLabel(k)}</td>${cells(cur.filter(r => r.week && m7WeekKey(r) === k))}</tr>`).join("");
+  const now = m7TodayWeek(), ytdTo = m7.year < Math.floor(now / 100) ? "año completo" : `al W${now % 100}`;
+  return `<table class="m7-t m7-month"><thead><tr><th>Semana</th>${carriers.map(x => `<th><i style="background:${x.color}"></i>${esc(x.c)}<br><small>t · % kilos</small></th><th>${esc(x.c)}<br><small>costo JPY/kg</small></th>`).join("")}<th>Total<br><small>t</small></th><th>Total<br><small>costo JPY/kg</small></th></tr></thead>
+    <tbody>${body}</tbody><tfoot><tr><td>Total ${esc(M7_PERIOD_NAMES[m7Els.period.value])}</td>${cells(cur)}</tr><tr><td>YTD ${m7.year} <small style="font-weight:500">${ytdTo}</small></td>${cells(m7Ytd())}</tr></tfoot></table>`;
 }
 
 function renderM7() {
@@ -3813,19 +3850,21 @@ function renderM7() {
         <div class="m7-card"><h2>Tarifa promedio por mes <small>JPY/kg, flete + otros cargos</small></h2>${m7RateChart(cur)}</div>
       </div>
       <div class="m7-card"><h2>Desempeño por destino <small>${esc(period)} · tarifas en JPY/kg</small></h2>${m7DestTable(cur)}</div>
-      <div class="m7-two" style="grid-template-columns:1.55fr 1fr">
-        <div class="m7-card"><h2>Aerolíneas a LAX <small>tramo Japón → LAX · costo interlineal pagado · ${esc(period)}</small></h2>${m7CarrierTable(cur)}</div>
+      ${m7Els.weekly.checked ? `<div class="m7-card"><h2>Aerolíneas a LAX <small>tramo Japón → LAX · costo interlineal por kg · ${esc(period)}</small></h2>${m7CarrierTable(cur)}</div>
+      <div class="m7-card"><h2>Kilos y costo por aerolínea y semana <small>semanas de lunes a domingo · toneladas, % de los kilos de la semana y costo interlineal en JPY/kg (ponderado por kilos)</small></h2>${m7CarrierWeekTable(cur)}</div>`
+      : `<div class="m7-two" style="grid-template-columns:1.55fr 1fr">
+        <div class="m7-card"><h2>Aerolíneas a LAX <small>tramo Japón → LAX · costo interlineal por kg · ${esc(period)}</small></h2>${m7CarrierTable(cur)}</div>
         <div class="m7-card"><h2>Kilos por aerolínea y mes <small>toneladas y % de los kilos del mes</small></h2>${m7CarrierMonthTable(cur)}</div>
-      </div>
+      </div>`}
       <div class="m7-card"><h2>Toneladas por mes y destino</h2>${m7MonthTable(cur, "tons")}</div>
       <div class="m7-two">
         <div class="m7-card"><h2>Tarifa promedio por mes y destino <small>JPY/kg</small></h2>${m7MonthTable(cur, "avg")}</div>
         <div class="m7-card"><h2>Tarifa base por mes y destino <small>JPY/kg</small></h2>${m7MonthTable(cur, "base")}</div>
       </div>
       <div class="m7-notes">
-        <b>Tarifa promedio</b> = (flete + otros cargos) / kilos cobrables. <b>Tarifa base</b> = flete / kilos cobrables. Promedios ponderados por kilos, en yenes:
+        <b>Tarifa promedio</b> = (flete + otros cargos) / kilos cobrables. <b>Tarifa base</b> = flete / kilos cobrables. Todas las tarifas y costos por kg son promedios ponderados por kilos (suma de yenes / suma de kilos cobrables, no promedio de tarifas), en yenes:
         CargoSystem guarda la venta en dólares convertida con el tipo de cambio IATA del mes de vuelo, y aquí se vuelve a yenes con ese mismo tipo de cambio.
-        <b>Costo interlineal</b> = lo pagado a la aerolínea del tramo Japón → LAX (costo de la guía en CargoSystem; en yenes con el mismo tipo de cambio IATA).
+        <b>Costo interlineal</b> = lo pagado a la aerolínea del tramo Japón → LAX por kg cobrable (costo de la guía en CargoSystem / kilos; en yenes con el mismo tipo de cambio IATA).
         Toda la carga va de Japón a LAX y desde LAX a su destino en Mas Air; ninguna guía termina en LAX. Por fecha de vuelo, una fila por guía.${open ? ` <b>${M7_MONTHS[open - 1]} ${m7.year} aún no termina:</b> incluye reservas que todavía no vuelan (ya voló el ${m7N(T.kg ? 100 * T.flown / T.kg : 0)} % del periodo).` : ""}
         Fuente: CargoSystem, GSA Force.
       </div>
@@ -3933,12 +3972,20 @@ async function exportM7Excel() {
     sheet(`${name} por mes`, [{ h: "Grupo", k: "g", w: 18 }, { h: "Destino", k: "d", w: 10 }, ...months.map(m => ({ h: M7_MONTHS[m - 1], k: `m${m}`, f, w: 9 })), { h: "Total", k: "t", f, w: 10 }], rows);
   });
   sheet("Aerolíneas a LAX", [{ h: "Aerolínea", k: "c", w: 28 }, { h: "Guías", k: "n", w: 8 }, { h: "Toneladas", k: "t", f: "#,##0.0" }, { h: "% kilos", k: "sh", f: "0.0%" },
-    { h: "Costo pagado JPY", k: "cj", f: "#,##0", w: 17 }, { h: "Costo pagado USD", k: "cu", f: "#,##0", w: 17 }, { h: "Costo JPY/kg", k: "kj", f: "#,##0", w: 13 }],
-    [...m7Carriers(cur).map(x => ({ c: m7CarrierName(x.c), n: x.s.awbs, t: x.s.t, sh: x.s.kg / T.kg, cj: x.s.costJ, cu: x.s.cost, kj: x.s.kg ? x.s.costJ / x.s.kg : null })),
-      { c: "Total", n: T.awbs, t: T.t, sh: 1, cj: T.costJ, cu: T.cost, kj: T.kg ? T.costJ / T.kg : null, _bold: true }]);
+    { h: "Costo interlineal JPY/kg", k: "kj", f: "#,##0", w: 22 }, { h: "Costo interlineal USD/kg", k: "ku", f: "0.00", w: 22 }],
+    [...m7Carriers(cur).map(x => ({ c: m7CarrierName(x.c), n: x.s.awbs, t: x.s.t, sh: x.s.kg / T.kg, kj: x.s.kg ? x.s.costJ / x.s.kg : null, ku: x.s.kg ? x.s.cost / x.s.kg : null })),
+      { c: "Total", n: T.awbs, t: T.t, sh: 1, kj: T.kg ? T.costJ / T.kg : null, ku: T.kg ? T.cost / T.kg : null, _bold: true }]);
   {
     const cs = m7Carriers(cur), rows = months.map(m => { const rs = cur.filter(r => r.month === m), all = m7Sum(rs), o = { m: M7_MONTHS[m - 1], t: all.t };
       cs.forEach(x => { const s = m7Sum(rs.filter(r => m7CarrierCode(r.carrier) === x.c)); o[`t${x.c}`] = s.t; o[`p${x.c}`] = all.kg ? s.kg / all.kg : null; }); return o; });
+    if (m7Els.weekly.checked) {
+      const wks = [...new Set(cur.filter(r => r.week).map(m7WeekKey))].sort((a, b) => a - b), cs = m7Carriers([...cur, ...m7Ytd()]);
+      const line = (label, rs) => { const all = m7Sum(rs), o = { w: label, t: all.t, cj: all.kg ? all.costJ / all.kg : null };
+        cs.forEach(x => { const s = m7Sum(rs.filter(r => m7CarrierCode(r.carrier) === x.c)); o[`t${x.c}`] = s.t; o[`p${x.c}`] = all.kg ? s.kg / all.kg : null; o[`c${x.c}`] = s.kg ? s.costJ / s.kg : null; o[`u${x.c}`] = s.kg ? s.cost / s.kg : null; }); return o; };
+      sheet("Aerolíneas por semana", [{ h: "Semana", k: "w", w: 16 }, ...cs.flatMap(x => [{ h: `${x.c} t`, k: `t${x.c}`, f: "#,##0.0", w: 10 }, { h: `${x.c} % kilos`, k: `p${x.c}`, f: "0.0%", w: 12 },
+        { h: `${x.c} costo JPY/kg`, k: `c${x.c}`, f: "#,##0", w: 16 }, { h: `${x.c} costo USD/kg`, k: `u${x.c}`, f: "0.00", w: 16 }]), { h: "Total t", k: "t", f: "#,##0.0", w: 10 }, { h: "Total costo JPY/kg", k: "cj", f: "#,##0", w: 18 }],
+        [...wks.map(k => line(m7WeekLabel(k), cur.filter(r => r.week && m7WeekKey(r) === k))), { ...line(`Total ${M7_PERIOD_NAMES[m7Els.period.value]}`, cur), _bold: true }, { ...line(`YTD ${m7.year}`, m7Ytd()), _bold: true }]);
+    }
     sheet("Kilos por aerolínea y mes", [{ h: "Mes", k: "m", w: 8 }, ...cs.flatMap(x => [{ h: `${x.c} t`, k: `t${x.c}`, f: "#,##0.0", w: 10 }, { h: `${x.c} % kilos`, k: `p${x.c}`, f: "0.0%", w: 12 }]), { h: "Total t", k: "t", f: "#,##0.0", w: 10 }], rows);
   }
   // Raw data without customers: one line per month, origin and destination.
@@ -3954,6 +4001,7 @@ async function exportM7Excel() {
 m7Els.year.addEventListener("change", () => loadM7(Number(m7Els.year.value)));
 m7Els.period.addEventListener("change", renderM7);
 m7Els.origin.addEventListener("change", renderM7);
+m7Els.weekly.addEventListener("change", renderM7);
 document.getElementById("m7PdfBtn").addEventListener("click", exportM7Pdf);
 document.getElementById("m7ExcelBtn").addEventListener("click", exportM7Excel);
 
