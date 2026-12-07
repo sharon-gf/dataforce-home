@@ -167,6 +167,10 @@
   .av-table tr.qt td { font-weight:700; background:#fbeef5 !important; color:#7a1252; }
   .av-table tr.qt td.lbl { color:#7a1252; }
   .av-table tr.ref td, .av-table tr.ref td.lbl { color:#a99aa2; font-weight:400; }
+  .av-table tr.ref td.now { color:#a99aa2; font-weight:400; }
+  .av-table tr.bold td, .av-table tr.bold td.lbl { font-weight:700; color:#1d1418; }
+  .av-table tr.hl td, .av-table tr.hl td.lbl { font-weight:700; color:#c8102e; background:#fff0f1 !important; }
+  .av-table tr.hl td.now { background:#ffe1e4 !important; }
   .av-table tr.ref td.lbl { padding-left:20px; }
   .av-table tr.var td, .av-table tr.var td.lbl { color:#a99aa2; font-size:10.5px; font-weight:400; }
   .av-table tr.var td.now { background:#fdf6f9 !important; color:#a99aa2; }
@@ -2015,7 +2019,11 @@ function avRows(year) {
   const ordered = lines.filter(l => l.section === 1);
   air.forEach(l => { ordered.push(l); if (l.key === "latam" && mia) ordered.push(mia); });
   ordered.push(...lines.filter(l => l.section >= 3 && l.section <= 5));
-  const out = ordered.map(l => ({ key: l.key, label: l.label, section: l.section, cls: l.key === "latam_mia" ? "ref" : "", get: w => avValue(l.values, year, w) }));
+  // 7 dec, Sharon: Total Mercado in bold, Total Salmon / Total Fruta faded like
+  // LATAM MIA, "Salmon MIA" without "Total", Avianca bold and highlighted.
+  const cls = { total: "bold", salmon: "ref", fruit: "ref", latam_mia: "ref", avianca: "hl" };
+  const labels = { salmon_mia: "Salmon MIA" };
+  const out = ordered.map(l => ({ key: l.key, label: labels[l.key] || l.label, section: l.section, cls: cls[l.key] || "", get: w => avValue(l.values, year, w) }));
   lines.filter(l => l.section >= 6).forEach(l => out.push({ key: l.key, label: l.label, section: 6, cls: "qt", get: w => avValue(l.values, year, w) }));
   return out;
 }
@@ -2216,6 +2224,8 @@ async function exportAviancaExcel() {
       const flights = avFlights(row.key, year);
       const r = numbers(sheet.addRow([year, row.label, ...weeks.map(row.get), flights === null ? null : `${String(flights).padStart(2, "0")} vuelos`]));
       if (row.cls === "ref") grey(r);
+      if (row.cls === "bold") r.font = { bold: true };
+      if (row.cls === "hl") r.eachCell(c => { c.font = { bold: true, color: { argb: "FFC8102E" } }; c.fill = fill("FFFFF0F1"); });
       if (row.cls === "qt") r.eachCell(c => { c.font = { bold: true, color: { argb: "FF7A1252" } }; c.fill = fill("FFFBEEF5"); });
     });
     sheet.addRow([]);
@@ -2244,7 +2254,7 @@ function avPdfYearRows(year) {
     const [name, color] = AV_SECTIONS[r.section] || ["", "#a3197e"];
     if (r.section !== section) { section = r.section; rows.push({ section: name, color }); }
     const flights = avFlights(r.key, year);
-    rows.push({ color, grey: r.cls === "ref", bold: r.cls === "qt", fill: r.cls === "qt", cells: [String(year), r.label, ...weeks.map(w => avPdfNum(r.get(w))), flights === null ? "" : `${String(flights).padStart(2, "0")} vuelos`] });
+    rows.push({ color, grey: r.cls === "ref", bold: ["qt", "bold", "hl"].includes(r.cls), fill: r.cls === "qt" || r.cls === "hl", red: r.cls === "hl", cells: [String(year), r.label, ...weeks.map(w => avPdfNum(r.get(w))), flights === null ? "" : `${String(flights).padStart(2, "0")} vuelos`] });
   });
   return rows;
 }
@@ -2289,7 +2299,7 @@ function avPdfTable(doc, startY, head, rows, withFlights) {
       if (data.column.index === 0) zebra = data.row.index;
       if (row.bold) data.cell.styles.fontStyle = "bold";
       if (row.grey) { data.cell.styles.textColor = [169, 154, 162]; data.cell.styles.fontStyle = "normal"; }
-      if (row.fill) { data.cell.styles.fillColor = [251, 238, 245]; data.cell.styles.textColor = [122, 18, 82]; return; }
+      if (row.fill) { data.cell.styles.fillColor = row.red ? [255, 240, 241] : [251, 238, 245]; data.cell.styles.textColor = row.red ? [200, 16, 46] : [122, 18, 82]; return; }
       if (data.cell.raw === "–") data.cell.styles.textColor = [203, 188, 196];
       if (data.column.index === nowCol) { data.cell.styles.fillColor = [251, 238, 245]; if (!row.grey) { data.cell.styles.textColor = [122, 18, 82]; data.cell.styles.fontStyle = "bold"; } }
       else if (data.row.index % 2 === 1) data.cell.styles.fillColor = [252, 249, 251];
