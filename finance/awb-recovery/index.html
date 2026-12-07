@@ -547,7 +547,7 @@ function daysSince(value) {
 // Flight = carrier + date of the first air segment already flown, e.g. AV03-09-2026
 function flightLabel(r) {
   const p = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(r.flight_date || ""));
-  return p ? `${r.flight_carrier || ""}${p[3]}-${p[2]}-${p[1]}` : "";
+  return p ? `${r.flight_carrier ? `${r.flight_carrier} ` : ""}${p[3]}-${p[2]}-${p[1]}` : "";
 }
 // AWB not flown by air yet: status of its most advanced segment, e.g. "IN_ROUTE (truck)"
 function statusLabel(r) {
