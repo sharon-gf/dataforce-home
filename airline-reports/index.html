@@ -187,7 +187,7 @@
   .scl-bar .grow input { width:100%; }
   .scl-wrap { overflow-x:auto; padding-bottom:6px; }
   #sclReport { width:1240px; margin:0 auto; }
-  .scl-page { --bg:#140d11; --card:#1f161b; --line:#33262d; --mag:#a3197e; --prev:#6e4f61; --red:#e30613; --pink:#e85aa7; --green:#34c47c; --txt:#f6eff3; --mut:#a8949f;
+  .scl-page { --bg:#ffffff; --card:#ffffff; --line:#eadde4; --mag:#a3197e; --prev:#d9c3cf; --red:#e30613; --pink:#a3197e; --green:#15803d; --txt:#1d1418; --mut:#7d6a74; --soft:#fbf6f9;
     background:var(--bg); color:var(--txt); font-family:'DM Sans',Inter,sans-serif; font-size:14px; padding:0 0 26px; margin-bottom:18px; border-radius:6px; overflow:hidden; }
   .scl-head { display:flex; justify-content:space-between; align-items:center; padding:22px 34px; background:linear-gradient(90deg,#e30613 0%,#d0123c 45%,#a3197e 100%); }
   .scl-head h1 { font-size:30px; font-weight:700; letter-spacing:-.01em; color:#fff; }
@@ -212,17 +212,18 @@
   .lg-bar, .lg-prev { background:var(--prev); } .lg-now { background:var(--mag); }
   .lg-line { height:2px !important; width:16px !important; background:var(--red); vertical-align:3px !important; }
   .scl-chart { width:100%; height:auto; display:block; }
-  .scl-chart .grid { stroke:#33262d; stroke-width:1; }
-  .scl-chart .axis { fill:#a8949f; font-size:11px; font-family:'DM Sans',sans-serif; }
-  .scl-chart .axis.red { fill:#ff6b7a; }
-  .scl-chart .bar { fill:#5c4351; } .scl-chart .bar.prev { fill:#c49ab0; } .scl-chart .bar.now { fill:#a3197e; }
+  .scl-chart .grid { stroke:#f1e7ec; stroke-width:1; }
+  .scl-chart .axis { fill:#9b8590; font-size:11px; font-family:'DM Sans',sans-serif; }
+  .scl-chart .axis.red { fill:#9b8590; }
+  .scl-chart .bar { fill:#d9c3cf; } .scl-chart .bar.prev { fill:#d9c3cf; } .scl-chart .bar.now { fill:#a3197e; }
   .scl-chart .line { fill:none; stroke:#e30613; stroke-width:2.2; stroke-linejoin:round; }
   .scl-chart .dot { fill:#e30613; stroke:#fff; stroke-width:1.5; }
   .scl-brow { display:grid; grid-template-columns:150px 1fr 150px; gap:12px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); }
   .scl-brow:last-child { border-bottom:0; }
   .scl-bname { display:flex; align-items:center; gap:10px; font-size:15px; }
   .scl-bname small { display:block; color:var(--mut); font-size:11.5px; }
-  .rk { width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; background:#33262d; font-size:12.5px; font-weight:700; }
+  .rk { width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; background:#eadde4; font-size:12.5px; font-weight:700; }
+  .rk.av { color:#fff; }
   .rk.av { background:var(--red); }
   .scl-bbars > div { display:flex; align-items:center; gap:7px; height:19px; }
   .scl-bbars i { display:block; height:15px; border-radius:2px; }
@@ -230,17 +231,22 @@
   .b-prev { background:var(--prev); } .b-now { background:var(--mag); } .b-now.red { background:var(--red); } .b-now.green { background:var(--green); }
   .scl-bside { text-align:right; font-size:12px; color:var(--mut); }
   .scl-bside b { display:block; font-size:18px; color:var(--txt); }
-  .d-up { color:var(--green); font-weight:600; } .d-down { color:#ff5c6c; font-weight:600; } .d-flat { color:var(--mut); }
-  .t-red { color:#ff4d5e !important; } .t-green { color:var(--green) !important; }
+  .d-up { color:var(--green); font-weight:600; } .d-down { color:#6f5a65; font-weight:600; } .d-flat { color:var(--mut); }
+  .t-red { color:#e30613 !important; } .t-neg { color:#6f5a65 !important; } .t-green { color:var(--green) !important; }
   .scl-stack { display:flex; height:30px; border-radius:7px; overflow:hidden; margin-bottom:12px; }
   .scl-stack i { display:flex; align-items:center; padding-left:10px; font-style:normal; font-size:12.5px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; }
   .scl-pcards { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
-  .scl-pcard { background:#271c22; border:1px solid var(--line); border-top:4px solid var(--mag); border-radius:9px; padding:12px 14px; display:flex; flex-direction:column; gap:2px; }
+  .scl-pcard { background:var(--soft); border:1px solid var(--line); border-top:4px solid var(--mag); border-radius:9px; padding:12px 14px; display:flex; flex-direction:column; gap:2px; }
   .scl-pcard span { font-size:14px; } .scl-pcard > b { font-size:28px; font-weight:700; }
   .scl-pcard small { color:var(--mut); font-size:12px; } .scl-pcard .lbl { margin-top:6px; } .scl-pcard em { font-style:normal; font-size:15px; }
   .scl-pcard .det { font-size:11px; margin-top:4px; }
+  .scl-ft { width:100%; border-collapse:collapse; font-size:13px; }
+  .scl-ft th { background:transparent; text-transform:none; letter-spacing:0; text-align:right; font-size:11px; color:var(--mut); font-weight:600; padding:4px 6px; border-bottom:1px solid var(--line); }
+  .scl-ft th:first-child, .scl-ft td:first-child { text-align:left; }
+  .scl-ft td { text-align:right; padding:5px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .scl-two-fr { display:grid; grid-template-columns:1fr 1.4fr; gap:22px; }
   .scl-salmon { display:grid; grid-template-columns:repeat(7,1fr); gap:9px; }
-  .scl-scard { background:#271c22; border:1px solid var(--line); border-radius:9px; padding:10px 11px; display:flex; flex-direction:column; gap:2px; }
+  .scl-scard { background:var(--soft); border:1px solid var(--line); border-radius:9px; padding:10px 11px; display:flex; flex-direction:column; gap:2px; }
   .scl-scard > b { font-size:15px; } .scl-scard small { color:var(--mut); font-size:11.5px; } .scl-scard em { font-style:normal; font-size:13.5px; }
   .scl-vbars { height:62px; display:flex; align-items:flex-end; gap:6px; margin:8px 0 6px; border-bottom:1px solid var(--line); }
   .scl-vbars i { width:30px; border-radius:2px 2px 0 0; }
@@ -256,12 +262,12 @@
   .scl-mkhead h2 { font-size:28px; font-weight:700; } .scl-mkhead p { font-size:17px; font-weight:600; }
   .scl-three.mk { margin-top:10px; }
   .scl-mini { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
-  .scl-mini > div { background:#271c22; border:1px solid var(--line); border-radius:8px; padding:9px 10px; }
+  .scl-mini > div { background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:9px 10px; }
   .scl-mini span { font-size:13px; color:var(--mut); } .scl-mini b { display:block; font-size:22px; font-weight:700; }
   .scl-mini small { color:var(--mut); font-size:11px; white-space:nowrap; } .scl-mini i { font-style:normal; font-weight:600; }
   .scl-three.mk { grid-template-columns:1.05fr 1fr 1fr; }
   .scl-edit { outline:none; border-radius:4px; transition:background .15s; }
-  .scl-edit:hover, .scl-edit:focus { background:rgba(232,90,167,.16); box-shadow:0 0 0 3px rgba(232,90,167,.16); }
+  .scl-edit:hover, .scl-edit:focus { background:rgba(163,25,126,.08); box-shadow:0 0 0 3px rgba(163,25,126,.08); }
   .scl-printing .scl-edit { background:none !important; box-shadow:none !important; }
   [hidden] { display:none !important; }
   @media (max-width:760px) {
@@ -1579,7 +1585,7 @@ const SCL_MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "juli
 
 function sclN(v, dec = 0) {
   if (v === null || v === undefined || Number.isNaN(v)) return "–";
-  return Number(v).toLocaleString("es-CL", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return Number(v).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 function sclT(v) { return `${sclN(v)} t`; }
 function sclPctTxt(v, dec = 1) { return v === null || v === undefined ? "–" : `${sclN(v, dec)}%`; }
@@ -1591,7 +1597,7 @@ function sclSigned(v, dec = 0, suffix = "%") {
 function sclDelta(now, before, wk) {
   if (now === null || now === undefined || before === null || before === undefined) return `<span class="d-flat">– vs W${wk}</span>`;
   const d = now - before;
-  if (Math.abs(d) < 0.05) return `<span class="d-flat">= 0,0 pp vs W${wk}</span>`;
+  if (Math.abs(d) < 0.05) return `<span class="d-flat">= 0.0 pp vs W${wk}</span>`;
   return `<span class="${d > 0 ? "d-up" : "d-down"}">${d > 0 ? "▲" : "▼"} ${sclN(Math.abs(d), 1)} pp vs W${wk}</span>`;
 }
 function sclTitle(key) {
@@ -1619,7 +1625,7 @@ function sclChart(series, opts = {}) {
   const yT = v => T + (H - T - B) * (1 - v / tickT[tickT.length - 1]);
   const shares = series.map(s => s.share).filter(v => v !== null && v !== undefined);
   const maxS = opts.share === false ? 1 : Math.max(1, ...shares);
-  const tickS = sclNiceTicks(maxS);
+  const tickS = Array.from({ length: Math.max(2, Math.ceil(maxS / 5)) + 1 }, (_, i) => i * 5);
   const yS = v => T + (H - T - B) * (1 - v / tickS[tickS.length - 1]);
   let g = tickT.map(v => `<line x1="${L}" x2="${W - R}" y1="${yT(v)}" y2="${yT(v)}" class="grid"/><text x="${L - 8}" y="${yT(v) + 4}" class="axis" text-anchor="end">${sclN(v)}</text>`).join("");
   if (opts.share !== false) g += tickS.slice(1).map(v => `<text x="${W - R + 8}" y="${yS(v) + 4}" class="axis red">${sclN(v)}%</text>`).join("");
@@ -1671,7 +1677,7 @@ function sclPage1() {
   const bestAg = ag.length ? ag.reduce((x, y) => (y.tons > x.tons ? y : x)) : null;
   const agRows = ag.map(a => ({
     name: `<b class="${a === bestAg ? "t-green" : ""}">${esc(a.name)}</b>`, prev: a.tons_prev, now: a.tons, cls: a === bestAg ? "green" : "",
-    side: `<small>share con Avianca</small><b>${sclPctTxt(a.share)}</b>${sclDelta(a.share, a.share_prev, pw)}`,
+    side: `<small>% de su carga a MIA con Avianca</small><b>${sclPctTxt(a.share)}</b>${sclDelta(a.share, a.share_prev, pw)}`,
   }));
   const prods = m.products, totalP = prods.reduce((s, p) => s + p.tons, 0) || 1;
   const pColors = { "Salmón": "#7c1d3c", "Fruta": "#a3197e", "Carga seca": "#cf6fae", "Flores": "#e7a6cf" };
@@ -1681,38 +1687,46 @@ function sclPage1() {
   return `<section class="scl-page">${sclHeader(`Mercado SCL–MIA · Semana ${W}`)}
     <h2 class="scl-main">${sclTitle("main")}</h2>
     <div class="scl-kpis">
-      <div class="scl-kpi"><span>Mercado SCL–MIA</span><b>${sclT(m.market)}</b><small class="${chgM < 0 ? "t-red" : "t-green"}">${sclSigned(chgM)} vs W${pw}</small></div>
-      <div class="scl-kpi"><span>Avianca (729)</span><b>${sclT(m.avianca)}</b><small class="${chgA < 0 ? "t-red" : "t-green"}">${sclSigned(chgA)} vs W${pw} (${sclT(m.avianca_prev)})</small></div>
-      <div class="scl-kpi"><span>Market share</span><b>${sclPctTxt(m.share)}</b><small class="${m.share < m.share_prev ? "t-red" : "t-green"}">${sclSigned(m.share - m.share_prev, 1, " pp")} · promedio ${scl.year}: ${sclPctTxt(m.avg_share_year)}</small></div>
+      <div class="scl-kpi"><span>Mercado SCL–MIA</span><b>${sclT(m.market)}</b><small class="${chgM < 0 ? "t-neg" : "t-green"}">${sclSigned(chgM)} vs W${pw}</small></div>
+      <div class="scl-kpi"><span>Avianca (729)</span><b>${sclT(m.avianca)}</b><small class="${chgA < 0 ? "t-neg" : "t-green"}">${sclSigned(chgA)} vs W${pw} (${sclT(m.avianca_prev)})</small></div>
+      <div class="scl-kpi"><span>Market share</span><b>${sclPctTxt(m.share)}</b><small class="${m.share < m.share_prev ? "t-neg" : "t-green"}">${sclSigned(m.share - m.share_prev, 1, " pp")} · promedio ${scl.year}: ${sclPctTxt(m.avg_share_year)}</small></div>
       <div class="scl-kpi"><span>Ranking</span><b>${m.rank ?? "–"}.°</b><small>${esc(m.rank_note || "")}</small></div>
     </div>
     <div class="scl-card"><div class="scl-kicker">${sclTitle("why_head")}</div><h3>${sclTitle("why")}</h3>${sclChart(m.series)}</div>
     <div class="scl-two">
-      <div class="scl-card"><div class="scl-kicker">Posición competitiva por aerolínea (prefijo)</div><h3>${sclTitle("position")}</h3>
+      <div class="scl-card"><div class="scl-kicker">Posición competitiva SCL–MIA por aerolínea (prefijo)</div><h3>${sclTitle("position")}</h3>
         <div class="scl-legend"><span><i class="lg-prev"></i>W${pw}</span><span><i class="lg-now"></i>W${W}</span></div>${sclBars(airRows, maxAir)}</div>
-      <div class="scl-card"><div class="scl-kicker">Desempeño por agencia con Avianca</div><h3>${sclTitle("agencies")}</h3>
-        <div class="scl-legend"><span><i class="lg-prev"></i>W${pw}</span><span><i class="lg-now"></i>W${W} · toneladas con Avianca</span></div>${sclBars(agRows, maxAg)}</div>
+      <div class="scl-card"><div class="scl-kicker">Agencias SCL–MIA con Avianca</div><h3>${sclTitle("agencies")}</h3>
+        <div class="scl-legend"><span><i class="lg-prev"></i>W${pw}</span><span><i class="lg-now"></i>W${W} · toneladas de la agencia con Avianca</span></div>${sclBars(agRows, maxAg)}</div>
     </div>
     <div class="scl-card"><div class="scl-kicker">Mercado a MIA por producto</div><h3>${sclTitle("products")}</h3>
-      <div class="scl-stack">${prods.map(p => `<i style="width:${p.tons / totalP * 100}%;background:${pColors[p.name] || "#cf6fae"}"><span>${p.tons / totalP > 0.06 ? esc(p.name) : ""}</span></i>`).join("")}</div>
+      <div class="scl-stack">${prods.map(p => `<i style="width:${p.tons / totalP * 100}%;background:${pColors[p.name] || "#cf6fae"}"><span>${p.tons / totalP > 0.03 ? esc({ "Carga seca": "Seca" }[p.name] || p.name) : ""}</span></i>`).join("")}</div>
       <div class="scl-pcards">${prods.map(p => `<div class="scl-pcard" style="border-top-color:${pColors[p.name] || "#cf6fae"}"><span>${esc(p.name)}</span><b>${sclT(p.tons)}</b>
         <small>${sclPctTxt(p.share)} del mercado a MIA</small><small class="lbl">Avianca</small><em><b class="t-red">${sclPctTxt(p.avianca_share)}</b> · ${sclT(p.avianca)}</em>
         ${p.detail && p.detail.length ? `<small class="det">${p.detail.map(d => `${esc(d.name)} ${sclN(d.tons)}`).join(" · ")}</small>` : ""}</div>`).join("")}</div></div>
-    <div class="scl-card"><div class="scl-kicker">¿Cómo se movieron las 7 grandes salmoneras?</div><h3>${sclTitle("salmon")}</h3>
+    <div class="scl-card"><div class="scl-kicker">Top 7 salmoneras week ${W}</div><h3>${sclTitle("salmon")}</h3>
       <div class="scl-legend"><span><i class="lg-prev"></i>Volumen W${pw}</span><span><i class="lg-now"></i>Volumen W${W}</span></div>
       <div class="scl-salmon">${sal.map(s => {
         const c = sclChg(s.tons, s.tons_prev), up = (s.share ?? 0) > (s.share_prev ?? 0);
         return `<div class="scl-scard"><b>${esc(s.name)}</b><small>${sclN(s.tons_prev)} → ${sclN(s.tons)} t (${sclSigned(c)})</small>
           <div class="scl-vbars"><i class="b-prev" style="height:${s.tons_prev / maxSal * 100}%"></i><i class="b-now" style="height:${s.tons / maxSal * 100}%"></i></div>
-          <small class="lbl">Share Avianca</small><em>${sclPctTxt(s.share_prev)} → <b class="${up ? "t-green" : "t-red"}">${sclPctTxt(s.share)} ${up ? "▲" : "▼"}</b></em></div>`;
+          <small class="lbl">Share Avianca</small><em>${sclPctTxt(s.share_prev)} → <b class="${up ? "t-green" : "t-neg"}">${sclPctTxt(s.share)} ${up ? "▲" : "▼"}</b></em></div>`;
       }).join("")}</div></div>
     <div class="scl-card"><div class="scl-kicker">Fruta a MIA</div><h3>${sclTitle("fruit")}</h3>
-      <div class="scl-three">
+      <div class="scl-two-fr">
         <div><h4>Aerolíneas (prefijo)</h4><small class="sub">Toneladas · % de la fruta a MIA</small>${fr.airlines.map(a => `<div class="scl-lrow"><span class="${a.name === "Avianca" ? "t-red" : ""}">${esc(a.name)} <small>${String(a.prefix ?? "").padStart(3, "0")}</small></span><i style="width:${a.tons / maxFa * 100}%" class="${a.name === "Avianca" ? "red" : ""}"></i><b>${sclT(a.tons)}</b><em>${sclPctTxt(a.share)}</em></div>`).join("")}</div>
-        <div><h4>Agencias</h4><small class="sub">Toneladas de fruta · share Avianca</small>${fr.agents.map(a => `<div class="scl-lrow"><span>${esc(a.name)}</span><i class="soft" style="width:${a.tons / maxFg * 100}%"></i><b>${sclT(a.tons)}</b><em class="${a.avianca_share ? "t-red" : ""}">${a.avianca_share ? sclPctTxt(a.avianca_share) : "0%"}</em></div>`).join("")}</div>
-        <div><h4>Avianca: fruta por agencia</h4><small class="sub">Toneladas con Avianca · % de su fruta que va con Avianca</small>${fr.avianca_agents.map((a, i) => `<div class="scl-lrow"><span class="${i === 0 ? "t-green" : ""}">${esc(a.name)}</span><i style="width:${a.tons / maxFv * 100}%" class="${i === 0 ? "green" : "red"}"></i><b>${sclT(a.tons)}</b><em class="${i === 0 ? "t-green" : "t-red"}">${sclPctTxt(a.pct)}</em></div>`).join("")}</div>
+        <div><h4>Agencias</h4><small class="sub">Toneladas de fruta a MIA y cuánto va con Avianca</small>
+          <table class="scl-ft"><thead><tr><th>Agencia</th><th>Fruta (t)</th><th>Con Avianca (t)</th><th>% con Avianca</th></tr></thead><tbody>${sclFruitAgents(fr).map(a => `<tr><td class="${a.av ? "t-red" : ""}">${esc(a.name)}</td><td>${sclN(a.tons)}</td><td>${a.av ? sclN(a.av) : "–"}</td><td>${a.av ? sclPctTxt(a.pct) : "0%"}</td></tr>`).join("")}</tbody></table></div>
       </div></div>
   </section>`;
+}
+
+// 3 dec review: the two agency tables of the fruit in one, with tons.
+function sclFruitAgents(fr) {
+  const map = new Map();
+  fr.agents.forEach(a => map.set(a.name, { name: a.name, tons: a.tons, av: a.tons * (a.avianca_share || 0) / 100, pct: a.avianca_share || 0 }));
+  fr.avianca_agents.forEach(a => { if (!map.has(a.name)) map.set(a.name, { name: a.name, tons: a.pct ? a.tons / a.pct * 100 : a.tons, av: a.tons, pct: a.pct }); else Object.assign(map.get(a.name), { av: a.tons, pct: a.pct }); });
+  return [...map.values()].sort((a, b) => b.tons - a.tons);
 }
 
 function sclMarket(key, label) {
@@ -1720,15 +1734,15 @@ function sclMarket(key, label) {
   const c = sclChg(m.market, m.market_prev);
   const hasAv = key !== "asia";
   const head = hasAv
-    ? `Mercado ${sclSigned(c)} (${sclN(m.market_prev)} → ${sclN(m.market)} t) · Avianca ${sclN(m.avianca_prev)} → ${sclN(m.avianca)} t, share ${sclPctTxt(m.share_prev)} → <b class="t-red">${sclPctTxt(m.share)}</b>`
-    : `Mercado ${sclSigned(c)} (${sclN(m.market_prev)} → ${sclN(m.market)} t)${m.products[0] ? ` impulsado por ${{ Pescado: "el salmón", Fruta: "la fruta", Otros: "la carga seca" }[m.products[0].name]}` : ""}`;
+    ? `Mercado ${sclN(m.market)} t · ${sclSigned(c)} vs W${pw} · Avianca ${sclN(m.avianca)} t · share <b class="t-red">${sclPctTxt(m.share)}</b> ${sclDelta(m.share, m.share_prev, pw)}`
+    : `Mercado ${sclN(m.market)} t · ${sclSigned(c)} vs W${pw}${m.products[0] ? ` impulsado por ${{ Pescado: "el salmón", Fruta: "la fruta", Otros: "la carga seca" }[m.products[0].name]}` : ""}`;
   const maxS = Math.max(1, ...m.airlines.map(a => a.share || 0)), maxA = Math.max(1, ...m.agents.map(a => a.tons));
   return `<div class="scl-card scl-mk"><div class="scl-mkhead"><h2>${label}</h2><p>${head}</p></div>
     ${sclChart(m.series, { height: 200, share: hasAv })}
     <div class="scl-three mk">
-      <div><div class="scl-kicker">Productos</div><div class="scl-mini">${m.products.map(p => { const pc = sclChg(p.tons, p.tons_prev); return `<div><span>${esc(p.name)}</span><b>${sclT(p.tons)}</b><small>W${pw}: ${sclT(p.tons_prev)} · <i class="${pc < 0 ? "t-red" : "t-green"}">${sclSigned(pc)}</i></small></div>`; }).join("")}</div></div>
-      <div><div class="scl-kicker">Aerolíneas · market share</div>${m.airlines.map(a => `<div class="scl-lrow"><span class="${a.name === "Avianca" ? "t-red" : ""}">${esc(a.name)} <small>${String(a.prefix ?? "").padStart(3, "0")}</small></span><i class="${a.name === "Avianca" ? "red" : "soft"}" style="width:${(a.share || 0) / maxS * 100}%"></i><b>${sclPctTxt(a.share)}</b><em>W${pw}: ${a.share_prev ? sclPctTxt(a.share_prev) : "–"}</em></div>`).join("")}</div>
-      <div><div class="scl-kicker">Agentes · toneladas</div>${m.agents.map(a => `<div class="scl-lrow"><span>${esc(a.name)}</span><i style="width:${a.tons / maxA * 100}%"></i><b>${sclT(a.tons)}</b><em>W${pw}: ${a.tons_prev ? sclT(a.tons_prev) : "–"}</em></div>`).join("")}</div>
+      <div><div class="scl-kicker">Productos</div><div class="scl-mini">${m.products.map(p => { const pc = sclChg(p.tons, p.tons_prev); return `<div><span>${esc(p.name)}</span><b>${sclT(p.tons)}</b><small>W${pw}: ${sclT(p.tons_prev)} · <i class="${pc < 0 ? "t-neg" : "t-green"}">${sclSigned(pc)}</i></small></div>`; }).join("")}</div></div>
+      <div><div class="scl-kicker">Aerolíneas · toneladas y share</div>${m.airlines.map(a => `<div class="scl-lrow"><span class="${a.name === "Avianca" ? "t-red" : ""}">${esc(a.name)} <small>${String(a.prefix ?? "").padStart(3, "0")}</small></span><i class="${a.name === "Avianca" ? "red" : "soft"}" style="width:${(a.share || 0) / maxS * 100}%"></i><b>${sclT(a.tons)}</b><em>${sclPctTxt(a.share)}</em></div>`).join("")}</div>
+      <div><div class="scl-kicker">Agentes · toneladas</div>${m.agents.map(a => `<div class="scl-lrow"><span>${esc(a.name)}</span><i style="width:${a.tons / maxA * 100}%"></i><b>${sclT(a.tons)}</b><em>${a.tons_prev ? sclSigned(sclChg(a.tons, a.tons_prev)) : "nuevo"}</em></div>`).join("")}</div>
     </div></div>`;
 }
 
@@ -1797,7 +1811,7 @@ async function exportSclPdf() {
   try {
     let doc = null;
     for (const page of pages) {
-      const canvas = await html2canvas(page, { backgroundColor: "#140d11", scale: 2, useCORS: true, windowWidth: 1240 });
+      const canvas = await html2canvas(page, { backgroundColor: "#ffffff", scale: 2, useCORS: true, windowWidth: 1240 });
       const w = canvas.width / 2, h = canvas.height / 2;
       if (!doc) doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "px", format: [w, h], hotfixes: ["px_scaling"] });
       else doc.addPage([w, h], "portrait");
