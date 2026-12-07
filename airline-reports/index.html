@@ -658,6 +658,58 @@
   .cx-t td.dst { color:var(--mut); font-size:12px; white-space:normal; }
   .cx-empty { padding:18px; text-align:center; color:var(--mut); font-size:13px; }
   .cx-ft { display:flex; justify-content:space-between; padding:9px 34px; font-size:11px; color:var(--mut); background:#fff; border-top:1px solid var(--line); }
+  /* Avianca Asia review (7 dec) */
+  .ava-wrap { overflow-x:auto; padding-bottom:6px; }
+  .ava-page { --line:#ececec; --soft:#f7f6f5; --txt:#25282c; --mut:#6b6f75; --up:#1e7d32; --down:#b42318; max-width:1240px; margin:0 auto; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 2px 14px rgba(0,0,0,.07); color:var(--txt); font-family:'DM Sans',Inter,sans-serif; }
+  .ava-head { display:flex; justify-content:space-between; align-items:center; gap:26px; padding:20px 34px; background:linear-gradient(90deg,#e30613 0%,#d0123c 45%,#a3197e 100%); color:#fff; }
+  .ava-title h1 { font-size:25px; font-weight:700; letter-spacing:-.01em; }
+  .ava-title p { font-size:14px; opacity:.9; margin-top:4px; }
+  .ava-logos { display:flex; align-items:center; gap:16px; }
+  .ava-logos img { height:44px; }
+  .ava-logos span { width:1px; height:40px; background:rgba(255,255,255,.5); }
+  .ava-body { padding:20px 34px 26px; background:var(--soft); }
+  .ava-kpis { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:8px; }
+  .ava-kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; border-left:4px solid #d71920; }
+  .ava-kpi > span { font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); }
+  .ava-kpi b { display:block; font-size:21px; font-weight:700; color:#25282c; margin:4px 0 2px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ava-kpi small { font-size:11.5px; color:var(--mut); }
+  .ava-kpi div { margin-top:4px; }
+  .ava-d { font-size:12.5px; font-weight:700; color:var(--mut); font-variant-numeric:tabular-nums; }
+  .ava-d.up { color:var(--up); } .ava-d.down { color:var(--down); }
+  .ava-sub { font-size:12px; color:var(--mut); margin:8px 0 12px; line-height:1.5; }
+  .ava-card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px 14px; margin-bottom:14px; }
+  .ava-card h2 { font-size:15px; font-weight:700; color:#8c1016; margin-bottom:10px; }
+  .ava-card h2 small { font-size:12px; font-weight:500; color:var(--mut); margin-left:8px; }
+  .ava-two { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+  .ava-two > div { min-width:0; }
+  .ava-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; }
+  .ava-mini h3 { font-size:13.5px; color:#25282c; margin-bottom:6px; }
+  .ava-mini h3 small { color:var(--mut); font-weight:500; margin-left:6px; }
+  .ava-svg { width:100%; height:auto; display:block; font-family:'DM Sans',Inter,sans-serif; }
+  .ava-svg .grid { stroke:#f0f0f0; stroke-width:1; }
+  .ava-svg .base { stroke:#c8c8c8; stroke-width:1; }
+  .ava-svg .ax { fill:#80848a; font-size:11px; }
+  .ava-legend { display:flex; flex-wrap:wrap; gap:14px; margin:6px 0 4px; font-size:11.5px; color:var(--mut); }
+  .ava-legend span { display:inline-flex; align-items:center; gap:6px; }
+  .ava-legend i { width:10px; height:10px; border-radius:2px; display:inline-block; }
+  .ava-t { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .ava-t th { background:none; text-align:right; font-size:10.5px; font-weight:700; color:var(--mut); text-transform:uppercase; letter-spacing:.04em; padding:0 9px 7px; border-bottom:2px solid #8c1016; vertical-align:bottom; white-space:nowrap; }
+  .ava-t th small { font-size:10px; font-weight:500; text-transform:none; letter-spacing:0; }
+  .ava-t th:first-child, .ava-t td:first-child { text-align:left; }
+  .ava-t td { padding:6px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .ava-t tbody tr:hover td { background:#fbf7f7; }
+  .ava-t tfoot td { font-weight:700; border-top:2px solid #8c1016; border-bottom:0; padding-top:8px; }
+  .ava-t tr.rest td { color:var(--mut); font-style:italic; }
+  .ava-t td.na { color:#c4c4c4; }
+  .ava-t td.barc { width:170px; text-align:left; }
+  .ava-t th.barh { text-align:left; }
+  .ava-t .bar { display:block; height:9px; border-radius:0 4px 4px 0; min-width:2px; }
+  .ava-pct { color:var(--mut); font-size:11px; margin-left:4px; }
+  .ava-miss ul { list-style:none; display:grid; gap:6px; font-size:13px; }
+  .ava-miss li { padding-left:16px; position:relative; }
+  .ava-miss li::before { content:""; position:absolute; left:0; top:7px; width:7px; height:7px; border-radius:2px; background:#d71920; }
+  .ava-notes { font-size:11.5px; color:var(--mut); line-height:1.55; padding:4px 2px; }
+  .ava-empty { color:var(--mut); font-size:13px; padding:20px 0; }
 </style>
 <script>window.DATAFORCE_SHELL = {"title":"Airline Reports","userNameId":"userLabel"};</script>
 <link rel="stylesheet" href="../dataforce-shell.css">
@@ -799,6 +851,19 @@
     </section>
     <div class="m7-wrap"><div id="m7Report"></div></div>
   </div>
+  <div id="avaView" hidden>
+    <section class="panel">
+      <div class="m7-bar">
+        <div class="field"><label for="avaYear">Año</label><select id="avaYear"></select></div>
+        <div class="field"><label for="avaCountry">País de origen</label><select id="avaCountry"></select></div>
+        <span class="spacer"></span>
+        <button class="tool-btn primary" id="avaPdfBtn" type="button">Exportar PDF</button>
+        <button class="tool-btn" id="avaExcelBtn" type="button">Exportar Excel</button>
+      </div>
+      <div class="note" id="avaNote"></div>
+    </section>
+    <div class="ava-wrap"><div id="avaReport"></div></div>
+  </div>
   <div class="av-tabs cx-tabs" id="cxTabs" hidden>
     <button type="button" data-mode="scl" class="on">SCL – Asia</button>
     <button type="button" data-mode="off">CX Offline</button>
@@ -893,6 +958,7 @@ const AIRLINES = [
   { code: "CX", name: "Cathay", ready: true },
   { code: "5X", name: "UPS", ready: true },
   { code: "AV", name: "Avianca", ready: true },
+  { code: "AVA", name: "Avianca Asia", ready: true },
   { code: "M7", name: "Mas Air", ready: true },
   { code: "4X", name: "Mercury" },
 ];
@@ -4083,6 +4149,394 @@ m7Els.weekly.addEventListener("change", renderM7);
 document.getElementById("m7PdfBtn").addEventListener("click", exportM7Pdf);
 document.getElementById("m7ExcelBtn").addEventListener("click", exportM7Excel);
 
+// ---------- Avianca Asia review (7 dec, cony; asked by Laura through Sharon) ----------
+// Internal review of the Asia cargo we sell on Avianca: what stays with Avianca and what goes to the
+// interline, interline rates, connection points, top destinations, China-Hong Kong, the origins before
+// we were their GSA, Avianca's capacity and the MAD-BOG allocation. Shows cost and profit: not for Avianca.
+const avaEls = {
+  view: document.getElementById("avaView"),
+  year: document.getElementById("avaYear"),
+  country: document.getElementById("avaCountry"),
+  note: document.getElementById("avaNote"),
+  report: document.getElementById("avaReport"),
+};
+const AVA_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const AVA_COUNTRY = { CHINA: "China", HKG: "Hong Kong", MFM: "Macao", JP: "Japón", KR: "Corea", TW: "Taiwán", VN: "Vietnam", ID: "Indonesia" };
+const AVA_CARRIER = { ET: "Ethiopian", CX: "Cathay Pacific", CZ: "China Southern", TW: "T'way", TK: "Turkish", JL: "Japan Airlines", QR: "Qatar", KZ: "Nippon Cargo",
+  EK: "Emirates", AA: "American", CI: "China Airlines", CA: "Air China", NH: "ANA", EY: "Etihad", YP: "Air Premia", VN: "Vietnam Airlines", AC: "Air Canada",
+  JX: "Starlux", GG: "Sky Lease", KE: "Korean Air", QT: "Avianca (sin interlínea)", "6R": "AeroUnión" };
+const AVA_RED = "#d71920", AVA_DK = "#8c1016", AVA_GREY = "#8d9096", AVA_INK = "#25282c";
+const AVA_COLORS = ["#d71920", "#25282c", "#e8a33d", "#3b7dd8", "#2f9e6e", "#8d5cc4", "#9aa0a6"];
+// Avianca Group monthly Traffic Reports (ir.avianca.com, Operating results), cargo segment, published up to May 2026.
+// atk/rtk = change vs the same month of the year before (%), lf = load factor (%), fr = freighters in service.
+const AVA_TRAFFIC = [
+  [2024, 1, 5.1, 5.9, 56.1], [2024, 2, 6.6, 7.6, 62.2], [2024, 3, -2.9, 0.5, 66.3], [2024, 4, -0.9, -0.8, 61.0], [2024, 5, -9.2, -4.8, 62.9],
+  [2024, 6, 0.8, 5.2, 62.2], [2024, 7, -0.5, 4.2, 62.7], [2024, 8, -8.9, 0.5, 62.4], [2024, 9, 2.7, 8.6, 65.7], [2024, 10, -3.8, 3.2, 68.5],
+  [2024, 11, 0.9, 4.7, 69.2], [2024, 12, 6.1, 10.4, 64.9], [2025, 1, 5.8, 9.3, 57.7], [2025, 2, 2.4, -0.9, 60.1], [2025, 3, 6.4, 0.4, 62.3],
+  [2025, 4, 13.3, 12.4, 60.4, 7], [2025, 5, 10.6, 11.9, 63.6, 7], [2025, 6, 8.0, 6.0, 61.1, 7], [2025, 7, 8.4, 6.4, 61.6, 8], [2025, 8, 17.7, 21.6, 64.4, 8],
+  [2025, 9, 10.3, 11.6, 66.2, 9], [2025, 10, 29.4, 24.1, 65.0, 9], [2025, 11, 11.7, 8.2, 66.7, 9], [2025, 12, 10.7, 12.6, 67.0, 9],
+  [2026, 1, -1.3, 1.5, 59.3, 9], [2026, 2, -10.2, 18.0, 64.6, 9], [2026, 3, 9.3, 19.5, 68.0, 9], [2026, 4, 4.4, 5.4, 62.0, 9], [2026, 5, 7.1, 9.2, 65.5, 9],
+].map(([y, m, atk, rtk, lf, fr]) => ({ y, m, atk, rtk, lf, fr }));
+// MAD-BOG allocation (kg per week) and its rate (USD/kg), from the GoCargo Madrid presentation (Oct 2026).
+const AVA_ALLOC = {
+  2025: { kg: [38000, 40500, 47500, 71500, 66500, 96000, 96000, 96000, 96000, 73000, 70000, 69900], rate: [1.1, 1.1, .95, .95, .95, .95, .95, .95, .95, 1.1, 1.15, 1.15] },
+  2026: { kg: [50000, 52000, 81000, 66300, 62350, 67300, 52500, 58000, 44950, 34950, 32000], rate: [.95, .75, 1.25, 1.6, 1.45, 1.45, 1.25, 1.25, 1.35, 1.8, 1.85] },
+};
+// iCargo CAP142 files, Jan-Jun 2025: Avianca's own 729 AWBs from these origins before we were their GSA.
+// Chargeable kg by booking status: [cancelled, confirmed, queued].
+const AVA_CAP142 = {
+  origins: { NRT: [10943.5, 38996.5, 8152.5], ICN: [14391.5, 18153, 27086.5], TPE: [14489, 21122, 5534.5], HAN: [24999.5, 29142, 6648.5],
+    SGN: [17855.5, 28265, 7874.5], NGO: [0, 46862, 1437], KIX: [1587, 12993, 45], HND: [0, 1670, 0] },
+  months: [[9442, 25976, 974], [8583, 20991, 5223], [11962, 35051, 5208], [10960, 26552, 15374], [28386, 43045, 12678], [14933, 45588, 17322]],
+  reasons: [["Error de reserva (Acp-Booking Error)", 75], ["En espera: no alcanza la tarifa mínima (minimum yield)", 43], ["Tarifa fuera de tolerancia (yield/margin)", 23],
+    ["Por la propia aerolínea (due own carrier)", 11], ["Sin capacidad en la guía (AWB Cap-No Capacity)", 10], ["Error de reserva en la guía (AWB Cap)", 10],
+    ["Por capacidad (due to capacity)", 9], ["Reservas divididas (split bookings)", 15], ["Forzada a espera (force queued)", 3]],
+};
+const AVA_CAP_ORIGINS = { NRT: "Japón", HND: "Japón", KIX: "Japón", NGO: "Japón", ICN: "Corea", TPE: "Taiwán", HAN: "Vietnam", SGN: "Vietnam" };
+let ava = null;
+let avaSeq = 0;
+
+function avaCountryOf(gsa) { return AVA_COUNTRY[String(gsa).split("-").slice(2).join("-")] || gsa; }
+function avaN(v, d = 0) { return v == null || !isFinite(v) ? "–" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function avaUsd(v) { return v == null || !isFinite(v) ? "–" : Math.abs(v) >= 1e6 ? `${avaN(v / 1e6, 2)} M` : `${avaN(v / 1e3, 0)} k`; }
+function avaSum(rs) {
+  const s = { awbs: 0, kg: 0, sales: 0, cav: 0, cint: 0, profit: 0 };
+  rs.forEach(r => { s.awbs += r.awbs; s.kg += r.kg; s.sales += r.sales; s.cav += r.cost_av; s.cint += r.cost_int; s.profit += r.profit; });
+  s.t = s.kg / 1000;
+  const k = v => (s.kg ? v / s.kg : null);
+  s.avk = k(s.cav); s.intk = k(s.cint); s.salk = k(s.sales); s.prk = k(s.profit);
+  s.avShare = s.cav + s.cint ? s.cav / (s.cav + s.cint) : null;
+  return s;
+}
+function avaBy(rs, fn) { const m = new Map(); rs.forEach(r => { const k = fn(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }); return m; }
+function avaToday() { return ava ? parseDay(ava.today) : new Date(); }
+function avaYear() { return Number(avaEls.year.value) || avaToday().getFullYear(); }
+function avaRows() { const c = avaEls.country.value; return (ava?.rows || []).filter(r => c === "ALL" || avaCountryOf(r.gsa) === c); }
+// The current year is compared with the same months of the year before (the year is not over).
+function avaCutMonth(year) { const t = avaToday(); return year === t.getFullYear() ? t.getMonth() + 1 : 12; }
+function avaYearRows(rs, year, cut) { return rs.filter(r => r.year === year && r.month <= (cut || 12)); }
+function avaDelta(cur, prev, pct = true) {
+  if (cur == null || prev == null || !isFinite(cur) || !isFinite(prev) || (pct && !prev)) return "";
+  const d = pct ? (cur / prev - 1) * 100 : cur - prev;
+  const cls = Math.abs(d) < (pct ? 0.05 : 0.005) ? "" : d > 0 ? "up" : "down";
+  return `<span class="ava-d ${cls}">${d > 0 ? "+" : ""}${avaN(d, pct ? 1 : 2)}${pct ? " %" : ""}</span>`;
+}
+function avaLegend(items) { return `<div class="ava-legend">${items.map(i => `<span><i style="background:${i.color}"></i>${esc(i.name)}</span>`).join("")}</div>`; }
+
+// Line chart: series = [{name, color, vals}], labels = x labels. Gaps (null) break the line.
+function avaLineChart(labels, series, opts = {}) {
+  const W = opts.w || 900, H = opts.h || 250, L = 46, R = 14, T = 14, B = 30;
+  const all = series.flatMap(s => s.vals).filter(v => v != null && isFinite(v));
+  if (!all.length) return `<div class="ava-empty">Sin datos.</div>`;
+  let lo = Math.min(0, ...all), hi = Math.max(...all);
+  if (hi === lo) hi = lo + 1;
+  const pad = (hi - lo) * 0.08; hi += pad; if (lo < 0) lo -= pad;
+  const x = i => L + (labels.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (labels.length - 1));
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let svg = `<svg class="ava-svg" viewBox="0 0 ${W} ${H}">`;
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${avaN(v, opts.dec ?? 1)}</text>`; }
+  if (lo < 0) svg += `<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  const step = Math.ceil(labels.length / (W / 50));
+  labels.forEach((lab, i) => { if (i % step === 0) svg += `<text class="ax" x="${x(i)}" y="${H - 9}" text-anchor="middle">${esc(lab)}</text>`; });
+  series.forEach(s => {
+    let d = "", pen = false;
+    s.vals.forEach((v, i) => { if (v == null || !isFinite(v)) { pen = false; return; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; });
+    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.thin ? 1.6 : 2.4}" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ' stroke-dasharray="5 4"' : ""}/>`;
+    s.vals.forEach((v, i) => { if (v != null && isFinite(v)) svg += `<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="${s.color}" data-tip="${esc(`${labels[i]} · ${s.name}: ${avaN(v, opts.dec ?? 2)}${opts.unit || ""}`)}"/>`; });
+  });
+  return svg + `</svg>` + avaLegend(series);
+}
+// Bar chart: groups of bars per label; stacked = one bar per label with the series stacked.
+function avaBarChart(labels, series, opts = {}) {
+  const W = opts.w || 900, H = opts.h || 240, L = 54, R = 10, T = 14, B = 30;
+  const tot = labels.map((_, i) => opts.stacked ? series.reduce((a, s) => a + (s.vals[i] || 0), 0) : Math.max(0, ...series.map(s => s.vals[i] || 0)));
+  const hi = Math.max(1, ...tot) * 1.08;
+  const y = v => T + (hi - v) / hi * (H - T - B);
+  const slot = (W - L - R) / labels.length, n = opts.stacked ? 1 : series.length, bw = Math.min(46, slot * 0.72 / n);
+  let svg = `<svg class="ava-svg" viewBox="0 0 ${W} ${H}">`;
+  for (let k = 0; k <= 4; k++) { const v = hi * k / 4; svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${avaN(v / (opts.div || 1), opts.dec ?? 0)}</text>`; }
+  labels.forEach((lab, i) => {
+    const cx = L + slot * (i + 0.5);
+    if (opts.stacked) {
+      let acc = 0;
+      series.forEach(s => { const v = s.vals[i] || 0; if (v > 0) svg += `<rect x="${cx - bw / 2}" y="${y(acc + v)}" width="${bw}" height="${y(acc) - y(acc + v)}" fill="${s.color}" data-tip="${esc(`${lab} · ${s.name}: ${avaN(v / (opts.div || 1), opts.dec ?? 0)}${opts.unit || ""}`)}"/>`; acc += v; });
+    } else {
+      series.forEach((s, k) => { const v = s.vals[i]; if (v > 0) svg += `<rect x="${cx - n * bw / 2 + k * bw}" y="${y(v)}" width="${bw - 2}" height="${y(0) - y(v)}" rx="2" fill="${s.color}" data-tip="${esc(`${lab} · ${s.name}: ${avaN(v / (opts.div || 1), opts.dec ?? 0)}${opts.unit || ""}`)}"/>`; });
+    }
+    svg += `<text class="ax" x="${cx}" y="${H - 9}" text-anchor="middle">${esc(lab)}</text>`;
+  });
+  return svg + `<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/></svg>` + avaLegend(series);
+}
+
+function avaKpis(cur, prev, year, cut) {
+  const c = avaSum(cur), p = avaSum(prev);
+  const kpi = (label, value, sub, delta) => `<div class="ava-kpi"><span>${label}</span><b>${value}</b><small>${sub}</small>${delta ? `<div>${delta} <small>vs ${year - 1}</small></div>` : ""}</div>`;
+  return `<div class="ava-kpis">
+    ${kpi("Toneladas", avaN(c.t, 0), `${avaN(c.awbs)} guías`, avaDelta(c.kg, p.kg))}
+    ${kpi("Se queda en Avianca", `USD ${avaUsd(c.cav)}`, `${avaN(c.avk, 2)} USD/kg`, avaDelta(c.avk, p.avk))}
+    ${kpi("Va a la interlínea", `USD ${avaUsd(c.cint)}`, `${avaN(c.intk, 2)} USD/kg`, avaDelta(c.intk, p.intk))}
+    ${kpi("% del costo a Avianca", `${avaN((c.avShare || 0) * 100, 1)} %`, "costo Avianca / costo total", c.avShare != null && p.avShare != null ? `<span class="ava-d">${c.avShare >= p.avShare ? "+" : ""}${avaN((c.avShare - p.avShare) * 100, 1)} pp</span>` : "")}
+    ${kpi("Venta", `USD ${avaUsd(c.sales)}`, `${avaN(c.salk, 2)} USD/kg`, avaDelta(c.salk, p.salk))}
+    ${kpi("Profit", `USD ${avaUsd(c.profit)}`, `${avaN(c.prk, 2)} USD/kg`, avaDelta(c.prk, p.prk))}
+  </div>${cut < 12 ? `<div class="ava-sub">${year} va hasta ${AVA_MONTHS[cut - 1]}: se compara con ene–${AVA_MONTHS[cut - 1].toLowerCase()} ${year - 1}. ${AVA_MONTHS[cut - 1]} aún no termina.</div>` : ""}`;
+}
+
+function avaYearTable(rs) {
+  const years = [...new Set(rs.map(r => r.year))].sort();
+  const line = (label, s, bold) => `<tr${bold ? ' class="sub"' : ""}><td>${label}</td><td>${avaN(s.t, 0)}</td><td>${avaN(s.awbs)}</td><td>${avaUsd(s.sales)}</td><td>${avaUsd(s.cav)}</td><td>${avaUsd(s.cint)}</td><td>${avaUsd(s.profit)}</td>
+    <td>${avaN((s.avShare || 0) * 100, 1)} %</td><td>${avaN(s.salk, 2)}</td><td><b>${avaN(s.avk, 2)}</b></td><td>${avaN(s.intk, 2)}</td><td>${avaN(s.prk, 2)}</td></tr>`;
+  return `<table class="ava-t"><thead><tr><th>Año</th><th>Toneladas</th><th>Guías</th><th>Venta USD</th><th>Avianca USD</th><th>Interlínea USD</th><th>Profit USD</th>
+    <th>% costo a Avianca</th><th>Venta<br><small>USD/kg</small></th><th>Avianca<br><small>USD/kg</small></th><th>Interlínea<br><small>USD/kg</small></th><th>Profit<br><small>USD/kg</small></th></tr></thead>
+    <tbody>${years.map(y => line(String(y), avaSum(rs.filter(r => r.year === y)))).join("")}</tbody></table>`;
+}
+
+function avaMonthChart(rs) {
+  const keys = [...new Set(rs.map(r => r.year * 100 + r.month))].sort((a, b) => a - b);
+  const sums = keys.map(k => avaSum(rs.filter(r => r.year * 100 + r.month === k)));
+  const labels = keys.map(k => `${AVA_MONTHS[k % 100 - 1]} ${String(Math.floor(k / 100)).slice(2)}`);
+  return avaLineChart(labels, [
+    { name: "Avianca USD/kg", color: AVA_RED, vals: sums.map(s => s.avk) },
+    { name: "Interlínea USD/kg", color: AVA_INK, vals: sums.map(s => s.intk) },
+    { name: "Profit USD/kg", color: "#2f9e6e", vals: sums.map(s => s.prk), thin: true },
+  ], { unit: " USD/kg", dec: 2 });
+}
+
+function avaCarrierTable(cur, prev, year) {
+  const T = avaSum(cur), P = avaSum(prev);
+  const cs = [...avaBy([...cur, ...prev], r => r.carrier).keys()]
+    .map(c => ({ c, s: avaSum(cur.filter(r => r.carrier === c)), p: avaSum(prev.filter(r => r.carrier === c)) }))
+    .filter(x => x.s.kg || x.p.kg).sort((a, b) => b.s.kg - a.s.kg || b.p.kg - a.p.kg);
+  const top = Math.max(1, ...cs.map(x => x.s.kg));
+  return `<table class="ava-t"><thead><tr><th>Interlínea</th><th>Toneladas ${year}</th><th class="barh"></th><th>% kilos</th><th>Toneladas ${year - 1}</th><th>Var.</th>
+    <th>Tarifa ${year}<br><small>USD/kg</small></th><th>Tarifa ${year - 1}<br><small>USD/kg</small></th><th>Var.</th></tr></thead><tbody>
+    ${cs.map(x => `<tr><td><b>${esc(x.c)}</b> ${esc(AVA_CARRIER[x.c] || "")}</td><td>${x.s.kg ? avaN(x.s.t, 1) : "–"}</td><td class="barc">${x.s.kg ? `<span class="bar" style="width:${x.s.kg / top * 100}%;background:${AVA_RED}"></span>` : ""}</td>
+      <td>${T.kg && x.s.kg ? avaN(x.s.kg / T.kg * 100, 1) + " %" : "–"}</td><td>${x.p.kg ? avaN(x.p.t, 1) : "–"}</td><td>${avaDelta(x.s.kg, x.p.kg)}</td>
+      <td><b>${x.s.kg ? avaN(x.s.intk, 2) : "–"}</b></td><td>${x.p.kg ? avaN(x.p.intk, 2) : "–"}</td><td>${x.s.kg && x.p.kg ? avaDelta(x.s.intk, x.p.intk) : ""}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td>Total</td><td>${avaN(T.t, 1)}</td><td></td><td>100 %</td><td>${avaN(P.t, 1)}</td><td>${avaDelta(T.kg, P.kg)}</td><td>${avaN(T.intk, 2)}</td><td>${avaN(P.intk, 2)}</td><td>${avaDelta(T.intk, P.intk)}</td></tr></tfoot></table>`;
+}
+
+function avaViaTable(rs, year) {
+  const years = [...new Set(rs.map(r => r.year))].sort();
+  const tot = Object.fromEntries(years.map(y => [y, avaSum(rs.filter(r => r.year === y)).kg]));
+  const vias = [...avaBy(rs, r => r.via || "–").keys()].map(v => ({ v, kg: Object.fromEntries(years.map(y => [y, avaSum(rs.filter(r => (r.via || "–") === v && r.year === y)).kg])) }))
+    .sort((a, b) => (b.kg[year] || 0) - (a.kg[year] || 0) || (b.kg[years[years.length - 1]] || 0) - (a.kg[years[years.length - 1]] || 0));
+  const top = Math.max(1, ...vias.map(x => x.kg[year] || 0));
+  return `<table class="ava-t"><thead><tr><th>Conexión</th>${years.map(y => `<th>${y}<br><small>t · % del año</small></th>`).join("")}<th class="barh">${year}</th></tr></thead><tbody>
+    ${vias.filter(x => years.some(y => x.kg[y])).map(x => `<tr><td><b>${esc(x.v)}</b></td>${years.map(y => x.kg[y] ? `<td>${avaN(x.kg[y] / 1000, 0)} <small class="ava-pct">${avaN(x.kg[y] / tot[y] * 100, 1)} %</small></td>` : `<td class="na">–</td>`).join("")}
+      <td class="barc">${x.kg[year] ? `<span class="bar" style="width:${x.kg[year] / top * 100}%;background:${AVA_INK}"></span>` : ""}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td>Total</td>${years.map(y => `<td>${avaN(tot[y] / 1000, 0)}</td>`).join("")}<td></td></tr></tfoot></table>`;
+}
+
+function avaTopDest(cur) {
+  const byC = [...avaBy(cur, r => avaCountryOf(r.gsa))].map(([c, rs]) => ({ c, rs, kg: avaSum(rs).kg })).sort((a, b) => b.kg - a.kg);
+  return `<div class="ava-grid">${byC.map(({ c, rs, kg }) => {
+    const ds = [...avaBy(rs, r => r.des)].map(([d, drs]) => ({ d, s: avaSum(drs) })).sort((a, b) => b.s.kg - a.s.kg);
+    const top = ds.slice(0, 5), rest = ds.slice(5).reduce((a, x) => a + x.s.kg, 0);
+    return `<div class="ava-mini"><h3>${esc(c)} <small>${avaN(kg / 1000, 0)} t</small></h3><table class="ava-t"><thead><tr><th>Destino</th><th>t</th><th>%</th><th>Avianca<br><small>USD/kg</small></th></tr></thead><tbody>
+      ${top.map(x => `<tr><td><b>${esc(x.d)}</b></td><td>${avaN(x.s.t, 0)}</td><td>${avaN(x.s.kg / kg * 100, 1)} %</td><td>${avaN(x.s.avk, 2)}</td></tr>`).join("")}
+      ${rest ? `<tr class="rest"><td>Otros (${ds.length - 5})</td><td>${avaN(rest / 1000, 0)}</td><td>${avaN(rest / kg * 100, 1)} %</td><td></td></tr>` : ""}</tbody></table></div>`;
+  }).join("")}</div>`;
+}
+
+function avaChina(all, year) {
+  const cs = ["China", "Hong Kong", "Macao"];
+  const rs = all.filter(r => cs.includes(avaCountryOf(r.gsa)));
+  const cur = rs.filter(r => r.year === year), cut = avaCutMonth(year), prev = avaYearRows(rs, year - 1, cut);
+  const months = [...Array(cut).keys()].map(i => i + 1);
+  const chart = avaBarChart(months.map(m => AVA_MONTHS[m - 1]), cs.map((c, i) => ({ name: c, color: AVA_COLORS[i], vals: months.map(m => avaSum(cur.filter(r => r.month === m && avaCountryOf(r.gsa) === c)).kg) })), { stacked: true, div: 1000, unit: " t" });
+  const line = (label, s, p) => `<tr><td><b>${label}</b></td><td>${avaN(s.t, 0)}</td><td>${avaDelta(s.kg, p.kg)}</td><td>${avaN(s.avk, 2)}</td><td>${avaN(s.intk, 2)}</td><td>${avaN(s.salk, 2)}</td><td>${avaN(s.prk, 2)}</td><td>${avaDelta(s.prk, p.prk)}</td><td>${avaUsd(s.cav)}</td></tr>`;
+  const table = `<table class="ava-t"><thead><tr><th>Origen</th><th>Toneladas ${year}</th><th>Var. vs ${year - 1}</th><th>Avianca<br><small>USD/kg</small></th><th>Interlínea<br><small>USD/kg</small></th><th>Venta<br><small>USD/kg</small></th><th>Profit<br><small>USD/kg</small></th><th>Var. profit/kg</th><th>Pagado a Avianca</th></tr></thead>
+    <tbody>${cs.map(c => line(c, avaSum(cur.filter(r => avaCountryOf(r.gsa) === c)), avaSum(prev.filter(r => avaCountryOf(r.gsa) === c)))).join("")}</tbody>
+    <tfoot>${line("Total", avaSum(cur), avaSum(prev)).replace("<tr>", "<tr>")}</tfoot></table>`;
+  return { chart, table, has: cur.length > 0 };
+}
+
+function avaBeforeGsa(all) {
+  const o = Object.keys(AVA_CAP142.origins);
+  const r26 = all.filter(r => o.includes(r.ori) && r.year === 2026 && r.month <= 6);
+  const sumO = k => AVA_CAP142.origins[k].reduce((a, b) => a + b, 0);
+  const T = o.reduce((a, k) => a.map((v, i) => v + AVA_CAP142.origins[k][i]), [0, 0, 0]);
+  const T26 = avaSum(r26).kg;
+  const rows = o.map(k => { const [c, f, q] = AVA_CAP142.origins[k], tot = sumO(k), k26 = avaSum(r26.filter(r => r.ori === k)).kg;
+    return `<tr><td><b>${k}</b> <small class="ava-pct">${AVA_CAP_ORIGINS[k]}</small></td><td>${avaN(tot / 1000, 1)}</td><td>${avaN(f / 1000, 1)}</td><td>${avaN(q / 1000, 1)}</td><td>${avaN(c / 1000, 1)}</td>
+      <td>${tot ? avaN((c + q) / tot * 100, 0) + " %" : "–"}</td><td><b>${avaN(k26 / 1000, 1)}</b></td><td>${f && k26 ? avaDelta(k26, f) : ""}</td></tr>`; }).join("");
+  const table = `<table class="ava-t"><thead><tr><th>Origen</th><th>Pedido 2025<br><small>t</small></th><th>Confirmado 2025<br><small>t</small></th><th>En espera 2025<br><small>t</small></th><th>Cancelado 2025<br><small>t</small></th><th>% no confirmado</th><th>Volado 2026<br><small>t, como GSA</small></th><th>2026 vs confirmado 2025</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><td>Total</td><td>${avaN((T[0] + T[1] + T[2]) / 1000, 1)}</td><td>${avaN(T[1] / 1000, 1)}</td><td>${avaN(T[2] / 1000, 1)}</td><td>${avaN(T[0] / 1000, 1)}</td><td>${avaN((T[0] + T[2]) / (T[0] + T[1] + T[2]) * 100, 0)} %</td><td>${avaN(T26 / 1000, 1)}</td><td>${avaDelta(T26, T[1])}</td></tr></tfoot></table>`;
+  const chart = avaBarChart(AVA_MONTHS.slice(0, 6), [
+    { name: "2025 confirmado (Avianca directo)", color: AVA_GREY, vals: AVA_CAP142.months.map(m => m[1]) },
+    { name: "2025 en espera o cancelado", color: "#e3b3b5", vals: AVA_CAP142.months.map(m => m[0] + m[2]) },
+    { name: "2026 volado como GSA", color: AVA_RED, vals: [1, 2, 3, 4, 5, 6].map(m => avaSum(r26.filter(r => r.month === m)).kg) },
+  ], { div: 1000, unit: " t", h: 300, w: 560 });
+  const tr = AVA_CAP142.reasons.reduce((a, r) => a + r[1], 0);
+  const reasons = `<table class="ava-t"><thead><tr><th>Motivo en iCargo (guías no confirmadas)</th><th>Veces</th><th class="barh"></th></tr></thead><tbody>
+    ${AVA_CAP142.reasons.map(([m, n]) => `<tr><td>${esc(m)}</td><td>${n}</td><td class="barc"><span class="bar" style="width:${n / AVA_CAP142.reasons[0][1] * 100}%;background:${AVA_GREY}"></span></td></tr>`).join("")}</tbody></table>
+    <div class="ava-sub">Una guía puede tener más de un motivo (${tr} motivos en total).</div>`;
+  return { table, chart, reasons };
+}
+
+function avaCapacity() {
+  const labels = AVA_TRAFFIC.map(t => `${AVA_MONTHS[t.m - 1]} ${String(t.y).slice(2)}`);
+  const chart = avaLineChart(labels, [
+    { name: "Capacidad ofrecida (ATK) vs año anterior", color: AVA_RED, vals: AVA_TRAFFIC.map(t => t.atk) },
+    { name: "Carga transportada (RTK) vs año anterior", color: AVA_INK, vals: AVA_TRAFFIC.map(t => t.rtk) },
+  ], { unit: " %", dec: 1, h: 300, w: 560 });
+  const lf = avaLineChart(labels, [{ name: "Ocupación (load factor)", color: "#3b7dd8", vals: AVA_TRAFFIC.map(t => t.lf) }], { unit: " %", dec: 1, h: 220, w: 560 });
+  const am = AVA_MONTHS.slice(0, 12);
+  const alloc = avaBarChart(am, [
+    { name: "Allocation 2025", color: AVA_GREY, vals: AVA_ALLOC[2025].kg },
+    { name: "Allocation 2026", color: AVA_RED, vals: AVA_ALLOC[2026].kg },
+  ], { div: 1000, unit: " t/semana", h: 300, w: 560 });
+  const rate = avaLineChart(am, [
+    { name: "Tarifa 2025", color: AVA_GREY, vals: AVA_ALLOC[2025].rate },
+    { name: "Tarifa 2026", color: AVA_RED, vals: AVA_ALLOC[2026].rate },
+  ], { unit: " USD/kg", dec: 2, h: 220, w: 560 });
+  const n = AVA_ALLOC[2026].kg.length - 1;
+  const allocTxt = `Noviembre: ${avaN(AVA_ALLOC[2026].kg[n] / 1000, 0)} t por semana vs ${avaN(AVA_ALLOC[2025].kg[n] / 1000, 0)} t en 2025 (${avaN((AVA_ALLOC[2026].kg[n] / AVA_ALLOC[2025].kg[n] - 1) * 100, 0)} %), con tarifa ${avaN(AVA_ALLOC[2026].rate[n], 2)} vs ${avaN(AVA_ALLOC[2025].rate[n], 2)} USD/kg (+${avaN((AVA_ALLOC[2026].rate[n] / AVA_ALLOC[2025].rate[n] - 1) * 100, 0)} %).`;
+  return { chart, lf, alloc, rate, allocTxt };
+}
+
+function renderAva() {
+  if (!ava) { avaEls.report.innerHTML = ""; return; }
+  const year = avaYear(), cut = avaCutMonth(year), all = avaRows();
+  const cur = all.filter(r => r.year === year), prev = avaYearRows(all, year - 1, cut);
+  const country = avaEls.country.value === "ALL" ? "Todos los orígenes de Asia" : avaEls.country.value;
+  const head = `<div class="ava-head">
+      <div class="ava-title"><h1>Revisión Avianca · Carga desde Asia</h1><p>${year}${cut < 12 ? ` (ene–${AVA_MONTHS[cut - 1].toLowerCase()})` : ""} vs ${year - 1} · ${esc(country)} · uso interno</p></div>
+      <div class="ava-logos"><img src="img/avianca-cargo.png" alt="Avianca Cargo"><span></span><img src="img/gsa-force.png" alt="GSA Force"></div></div>`;
+  if (!cur.length) { avaEls.report.innerHTML = `<div class="ava-page">${head}<div class="ava-body"><div class="ava-card">No hay guías para este año y origen.</div></div></div>`; return; }
+  const cn = avaChina(ava.rows, year), bg = avaBeforeGsa(ava.rows), cap = avaCapacity();
+  avaEls.report.innerHTML = `<div class="ava-page">${head}<div class="ava-body">
+    ${avaKpis(cur, prev, year, cut)}
+    <div class="ava-card"><h2>1. Cuánto se queda en Avianca y cuánto en la interlínea <small>por año · USD</small></h2>${avaYearTable(all)}
+      <div class="ava-sub">Cada guía tiene dos tramos: la interlínea lleva la carga de Asia al punto de conexión y Avianca/Tampa (QT) la lleva desde ahí a Latinoamérica.</div></div>
+    <div class="ava-card"><h2>USD por kilo, mes a mes <small>Avianca, interlínea y profit · ${esc(country)}</small></h2>${avaMonthChart(all)}</div>
+    <div class="ava-card"><h2>2. Interlíneas <small>toneladas y tarifa interlínea (costo del tramo / kilos) · ${year} vs ${year - 1}${cut < 12 ? " mismos meses" : ""}</small></h2>${avaCarrierTable(cur, prev, year)}</div>
+    <div class="ava-card"><h2>3. Por dónde sacamos la carga <small>punto de conexión con Avianca · toneladas por año</small></h2>${avaViaTable(all, year)}</div>
+    <div class="ava-card"><h2>4. Top destinos de cada país <small>${year} · toneladas y lo que se paga a Avianca por kilo</small></h2>${avaTopDest(cur)}</div>
+    ${cn.has ? `<div class="ava-card"><h2>5. Avianca China – Hong Kong – Macao <small>${year}${cut < 12 ? " (meses cerrados y el actual)" : ""} · siempre los tres, sin el filtro de país</small></h2>${cn.chart}${cn.table}</div>` : ""}
+    <div class="ava-card"><h2>6. Antes de ser GSA: Japón, Corea, Taiwán y Vietnam <small>ene–jun 2025 (Avianca directo, iCargo) vs ene–jun 2026 (nosotros como GSA)</small></h2>
+      ${bg.table}<div class="ava-two" style="margin-top:16px"><div><div class="ava-sub" style="margin-top:0">Toneladas por mes</div>${bg.chart.replace('viewBox="0 0 900 220"', 'viewBox="0 0 900 220"')}</div><div>${bg.reasons}</div></div>
+      <div class="ava-sub">2025 = archivos CAP142 de iCargo: guías 729 de Avianca, peso cobrable, por estado de la reserva. 2026 = CargoSystem, mismos orígenes y meses. Son fuentes distintas, así que la comparación es aproximada.</div></div>
+    <div class="ava-card"><h2>7. Capacidad de carga de Avianca <small>total de la red · Traffic Reports mensuales de Avianca Group</small></h2>
+      <div class="ava-two"><div>${cap.chart}</div><div>${cap.lf}
+        <div class="ava-sub">Mayo 2026 vs mayo 2025: 53.556 vs 47.706 toneladas (+12,3 %), capacidad +7,1 %, 987 vs 810 salidas, 9 cargueros A330F (7 en mayo 2025). Avianca publicó hasta mayo 2026; no publica la capacidad por ruta.</div></div></div></div>
+    <div class="ava-card"><h2>8. Allocation MAD → BOG <small>kilos por semana y tarifa · presentación GoCargo (oct 2026)</small></h2>
+      <div class="ava-two"><div>${cap.alloc}</div><div>${cap.rate}<div class="ava-sub">${cap.allocTxt} La capacidad total de Avianca crece, pero el allocation en Madrid baja.</div></div></div></div>
+    <div class="ava-card ava-miss"><h2>Falta para completar la revisión</h2><ul>
+      <li><b>Allocation de las demás rutas</b> (BCN, LAX, MIA, JFK…) por mes: solo hay MAD → BOG.</li>
+      <li><b>Allocation que Avianca no cumple:</b> lo comprometido por semana, para cruzarlo con lo volado.</li>
+      <li><b>Cumplimiento de Cathay:</b> qué se comprometió (kilos o allocation) y para qué período.</li>
+      <li><b>Vuelos y capacidad de Avianca por ruta,</b> antes y ahora: Avianca solo publica el total.</li></ul></div>
+    <div class="ava-notes"><b>Se queda en Avianca</b> = costo de los tramos QT/AV de la guía. <b>Interlínea</b> = costo de los demás tramos. <b>Profit</b> = profit de la guía en CargoSystem.
+      Todo por kilo cobrable (CHW) y ponderado por kilos. GSAs GF-AV-* y GF-6R-* de Asia (sin Chile ni República Dominicana), sin Budget, todos los estados, por fecha del primer vuelo.
+      Montos en USD. Fuente: CargoSystem (GSA Force), Traffic Reports de Avianca Group, iCargo CAP142 y presentación GoCargo.</div>
+  </div></div>`;
+}
+
+const avaTip = document.createElement("div");
+avaTip.className = "m7-tip";
+avaTip.hidden = true;
+document.body.appendChild(avaTip);
+avaEls.report.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { avaTip.hidden = true; return; }
+  avaTip.textContent = t.getAttribute("data-tip");
+  avaTip.hidden = false;
+  avaTip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - avaTip.offsetWidth - 8)}px`;
+  avaTip.style.top = `${e.clientY + 14}px`;
+});
+avaEls.report.addEventListener("mouseleave", () => { avaTip.hidden = true; });
+
+async function loadAva() {
+  const seq = ++avaSeq;
+  avaEls.note.textContent = "Cargando las guías de Asia desde CargoSystem…";
+  els.status.textContent = "Loading";
+  try {
+    const params = new URLSearchParams({ email: user().email || "" });
+    const response = await fetch(`${API_BASE}/api/airline_reports/avianca_asia?${params}`, { headers: { "x-api-key": API_KEY } });
+    const body = await response.json();
+    if (seq !== avaSeq) return;
+    if (!response.ok) throw new Error(response.status === 404 ? "Falta publicar la versión nueva de la API." : (body.detail || "No se pudo cargar el reporte"));
+    ava = body;
+    const years = [...new Set(ava.rows.map(r => r.year))].sort((a, b) => b - a);
+    fillSelect(avaEls.year, years.map(y => ({ value: String(y), label: String(y) })), String(years[0]));
+    const countries = [...avaBy(ava.rows, r => avaCountryOf(r.gsa))].sort((a, b) => avaSum(b[1]).kg - avaSum(a[1]).kg).map(([c]) => c);
+    fillSelect(avaEls.country, [{ value: "ALL", label: "Todos" }, ...countries.map(c => ({ value: c, label: c }))], "ALL");
+    avaEls.note.textContent = "Uso interno: muestra costos y profit. Asia vendida en Avianca (GSAs GF-AV y GF-6R de Asia) desde CargoSystem.";
+    renderAva();
+    els.status.textContent = "Live";
+  } catch (error) {
+    if (seq !== avaSeq) return;
+    ava = null;
+    renderAva();
+    avaEls.note.textContent = error.message;
+    els.status.textContent = "Error";
+  }
+}
+function avaFileName(ext) { return `Revision Avianca Asia ${avaYear()}${avaEls.country.value === "ALL" ? "" : " " + avaEls.country.value}.${ext}`; }
+async function exportAvaPdf() {
+  if (!ava || !window.jspdf || !window.html2canvas) return;
+  const page = avaEls.report.querySelector(".ava-page");
+  if (!page) return;
+  avaEls.note.textContent = "Armando el PDF…";
+  avaEls.report.classList.add("m7-printing");
+  try {
+    const canvas = await html2canvas(page, { backgroundColor: "#ffffff", scale: 2, useCORS: true, windowWidth: 1240 });
+    const w = canvas.width / 2, h = canvas.height / 2;
+    const doc = new window.jspdf.jsPDF({ orientation: w > h ? "landscape" : "portrait", unit: "px", format: [w, h], hotfixes: ["px_scaling"] });
+    doc.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, w, h);
+    doc.save(avaFileName("pdf"));
+    avaEls.note.textContent = "PDF listo.";
+  } finally {
+    avaEls.report.classList.remove("m7-printing");
+  }
+}
+async function exportAvaExcel() {
+  if (!ava || !window.ExcelJS) return;
+  const book = new ExcelJS.Workbook();
+  const year = avaYear(), cut = avaCutMonth(year), all = avaRows(), cur = all.filter(r => r.year === year), prev = avaYearRows(all, year - 1, cut);
+  const sheet = (name, cols, rows) => {
+    const s = book.addWorksheet(name, { views: [{ state: "frozen", ySplit: 1 }] });
+    s.columns = cols.map(c => ({ header: c.h, key: c.k, width: c.w || 13, style: c.f ? { numFmt: c.f } : {} }));
+    rows.forEach(r => { const row = s.addRow(r); if (r._bold) row.font = { bold: true }; });
+    s.getRow(1).eachCell(c => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD71920" } }; });
+    return s;
+  };
+  const money = [{ h: "Toneladas", k: "t", f: "#,##0.0" }, { h: "Guías", k: "awbs", w: 8 }, { h: "Venta USD", k: "sales", f: "#,##0" }, { h: "Avianca USD", k: "cav", f: "#,##0" },
+    { h: "Interlínea USD", k: "cint", f: "#,##0" }, { h: "Profit USD", k: "profit", f: "#,##0" }, { h: "% costo a Avianca", k: "avShare", f: "0.0%" },
+    { h: "Venta USD/kg", k: "salk", f: "0.00" }, { h: "Avianca USD/kg", k: "avk", f: "0.00" }, { h: "Interlínea USD/kg", k: "intk", f: "0.00" }, { h: "Profit USD/kg", k: "prk", f: "0.00" }];
+  const years = [...new Set(all.map(r => r.year))].sort();
+  sheet("Por año", [{ h: "Año", k: "y", w: 8 }, ...money], years.map(y => ({ y, ...avaSum(all.filter(r => r.year === y)) })));
+  const keys = [...new Set(all.map(r => r.year * 100 + r.month))].sort((a, b) => a - b);
+  sheet("Por mes", [{ h: "Año", k: "y", w: 7 }, { h: "Mes", k: "m", w: 7 }, ...money], keys.map(k => ({ y: Math.floor(k / 100), m: AVA_MONTHS[k % 100 - 1], ...avaSum(all.filter(r => r.year * 100 + r.month === k)) })));
+  const cs = [...new Set(all.map(r => r.carrier))];
+  sheet("Interlíneas", [{ h: "Interlínea", k: "c", w: 8 }, { h: "Nombre", k: "n", w: 22 }, ...years.flatMap(y => [{ h: `Toneladas ${y}`, k: `t${y}`, f: "#,##0.0" }, { h: `Tarifa ${y} USD/kg`, k: `r${y}`, f: "0.00", w: 16 }])],
+    cs.map(c => { const o = { c, n: AVA_CARRIER[c] || "" }; years.forEach(y => { const s = avaSum(all.filter(r => r.carrier === c && r.year === y)); o[`t${y}`] = s.kg ? s.t : null; o[`r${y}`] = s.intk; }); return o; })
+      .sort((a, b) => (b[`t${year}`] || 0) - (a[`t${year}`] || 0)));
+  const vias = [...new Set(all.map(r => r.via || "–"))];
+  sheet("Conexiones", [{ h: "Conexión", k: "v", w: 10 }, ...years.map(y => ({ h: `Toneladas ${y}`, k: `t${y}`, f: "#,##0.0" }))],
+    vias.map(v => { const o = { v }; years.forEach(y => { const s = avaSum(all.filter(r => (r.via || "–") === v && r.year === y)); o[`t${y}`] = s.kg ? s.t : null; }); return o; }).sort((a, b) => (b[`t${year}`] || 0) - (a[`t${year}`] || 0)));
+  const td = [];
+  [...avaBy(cur, r => avaCountryOf(r.gsa))].forEach(([c, rs]) => { const T = avaSum(rs).kg;
+    [...avaBy(rs, r => r.des)].map(([d, drs]) => ({ d, s: avaSum(drs) })).sort((a, b) => b.s.kg - a.s.kg).forEach((x, i) => td.push({ c, i: i + 1, d: x.d, t: x.s.t, sh: x.s.kg / T, avk: x.s.avk, prk: x.s.prk })); });
+  sheet(`Destinos ${year}`, [{ h: "País", k: "c", w: 12 }, { h: "Ranking", k: "i", w: 8 }, { h: "Destino", k: "d", w: 9 }, { h: "Toneladas", k: "t", f: "#,##0.0" }, { h: "% del país", k: "sh", f: "0.0%" }, { h: "Avianca USD/kg", k: "avk", f: "0.00" }, { h: "Profit USD/kg", k: "prk", f: "0.00" }], td);
+  sheet("Antes de ser GSA", [{ h: "Origen", k: "o", w: 8 }, { h: "Cancelado 2025 kg", k: "c", f: "#,##0" }, { h: "Confirmado 2025 kg", k: "f", f: "#,##0" }, { h: "En espera 2025 kg", k: "q", f: "#,##0" }, { h: "Volado ene-jun 2026 kg", k: "k26", f: "#,##0", w: 20 }],
+    Object.entries(AVA_CAP142.origins).map(([o, [c, f, q]]) => ({ o, c, f, q, k26: avaSum(ava.rows.filter(r => r.ori === o && r.year === 2026 && r.month <= 6)).kg })));
+  sheet("Capacidad Avianca", [{ h: "Año", k: "y", w: 7 }, { h: "Mes", k: "m", w: 7 }, { h: "ATK vs año anterior %", k: "atk", f: "0.0", w: 20 }, { h: "RTK vs año anterior %", k: "rtk", f: "0.0", w: 20 }, { h: "Ocupación %", k: "lf", f: "0.0" }, { h: "Cargueros", k: "fr", w: 10 }],
+    AVA_TRAFFIC.map(t => ({ ...t, m: AVA_MONTHS[t.m - 1] })));
+  sheet("Allocation MAD-BOG", [{ h: "Mes", k: "m", w: 7 }, { h: "2025 kg/semana", k: "a", f: "#,##0", w: 15 }, { h: "2026 kg/semana", k: "b", f: "#,##0", w: 15 }, { h: "Tarifa 2025", k: "ra", f: "0.00" }, { h: "Tarifa 2026", k: "rb", f: "0.00" }],
+    AVA_MONTHS.map((m, i) => ({ m, a: AVA_ALLOC[2025].kg[i], b: AVA_ALLOC[2026].kg[i] ?? null, ra: AVA_ALLOC[2025].rate[i], rb: AVA_ALLOC[2026].rate[i] ?? null })));
+  sheet("Datos", [{ h: "Año", k: "year", w: 7 }, { h: "Mes", k: "month", w: 6 }, { h: "País", k: "pais", w: 11 }, { h: "GSA", k: "gsa", w: 14 }, { h: "Origen", k: "ori", w: 8 }, { h: "Conexión", k: "via", w: 9 }, { h: "Destino", k: "des", w: 8 },
+    { h: "Interlínea", k: "carrier", w: 9 }, { h: "Guías", k: "awbs", w: 7 }, { h: "Kilos (CHW)", k: "kg", f: "#,##0" }, { h: "Venta USD", k: "sales", f: "#,##0" }, { h: "Avianca USD", k: "cost_av", f: "#,##0" }, { h: "Interlínea USD", k: "cost_int", f: "#,##0" }, { h: "Profit USD", k: "profit", f: "#,##0" }],
+    all.map(r => ({ ...r, pais: avaCountryOf(r.gsa) })));
+  const buffer = await book.xlsx.writeBuffer();
+  downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), avaFileName("xlsx"));
+}
+avaEls.year.addEventListener("change", renderAva);
+avaEls.country.addEventListener("change", renderAva);
+document.getElementById("avaPdfBtn").addEventListener("click", exportAvaPdf);
+document.getElementById("avaExcelBtn").addEventListener("click", exportAvaExcel);
+
 function showView() {
   const [code, mode] = window.location.hash.slice(1).split("/");
   const airline = AIRLINES.find(a => a.ready && a.code === code);
@@ -4108,10 +4562,13 @@ function showView() {
   const isCathay = carrier === "CX";
   // Mas Air: its Japan report (3 dec).
   const isMas = carrier === "M7";
-  document.querySelector("#reportView > .panel").hidden = isAvianca || isUps || isCathay || isMas;
-  els.report.hidden = isAvianca || isUps || isCathay || isMas;
+  // Avianca Asia: internal review of the Asia cargo sold on Avianca (7 dec).
+  const isAva = carrier === "AVA";
+  document.querySelector("#reportView > .panel").hidden = isAvianca || isUps || isCathay || isMas || isAva;
+  els.report.hidden = isAvianca || isUps || isCathay || isMas || isAva;
   upsEls.view.hidden = !isUps;
   m7Els.view.hidden = !isMas;
+  avaEls.view.hidden = !isAva;
   cxEls.view.hidden = !isCathay;
   document.getElementById("cxTabs").hidden = !isCathay;
   cxoEls.view.hidden = true;
@@ -4122,6 +4579,12 @@ function showView() {
   if (isAvianca) {
     requestSeq++;
     setAvMode(mode === "SCL" ? "scl" : "seguimiento");
+    return;
+  }
+  if (isAva) {
+    requestSeq++;
+    document.getElementById("reportTitle").textContent = "Avianca · Revisión Asia";
+    if (!ava) loadAva();
     return;
   }
   if (isMas) {
