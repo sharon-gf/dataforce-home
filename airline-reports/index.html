@@ -252,7 +252,8 @@
   .scl-ft { width:100%; border-collapse:collapse; font-size:13px; }
   .scl-ft th { background:transparent; text-transform:none; letter-spacing:0; text-align:right; font-size:11px; color:var(--mut); font-weight:600; padding:4px 6px; border-bottom:1px solid var(--line); }
   .scl-ft th:first-child, .scl-ft td:first-child { text-align:left; }
-  .scl-ft td { text-align:right; padding:5px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .scl-fbar { display:block; height:13px; border-radius:2px; background:var(--mag); } .scl-fbar.red { background:var(--red); }
+  .scl-ft td { height:28px; box-sizing:border-box; text-align:right; padding:5px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
   .scl-two-fr { display:grid; grid-template-columns:1fr 1.4fr; gap:22px; }
   .scl-salmon { display:grid; grid-template-columns:repeat(7,1fr); gap:9px; }
   .scl-scard { background:var(--soft); border:1px solid var(--line); border-radius:9px; padding:10px 11px; display:flex; flex-direction:column; gap:2px; }
@@ -1634,7 +1635,8 @@ function sclChart(series, opts = {}) {
   const yT = v => T + (H - T - B) * (1 - v / tickT[tickT.length - 1]);
   const shares = series.map(s => s.share).filter(v => v !== null && v !== undefined);
   const maxS = opts.share === false ? 1 : Math.max(1, ...shares);
-  const tickS = Array.from({ length: Math.max(3, Math.ceil(maxS / 5)) + 1 }, (_, i) => i * 5);
+  const stepS = maxS <= 25 ? 5 : 10;
+  const tickS = Array.from({ length: Math.max(15 / stepS, Math.ceil(maxS / stepS)) + 1 }, (_, i) => i * stepS);
   const yS = v => T + (H - T - B) * (1 - v / tickS[tickS.length - 1]);
   let g = tickT.map(v => `<line x1="${L}" x2="${W - R}" y1="${yT(v)}" y2="${yT(v)}" class="grid"/><text x="${L - 8}" y="${yT(v) + 4}" class="axis" text-anchor="end">${sclN(v)}</text>`).join("");
   if (opts.share !== false) g += tickS.slice(1).map(v => `<text x="${W - R + 8}" y="${yS(v) + 4}" class="axis red">${sclN(v)}%</text>`).join("");
@@ -1714,11 +1716,11 @@ function sclPage1() {
         <small class="lbl">Avianca</small><em><b class="${sclTarget(p.avianca_share)}">${sclPctTxt(p.avianca_share)}</b> · ${sclT(p.avianca)}</em>
         ${p.detail && p.detail.length ? `<small class="det">${p.detail.map(d => `${esc(d.name)} ${sclN(d.tons)}`).join(" · ")}</small>` : ""}</div>`).join("")}</div></div>
     <div class="scl-card"><div class="scl-kicker">Top 7 salmoneras week ${W}</div><h3>${sclTitle("salmon")}</h3>
-      <small class="sub" style="display:block;color:var(--mut);font-size:11.5px;margin-bottom:10px">Morado: parte de su carga que va con Avianca en W${W} (verde desde 10%) · toneladas y cambio vs W${pw}</small>
-      <div class="scl-donuts">${sal.map(s => `<div class="scl-donut">${sclDonut(s.share)}<b>${esc(s.name)}</b><span>${sclT(s.tons)} · ${sclSigned(sclChg(s.tons, s.tons_prev))}</span><small>W${pw}: ${sclPctTxt(s.share_prev)}</small></div>`).join("")}</div></div></div>
+      <small class="sub" style="display:block;color:var(--mut);font-size:11.5px;margin-bottom:10px">Al centro, la parte de su carga que va con Avianca en W${W} (verde desde 10%)</small>
+      <div class="scl-donuts">${sal.map(s => `<div class="scl-donut">${sclDonut(s.share)}<b>${esc(s.name)}</b><span><b>${sclT(s.tons)}</b> esta semana</span><small>${sclT(s.tons_prev)} la semana anterior (${sclSigned(sclChg(s.tons, s.tons_prev))})</small><small>Avianca W${pw}: ${sclPctTxt(s.share_prev)}</small></div>`).join("")}</div></div></div>
     <div class="scl-card"><div class="scl-kicker">Fruta a MIA</div><h3>${sclTitle("fruit")}</h3>
       <div class="scl-two-fr">
-        <div><h4>Aerolíneas (prefijo)</h4><small class="sub">Toneladas · % de la fruta a MIA</small>${fr.airlines.map(a => `<div class="scl-lrow"><span class="${a.name === "Avianca" ? "t-red" : ""}">${esc(a.name)} <small>${String(a.prefix ?? "").padStart(3, "0")}</small></span><i style="width:${a.tons / maxFa * 100}%" class="${a.name === "Avianca" ? "red" : ""}"></i><b>${sclT(a.tons)}</b><em>${sclPctTxt(a.share)}</em></div>`).join("")}</div>
+        <div><h4>Aerolíneas (prefijo)</h4><small class="sub">Toneladas de fruta a MIA y su parte del total</small><table class="scl-ft"><thead><tr><th>Aerolínea</th><th style="width:38%"></th><th>Fruta (t)</th><th>% de la fruta</th></tr></thead><tbody>${fr.airlines.map(a => `<tr><td class="${a.name === "Avianca" ? "t-red" : ""}">${esc(a.name)} <small style="color:var(--mut)">${String(a.prefix ?? "").padStart(3, "0")}</small></td><td><i class="scl-fbar ${a.name === "Avianca" ? "red" : ""}" style="width:${a.tons / maxFa * 100}%"></i></td><td><b>${sclN(a.tons)}</b></td><td>${sclPctTxt(a.share)}</td></tr>`).join("")}</tbody></table></div>
         <div><h4>Agencias</h4><small class="sub">Toneladas de fruta a MIA y cuánto va con Avianca</small>
           <table class="scl-ft"><thead><tr><th>Agencia</th><th>Fruta (t)</th><th>Con Avianca (t)</th><th>% con Avianca</th></tr></thead><tbody>${sclFruitAgents(fr).map(a => `<tr><td>${esc(a.name)}</td><td>${sclN(a.tons)}</td><td>${a.av ? sclN(a.av) : "–"}</td><td class="${sclTarget(a.pct)}">${a.av ? sclPctTxt(a.pct) : "0%"}</td></tr>`).join("")}</tbody></table></div>
       </div></div>
