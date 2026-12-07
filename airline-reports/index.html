@@ -1930,9 +1930,8 @@ function avRows(year) {
     .sort((a, b) => (avValue(b.values, av.year, rw) || 0) - (avValue(a.values, av.year, rw) || 0));
   const ordered = lines.filter(l => l.section === 1);
   air.forEach(l => { ordered.push(l); if (l.key === "latam" && mia) ordered.push(mia); });
-  ordered.push(...lines.filter(l => l.section === 3 || l.section === 4));
+  ordered.push(...lines.filter(l => l.section >= 3 && l.section <= 5));
   const out = ordered.map(l => ({ key: l.key, label: l.label, section: l.section, cls: l.key === "latam_mia" ? "ref" : "", get: w => avValue(l.values, year, w) }));
-  out.push({ key: "carga_general", label: "Carga General", section: 5, cls: "", manual: true, get: w => avValue(av.manual.carga_general, year, w) });
   lines.filter(l => l.section >= 6).forEach(l => out.push({ key: l.key, label: l.label, section: 6, cls: "qt", get: w => avValue(l.values, year, w) }));
   return out;
 }
@@ -2067,7 +2066,7 @@ async function loadAvianca() {
     const weekOptions = Array.from({ length: av.last_week }, (_, i) => av.last_week - i)
       .map(w => ({ value: w, label: `W${w}${w > av.last_closed_week ? " (week still open)" : ""}` }));
     fillSelect(avEls.week, weekOptions, av.last_closed_week || av.last_week);
-    avEls.note.textContent = "Isidora, Chile origin, weeks Monday to Sunday, tons. QT (ALL) and Avianca (prefix 729) come from Isidora. Carga General and the flights are typed in and saved for everyone.";
+    avEls.note.textContent = "Isidora, Chile origin, weeks Monday to Sunday, tons. QT (ALL), Avianca (prefix 729) and Carga General (all but salmon and fruit) come from Isidora. The flights are typed in and saved for everyone.";
     renderAvianca();
     els.status.textContent = "Live";
   } catch (error) {
@@ -2322,7 +2321,7 @@ function avPdfFooters(doc) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
     doc.setTextColor(131, 145, 168);
-    doc.text(`Source: Isidora, Chile origin, weeks Monday to Sunday, tons. QT (ALL) and Avianca from Isidora; Carga General and flights typed in.  ·  DATAFORCE · ${made}`, 10, h - 6);
+    doc.text(`Source: Isidora, Chile origin, weeks Monday to Sunday, tons. QT (ALL), Avianca and Carga General from Isidora; flights typed in.  ·  DATAFORCE · ${made}`, 10, h - 6);
     doc.text(`${p} / ${pages}`, w - 10, h - 6, { align: "right" });
   }
 }
