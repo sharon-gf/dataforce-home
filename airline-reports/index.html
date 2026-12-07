@@ -164,7 +164,13 @@
   .av-table .fl { text-align:left; width:100px; min-width:100px; max-width:100px; color:#6f5a65; }
   .av-table tr.sec td { height:24px; line-height:24px; background:#fdf6f9 !important; color:var(--sec,#a3197e); font-size:9.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; border-bottom:1px solid #f1e3ea; }
   .av-table tr.sec td.lbl { color:var(--sec,#a3197e); }
-  .av-table tr.qt td { font-weight:700; }
+  .av-table tr.qt td { font-weight:700; background:#fbeef5 !important; color:#7a1252; }
+  .av-table tr.qt td.lbl { color:#7a1252; }
+  .av-table tr.ref td, .av-table tr.ref td.lbl { color:#a99aa2; font-weight:400; }
+  .av-table tr.ref td.lbl { padding-left:20px; }
+  .av-table tr.var td, .av-table tr.var td.lbl { color:#a99aa2; font-size:10.5px; font-weight:400; }
+  .av-table tr.var td.now { background:#fdf6f9 !important; color:#a99aa2; }
+  .av-chk { display:flex; align-items:center; gap:6px; height:32px; font-size:13px; color:var(--text2); cursor:pointer; }
   .av-table .chip { display:inline-block; padding:0 8px; height:19px; line-height:19px; border-radius:10px; background:#fbeef5; color:#a3197e; font-size:10.5px; font-weight:600; }
   .av-table input { width:100%; height:19px; margin:0; border:1px solid #e7c6d6; border-radius:5px; text-align:right; padding:0 4px; font-size:11.5px; line-height:17px; background:#fff; vertical-align:middle; font-variant-numeric:tabular-nums; font-family:inherit; -moz-appearance:textfield; }
   .av-table input:focus { outline:none; border-color:#a3197e; box-shadow:0 0 0 3px rgba(163,25,126,.15); }
@@ -736,6 +742,7 @@
       <div class="av-bar">
         <div class="field"><label for="avYear">Year</label><select id="avYear"></select></div>
         <div class="field"><label for="avWeek">Report week</label><select id="avWeek"></select></div>
+        <label class="av-chk"><input type="checkbox" id="avPrev" autocomplete="off"> <span id="avPrevLbl">Mostrar año anterior</span></label>
         <span class="spacer"></span>
         <button class="tool-btn primary" id="avExcelBtn" type="button">Export Excel</button>
         <button class="tool-btn" id="avPdfBtn" type="button">Export PDF</button>
@@ -1862,12 +1869,21 @@ function avReportWeek() {
   return av ? Number(avEls.week.value) || av.last_closed_week || av.last_week : 0;
 }
 
+// 3 dec review: the latest week first, on the left.
 function avWeeks() {
-  return Array.from({ length: avReportWeek() }, (_, i) => i + 1);
+  return Array.from({ length: avReportWeek() }, (_, i) => avReportWeek() - i);
+}
+function avWeeksAsc() {
+  return avWeeks().slice().reverse();
+}
+// 3 dec review: the previous year is hidden unless asked for.
+let avShowPrev = false;
+function avYears() {
+  return avShowPrev ? [av.year, av.previous_year] : [av.year];
 }
 
 function avFmt(v) {
-  return v === null ? "" : Math.round(v).toLocaleString("es-CL");
+  return v === null ? "" : Math.round(v).toLocaleString("en-US");
 }
 
 // A number cell: blank shows "–", the report week is highlighted.
@@ -1876,56 +1892,67 @@ function avCell(v, week) {
   return `<td${cls ? ` class="${cls}"` : ""}>${v === null ? "–" : avFmt(v)}</td>`;
 }
 
-const AV_SECTIONS = { 1: ["Mercado", "#a3197e"], 2: ["Aerolíneas y MIA", "#d0123c"], 3: ["Asia", "#7c3a8f"], 4: ["Tel Aviv y carga general", "#b4547f"] };
+const AV_SECTIONS = { 1: ["Mercado", "#a3197e"], 2: ["Aerolíneas", "#d0123c"], 3: ["Asia", "#7c3a8f"], 4: ["Tel Aviv", "#b4547f"], 5: ["Carga General", "#6f5a65"], 6: ["QT", "#7a1252"] };
 
 function avDocHead(subtitle) {
   return `<header class="avdoc-head"><div><h2>Seguimiento de Mercado · W${avReportWeek()} ${av.year}</h2><p>${esc(subtitle)}</p></div>
     <div class="logos"><img src="img/avianca-cargo.png" alt="Avianca Cargo"><span></span><img src="img/gsa-force.png" alt="GSA Force"></div></header>`;
 }
 
-// 19 nov, cony: only the report week is typed in; the weeks before show what
-// was already entered (the history came from the W45 PDF).
+// Only the report week is typed in; the weeks before show what was entered.
 function avManualInput(key, year, week, value, label) {
   if (year !== av.year || week !== avReportWeek()) return avFmt(value);
   return `<input type="number" min="0" step="1" data-line="${esc(key)}" data-year="${year}" data-week="${week}" value="${value === null ? "" : value}" aria-label="${esc(label)} week ${week}">`;
 }
 
-// One table per year, the same rows and order as the Excel, with named sections.
+// The rows of a year table, in report order (3 dec review): carriers sorted by
+// the report week, LATAM MIA under LATAM as a grey reference, general cargo on
+// its own, QT (ALL) last and highlighted.
+function avRows(year) {
+  const rw = avReportWeek();
+  const lines = av.lines;
+  const mia = lines.find(l => l.key === "latam_mia");
+  const air = lines.filter(l => l.section === 2 && l.key !== "latam_mia")
+    .sort((a, b) => (avValue(b.values, av.year, rw) || 0) - (avValue(a.values, av.year, rw) || 0));
+  const ordered = lines.filter(l => l.section === 1);
+  air.forEach(l => { ordered.push(l); if (l.key === "latam" && mia) ordered.push(mia); });
+  ordered.push(...lines.filter(l => l.section === 3 || l.section === 4));
+  const out = ordered.map(l => ({ key: l.key, label: l.label, section: l.section, cls: l.key === "latam_mia" ? "ref" : "", get: w => avValue(l.values, year, w) }));
+  out.push({ key: "carga_general", label: "Carga General", section: 5, cls: "", manual: true, get: w => avValue(av.manual.carga_general, year, w) });
+  lines.filter(l => l.section >= 6).forEach(l => out.push({ key: l.key, label: l.label, section: 6, cls: "qt", get: w => avValue(l.values, year, w) }));
+  return out;
+}
+
+function avFlights(key, year) {
+  if (year !== av.year || !av.flight_lines.includes(key)) return null;
+  return avValue(av.manual[`flights_${key}`], year, avReportWeek());
+}
+
 function avYearTable(year) {
   const weeks = avWeeks();
-  const lastWeek = weeks[weeks.length - 1];
+  const rw = avReportWeek();
   const cols = weeks.length + 3;
-  const head = `<thead><tr><th class="yr">Year</th><th class="lbl">Item</th>${weeks.map(w => `<th class="${w === lastWeek ? "now" : ""}">${w}</th>`).join("")}<th class="fl">${year === av.year ? `Vuelos W${lastWeek}` : ""}</th></tr></thead>`;
+  const head = `<thead><tr><th class="yr">Year</th><th class="lbl">Item</th>${weeks.map(w => `<th class="${w === rw ? "now" : ""}">${w}</th>`).join("")}<th class="fl">${year === av.year ? `Vuelos W${rw}` : ""}</th></tr></thead>`;
   let body = "", section = 0;
-  const sec = n => { const [name, color] = AV_SECTIONS[n] || ["", "#a3197e"]; return `<tr class="sec" style="--sec:${color}"><td class="yr"></td><td class="lbl">${esc(name)}</td><td colspan="${cols - 2}"></td></tr>`; };
-  av.lines.forEach(line => {
-    if (line.section !== section) { section = line.section; body += sec(section); }
-    const color = (AV_SECTIONS[line.section] || [])[1] || "#a3197e";
+  avRows(year).forEach(r => {
+    const [name, color] = AV_SECTIONS[r.section] || ["", "#a3197e"];
+    if (r.section !== section) { section = r.section; body += `<tr class="sec" style="--sec:${color}"><td class="yr"></td><td class="lbl">${esc(name)}</td><td colspan="${cols - 2}"></td></tr>`; }
     let flights = "";
-    if (year === av.year && av.flight_lines.includes(line.key)) {
-      const v = avValue(av.manual[`flights_${line.key}`], year, lastWeek);
-      const input = avManualInput(`flights_${line.key}`, year, lastWeek, v, `${line.label} flights`);
+    if (year === av.year && av.flight_lines.includes(r.key)) {
+      const v = avFlights(r.key, year);
+      const input = avManualInput(`flights_${r.key}`, year, rw, v, `${r.label} flights`);
       flights = input.startsWith("<input") ? `${input} vuelos` : (v === null ? "" : `<span class="chip">${String(v).padStart(2, "0")} vuelos</span>`);
     }
-    body += `<tr class="row" style="--sec:${color}"><td class="yr">${year}</td><td class="lbl">${esc(line.label)}</td>${weeks.map(w => avCell(avValue(line.values, year, w), w)).join("")}<td class="fl">${flights}</td></tr>`;
-    if (line.key === "tlv") {
-      body += `<tr class="row" style="--sec:${color}"><td class="yr">${year}</td><td class="lbl">Carga General</td>${weeks.map(w => {
-        const v = avValue(av.manual.carga_general, year, w);
-        const html = avManualInput("carga_general", year, w, v, "Carga General");
-        return html.startsWith("<input") ? `<td class="now">${html}</td>` : avCell(v, w);
-      }).join("")}<td class="fl"></td></tr>`;
-    }
-  });
-  if (year === av.year) {
-    body += `<tr class="sec" style="--sec:#2a1620"><td class="yr"></td><td class="lbl">QT</td><td colspan="${cols - 2}"></td></tr>`;
-    body += `<tr class="row qt" style="--sec:#2a1620"><td class="yr"></td><td class="lbl">QT (ALL)</td>${weeks.map(w => {
-      const v = avValue(av.manual.qt, year, w);
-      const html = avManualInput("qt", year, w, v, "QT (ALL)");
+    const cells = weeks.map(w => {
+      const v = r.get(w);
+      if (!r.manual) return avCell(v, w);
+      const html = avManualInput(r.key, year, w, v, r.label);
       return html.startsWith("<input") ? `<td class="now">${html}</td>` : avCell(v, w);
-    }).join("")}<td class="fl"></td></tr>`;
-  }
+    }).join("");
+    body += `<tr class="row ${r.cls}" style="--sec:${color}"><td class="yr">${year}</td><td class="lbl">${esc(r.label)}</td>${cells}<td class="fl">${flights}</td></tr>`;
+  });
   const isCur = year === av.year;
-  return `<section class="avdoc-sec"><div class="avdoc-title"><h3>${year}</h3><span>Toneladas por semana · weeks 1 to ${lastWeek}</span>${isCur ? `<span class="tag">W${lastWeek} highlighted</span>` : ""}</div>
+  return `<section class="avdoc-sec"><div class="avdoc-title"><h3>${year}</h3><span>Toneladas por semana · W${rw} a W1</span>${isCur ? `<span class="tag">W${rw} destacada</span>` : ""}</div>
     <div class="av-scroll"><table class="av-table">${head}<tbody>${body}</tbody></table></div></section>`;
 }
 
@@ -1935,11 +1962,54 @@ function avProductRows(year) {
     const t = avValue(total.values, year, w);
     return t === null ? null : t - (avValue(salmon.values, year, w) || 0) - (avValue(fruit.values, year, w) || 0);
   };
-  return [["Salmon", w => avValue(salmon.values, year, w)], ["Fruit", w => avValue(fruit.values, year, w)], ["Otros", otros]];
+  return [["Salmon", w => avValue(salmon.values, year, w)], ["Fruta", w => avValue(fruit.values, year, w)], ["Otros", otros]];
+}
+
+function avPct(a, b) {
+  return a === null || b === null || !b ? null : (a / b - 1) * 100;
+}
+function avPctFmt(v) {
+  return v === null ? "–" : `${v > 0 ? "+" : ""}${Math.round(v)}%`;
+}
+
+// The lower part: total and products, this year, last year (if shown) and the
+// % change vs last year in grey; fruit also gets the change vs the week before.
+function avGraficosRows() {
+  const total = avLine("total");
+  const prod = [["Total Mercado", y => w => avValue(total.values, y, w), "#a3197e"]].concat(
+    ["Salmon", "Fruta", "Otros"].map((name, i) => [name, y => avProductRows(y)[i][1], { Salmon: "#a3197e", Fruta: "#d0123c", Otros: "#7c3a8f" }[name]]));
+  const groups = [];
+  prod.forEach(([name, getter, color]) => {
+    const cur = getter(av.year), prev = getter(av.previous_year);
+    const rows = [{ year: av.year, label: name, color, get: cur }];
+    if (avShowPrev) rows.push({ year: av.previous_year, label: name, color: "#dcc3cf", get: prev });
+    rows.push({ year: "", label: `Var. vs ${av.previous_year}`, color, cls: "var", pct: true, get: w => avPct(cur(w), prev(w)) });
+    if (name === "Fruta") rows.push({ year: "", label: "Var. vs semana anterior", color, cls: "var", pct: true, get: w => avPct(cur(w), w > 1 ? cur(w - 1) : null) });
+    groups.push({ name, rows });
+  });
+  return groups;
+}
+
+function avGraficos() {
+  const weeks = avWeeks();
+  const rw = avReportWeek();
+  const head = first => `<thead><tr><th class="yr">Year</th><th class="lbl">${first}</th>${weeks.map(w => `<th class="${w === rw ? "now" : ""}">${w}</th>`).join("")}<th class="fl"></th></tr></thead>`;
+  const tr = r => `<tr class="row ${r.cls || ""}" style="--sec:${r.color}"><td class="yr">${r.year}</td><td class="lbl">${esc(r.label)}</td>${weeks.map(w => {
+      const v = r.get(w);
+      if (!r.pct) return avCell(v, w);
+      return `<td class="${[w === rw ? "now" : "", v === null ? "nil" : ""].filter(Boolean).join(" ")}">${avPctFmt(v)}</td>`;
+    }).join("")}<td class="fl"></td></tr>`;
+  const groups = avGraficosRows();
+  const totals = groups[0].rows.map(tr).join("");
+  const products = groups.slice(1).map(g => g.rows.map(tr).join("")).join("");
+  return `<section class="avdoc-sec"><div class="avdoc-title"><h3>Gráficos ${avShowPrev ? `${av.previous_year}–` : ""}${av.year}</h3><span>Total del mercado y productos por semana · variación vs ${av.previous_year}</span></div>
+    <div class="av-scroll"><table class="av-table">${head("Item")}<tbody>${totals}</tbody></table></div>
+    <div class="av-scroll" style="margin-top:12px"><table class="av-table">${head("Product")}<tbody>${products}</tbody></table></div>
+    <div class="av-chart" style="margin:18px 0 10px">${avSalmonChart()}</div></section>`;
 }
 
 function avSalmonChart() {
-  const weeks = avWeeks();
+  const weeks = avWeeksAsc();
   const salmon = avLine("salmon");
   const cur = weeks.map(w => avValue(salmon.values, av.year, w)), prev = weeks.map(w => avValue(salmon.values, av.previous_year, w));
   const max = Math.max(1, ...cur.concat(prev).map(v => v || 0));
@@ -1947,7 +2017,7 @@ function avSalmonChart() {
   const W = 1100, H = 280, L = 52, B = 30, T = 16, step = (W - L - 8) / Math.max(1, weeks.length), bw = Math.max(2, step / 2 - 2);
   const y = v => T + (H - T - B) * (1 - (v || 0) / top);
   let svg = "";
-  for (let t = 0; t <= top; t += 1000) svg += `<line x1="${L}" x2="${W - 4}" y1="${y(t)}" y2="${y(t)}" stroke="#f1e7ec" ${t ? 'stroke-dasharray="3 4"' : ""}/><text x="${L - 8}" y="${y(t) + 4}" font-size="11" text-anchor="end" fill="#9b8590" font-family="DM Sans,sans-serif">${t.toLocaleString("es-CL")}</text>`;
+  for (let t = 0; t <= top; t += 1000) svg += `<line x1="${L}" x2="${W - 4}" y1="${y(t)}" y2="${y(t)}" stroke="#f1e7ec" ${t ? 'stroke-dasharray="3 4"' : ""}/><text x="${L - 8}" y="${y(t) + 4}" font-size="11" text-anchor="end" fill="#9b8590" font-family="DM Sans,sans-serif">${t.toLocaleString("en-US")}</text>`;
   weeks.forEach((w, i) => {
     const x = L + 4 + i * step;
     if (prev[i] !== null) svg += `<rect x="${x}" y="${y(prev[i])}" width="${bw}" height="${H - B - y(prev[i])}" fill="#dcc3cf" rx="2"><title>Salmon ${av.previous_year} W${w}: ${avFmt(prev[i])} t</title></rect>`;
@@ -1959,27 +2029,10 @@ function avSalmonChart() {
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Salmon per week">${svg}</svg>`;
 }
 
-// "GRAFICOS": total market per year, the products and the salmon chart.
-function avGraficos() {
-  const weeks = avWeeks();
-  const lastWeek = weeks[weeks.length - 1];
-  const total = avLine("total");
-  const head = first => `<thead><tr><th class="yr">Year</th><th class="lbl">${first}</th>${weeks.map(w => `<th class="${w === lastWeek ? "now" : ""}">${w}</th>`).join("")}</tr></thead>`;
-  const colors = { Salmon: "#a3197e", Fruit: "#d0123c", Otros: "#7c3a8f" };
-  const totals = [av.year, av.previous_year].map(y => `<tr class="row" style="--sec:${y === av.year ? "#a3197e" : "#dcc3cf"}"><td class="yr">${y}</td><td class="lbl">Total Mercado</td>${weeks.map(w => avCell(avValue(total.values, y, w), w)).join("")}</tr>`).join("");
-  const products = [av.year, av.previous_year].map(y => avProductRows(y).map(([name, get]) =>
-    `<tr class="row" style="--sec:${colors[name]}"><td class="yr">${y}</td><td class="lbl">${name}</td>${weeks.map(w => avCell(get(w), w)).join("")}</tr>`).join("")).join("");
-  return `<section class="avdoc-sec"><div class="avdoc-title"><h3>Gráficos ${av.previous_year}–${av.year}</h3><span>Total del mercado y productos por semana</span></div>
-    <div class="av-scroll"><table class="av-table">${head("Item")}<tbody>${totals}</tbody></table></div>
-    <div class="av-scroll" style="margin-top:12px"><table class="av-table">${head("Product")}<tbody>${products}</tbody></table></div>
-    <div class="av-chart" style="margin:18px 0 10px">${avSalmonChart()}</div></section>`;
-}
-
 function renderAvianca() {
   if (!av) { avEls.report.innerHTML = ""; return; }
-  avEls.report.innerHTML = `<div class="avdoc">${avDocHead("Mercado de exportación Chile · toneladas por semana · Isidora")}${avYearTable(av.year)}${avYearTable(av.previous_year)}${avGraficos()}</div>`;
-  // Open the tables on the latest weeks, the ones people look at.
-  avEls.report.querySelectorAll(".av-scroll").forEach(el => { el.scrollLeft = el.scrollWidth; });
+  document.getElementById("avPrevLbl").textContent = `Mostrar ${av.previous_year}`;
+  avEls.report.innerHTML = `<div class="avdoc">${avDocHead("Mercado de exportación Chile · toneladas por semana · Isidora")}${avYears().map(avYearTable).join("")}${avGraficos()}</div>`;
 }
 
 async function loadAvianca() {
@@ -2000,7 +2053,7 @@ async function loadAvianca() {
     const weekOptions = Array.from({ length: av.last_week }, (_, i) => av.last_week - i)
       .map(w => ({ value: w, label: `W${w}${w > av.last_closed_week ? " (week still open)" : ""}` }));
     fillSelect(avEls.week, weekOptions, av.last_closed_week || av.last_week);
-    avEls.note.textContent = "Isidora, Chile origin, weeks Monday to Sunday, tons. QT (ALL), Carga General and the flights come from another report: type them in and they are saved for everyone.";
+    avEls.note.textContent = "Isidora, Chile origin, weeks Monday to Sunday, tons. QT (ALL) and Avianca (prefix 729) come from Isidora. Carga General and the flights are typed in and saved for everyone.";
     renderAvianca();
     els.status.textContent = "Live";
   } catch (error) {
@@ -2048,38 +2101,37 @@ async function exportAviancaExcel() {
   const sheet = book.addWorksheet(`W${avReportWeek()}`);
   const fill = argb => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
   const weeks = avWeeks();
-  const lastWeek = weeks[weeks.length - 1];
   sheet.getColumn(1).width = 7;
-  sheet.getColumn(2).width = 22;
+  sheet.getColumn(2).width = 24;
   weeks.forEach((_, i) => { sheet.getColumn(i + 3).width = 7; });
   sheet.getColumn(weeks.length + 3).width = 12;
   const header = first => {
     const r = sheet.addRow(["Year", first, ...weeks]);
     r.eachCell(cell => { cell.fill = fill("FFFF0000"); cell.font = { color: { argb: "FFFFFFFF" }, bold: true }; cell.alignment = { horizontal: "center" }; });
   };
-  const numbers = r => { for (let i = 3; i <= weeks.length + 2; i++) r.getCell(i).numFmt = "#,##0"; };
-  [av.year, av.previous_year].forEach(year => {
+  const numbers = (r, fmt) => { for (let i = 3; i <= weeks.length + 2; i++) r.getCell(i).numFmt = fmt || "#,##0"; return r; };
+  const grey = r => { r.font = { color: { argb: "FFA99AA2" } }; return r; };
+  avYears().forEach(year => {
     header("Item");
     let section = 0;
-    av.lines.forEach(line => {
-      if (section && line.section !== section) sheet.addRow([year]);
-      section = line.section;
-      const flights = year === av.year && av.flight_lines.includes(line.key) ? avValue(av.manual[`flights_${line.key}`], year, lastWeek) : null;
-      numbers(sheet.addRow([year, line.label, ...weeks.map(w => avValue(line.values, year, w)), flights === null ? null : `${String(flights).padStart(2, "0")} vuelos`]));
-      if (line.key === "tlv") numbers(sheet.addRow([year, "Carga General", ...weeks.map(w => avValue(av.manual.carga_general, year, w))]));
+    avRows(year).forEach(row => {
+      if (row.section !== section) { const t = sheet.addRow(["", (AV_SECTIONS[row.section] || [""])[0].toUpperCase()]); t.font = { bold: true, color: { argb: "FFA3197E" } }; section = row.section; }
+      const flights = avFlights(row.key, year);
+      const r = numbers(sheet.addRow([year, row.label, ...weeks.map(row.get), flights === null ? null : `${String(flights).padStart(2, "0")} vuelos`]));
+      if (row.cls === "ref") grey(r);
+      if (row.cls === "qt") r.eachCell(c => { c.font = { bold: true, color: { argb: "FF7A1252" } }; c.fill = fill("FFFBEEF5"); });
     });
     sheet.addRow([]);
-    if (year === av.year) {
-      numbers(sheet.addRow(["", "QT (ALL)", ...weeks.map(w => avValue(av.manual.qt, year, w))]));
-      sheet.addRow([]);
-    }
   });
-  sheet.addRow(["", `GRAFICOS ${av.previous_year}-${av.year}`]).font = { bold: true };
-  header("");
-  const total = avLine("total");
-  [av.year, av.previous_year].forEach(y => numbers(sheet.addRow([y, "", ...weeks.map(w => avValue(total.values, y, w))])));
-  header("Product");
-  [av.year, av.previous_year].forEach(y => avProductRows(y).forEach(([name, get]) => numbers(sheet.addRow([y, name, ...weeks.map(get)]))));
+  sheet.addRow(["", `GRAFICOS ${av.year}`]).font = { bold: true };
+  avGraficosRows().forEach((g, i) => {
+    if (i < 2) header(i ? "Product" : "Item");
+    g.rows.forEach(row => {
+      const r = sheet.addRow([row.year, row.label, ...weeks.map(w => { const v = row.get(w); return row.pct ? (v === null ? null : v / 100) : v; })]);
+      numbers(r, row.pct ? "+0%;-0%;0%" : "#,##0");
+      if (row.cls === "var") grey(r);
+    });
+  });
   const buffer = await book.xlsx.writeBuffer();
   downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), aviancaExportName("xlsx"));
 }
@@ -2089,19 +2141,14 @@ async function exportAviancaExcel() {
 // drawn in the PDF), with the same content as the Excel/PDF sent to Avianca.
 function avPdfYearRows(year) {
   const weeks = avWeeks();
-  const lastWeek = weeks[weeks.length - 1];
   const rows = [];
   let section = 0;
-  av.lines.forEach(line => {
-    if (line.section !== section) { section = line.section; rows.push({ section: (AV_SECTIONS[section] || [""])[0], color: (AV_SECTIONS[section] || [])[1] }); }
-    const flights = year === av.year && av.flight_lines.includes(line.key) ? avValue(av.manual[`flights_${line.key}`], year, lastWeek) : null;
-    rows.push({ color: (AV_SECTIONS[line.section] || [])[1], cells: [String(year), line.label, ...weeks.map(w => avPdfNum(avValue(line.values, year, w))), flights === null ? "" : `${String(flights).padStart(2, "0")} vuelos`] });
-    if (line.key === "tlv") rows.push({ color: (AV_SECTIONS[line.section] || [])[1], cells: [String(year), "Carga General", ...weeks.map(w => avPdfNum(avValue(av.manual.carga_general, year, w))), ""] });
+  avRows(year).forEach(r => {
+    const [name, color] = AV_SECTIONS[r.section] || ["", "#a3197e"];
+    if (r.section !== section) { section = r.section; rows.push({ section: name, color }); }
+    const flights = avFlights(r.key, year);
+    rows.push({ color, grey: r.cls === "ref", bold: r.cls === "qt", fill: r.cls === "qt", cells: [String(year), r.label, ...weeks.map(w => avPdfNum(r.get(w))), flights === null ? "" : `${String(flights).padStart(2, "0")} vuelos`] });
   });
-  if (year === av.year) {
-    rows.push({ section: "QT", color: "#2a1620" });
-    rows.push({ bold: true, color: "#2a1620", cells: ["", "QT (ALL)", ...weeks.map(w => avPdfNum(avValue(av.manual.qt, year, w))), ""] });
-  }
   return rows;
 }
 
@@ -2110,7 +2157,7 @@ function avRgb(hex) { const n = parseInt(hex.replace("#", ""), 16); return [(n >
 
 function avPdfTable(doc, startY, head, rows, withFlights) {
   const weeks = avWeeks();
-  const nowCol = weeks.length + 1;  // the report week column
+  const nowCol = 2;  // the report week column, first on the left
   const pageWidth = doc.internal.pageSize.getWidth();
   const usable = pageWidth - 20 - 11 - 33 - (withFlights ? 17 : 0);
   const weekWidth = usable / Math.max(1, weeks.length);
@@ -2144,8 +2191,10 @@ function avPdfTable(doc, startY, head, rows, withFlights) {
       }
       if (data.column.index === 0) zebra = data.row.index;
       if (row.bold) data.cell.styles.fontStyle = "bold";
+      if (row.grey) { data.cell.styles.textColor = [169, 154, 162]; data.cell.styles.fontStyle = "normal"; }
+      if (row.fill) { data.cell.styles.fillColor = [251, 238, 245]; data.cell.styles.textColor = [122, 18, 82]; return; }
       if (data.cell.raw === "–") data.cell.styles.textColor = [203, 188, 196];
-      if (data.column.index === nowCol) { data.cell.styles.fillColor = [251, 238, 245]; data.cell.styles.textColor = [122, 18, 82]; data.cell.styles.fontStyle = "bold"; }
+      if (data.column.index === nowCol) { data.cell.styles.fillColor = [251, 238, 245]; if (!row.grey) { data.cell.styles.textColor = [122, 18, 82]; data.cell.styles.fontStyle = "bold"; } }
       else if (data.row.index % 2 === 1) data.cell.styles.fillColor = [252, 249, 251];
     },
     didDrawCell: data => {
@@ -2209,7 +2258,7 @@ function avPdfSectionTitle(doc, y, title, sub) {
 }
 
 function avPdfSalmonChart(doc, x, y, width, height) {
-  const weeks = avWeeks();
+  const weeks = avWeeksAsc();
   const salmon = avLine("salmon");
   const cur = weeks.map(w => avValue(salmon.values, av.year, w)), prev = weeks.map(w => avValue(salmon.values, av.previous_year, w));
   const max = Math.max(1, ...cur.concat(prev).map(v => v || 0));
@@ -2259,7 +2308,7 @@ function avPdfFooters(doc) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
     doc.setTextColor(131, 145, 168);
-    doc.text(`Source: Isidora, Chile origin, weeks Monday to Sunday, tons. QT (ALL), Carga General and flights from another report.  ·  DATAFORCE · ${made}`, 10, h - 6);
+    doc.text(`Source: Isidora, Chile origin, weeks Monday to Sunday, tons. QT (ALL) and Avianca from Isidora; Carga General and flights typed in.  ·  DATAFORCE · ${made}`, 10, h - 6);
     doc.text(`${p} / ${pages}`, w - 10, h - 6, { align: "right" });
   }
 }
@@ -2273,29 +2322,27 @@ async function exportAviancaPdf() {
   const lastWeek = avReportWeek();
   const head = (first, second) => [first, second, ...weeks.map(String)];
   const subtitle = "Mercado de exportación Chile · toneladas por semana · Isidora";
-  // Page 1 and 2: one table per year
-  [av.year, av.previous_year].forEach((year, i) => {
+  avYears().forEach((year, i) => {
     if (i) doc.addPage();
     let y = avPdfHeader(doc, subtitle);
-    y = avPdfSectionTitle(doc, y + 3, String(year), `Toneladas por semana · weeks 1 to ${lastWeek}${year === av.year ? ` · W${lastWeek} highlighted` : ""}`);
+    y = avPdfSectionTitle(doc, y + 3, String(year), `Toneladas por semana · W${lastWeek} a W1${year === av.year ? ` · W${lastWeek} destacada` : ""}`);
     avPdfTable(doc, y, [...head("Year", "Item"), year === av.year ? `Vuelos W${lastWeek}` : ""], avPdfYearRows(year), true);
   });
-  // Page 3: GRAFICOS
   doc.addPage();
   let y = avPdfHeader(doc, subtitle);
-  y = avPdfSectionTitle(doc, y + 3, `Gráficos ${av.previous_year}–${av.year}`, "Total del mercado y productos por semana");
-  const total = avLine("total");
-  const colors = { Salmon: "#a3197e", Fruit: "#d0123c", Otros: "#7c3a8f" };
-  const totalRows = [av.year, av.previous_year].map(yr => ({ color: yr === av.year ? "#a3197e" : "#dcc3cf", cells: [String(yr), "Total Mercado", ...weeks.map(w => avPdfNum(avValue(total.values, yr, w)))] }));
-  y = avPdfTable(doc, y, head("Year", "Item"), totalRows, false) + 6;
-  const productRows = [av.year, av.previous_year].flatMap(yr => avProductRows(yr).map(([name, get]) => ({ color: colors[name], cells: [String(yr), name, ...weeks.map(w => avPdfNum(get(w)))] })));
-  y = avPdfTable(doc, y, head("Year", "Product"), productRows, false) + 8;
+  y = avPdfSectionTitle(doc, y + 3, `Gráficos ${avShowPrev ? `${av.previous_year}–` : ""}${av.year}`, `Total del mercado y productos por semana · variación vs ${av.previous_year}`);
+  const groups = avGraficosRows();
+  const toPdf = r => ({ color: r.color, grey: r.cls === "var", cells: [String(r.year), r.label, ...weeks.map(w => r.pct ? avPctFmt(r.get(w)) : avPdfNum(r.get(w)))] });
+  y = avPdfTable(doc, y, head("Year", "Item"), groups[0].rows.map(toPdf), false) + 6;
+  y = avPdfTable(doc, y, head("Year", "Product"), groups.slice(1).flatMap(g => g.rows.map(toPdf)), false) + 8;
   const pageH = doc.internal.pageSize.getHeight(), pageW = doc.internal.pageSize.getWidth();
-  avPdfSalmonChart(doc, 10, y, pageW - 20, Math.min(120, pageH - y - 14));
+  if (pageH - y > 50) avPdfSalmonChart(doc, 10, y, pageW - 20, Math.min(120, pageH - y - 14));
+  else { doc.addPage(); const y2 = avPdfHeader(doc, subtitle); avPdfSalmonChart(doc, 10, y2 + 4, pageW - 20, 120); }
   avPdfFooters(doc);
   doc.save(aviancaExportName("pdf"));
 }
 
+document.getElementById("avPrev").addEventListener("change", e => { avShowPrev = e.target.checked; renderAvianca(); });
 avEls.year.addEventListener("change", () => { avEls.week.value = ""; loadAvianca(); });
 avEls.week.addEventListener("change", renderAvianca);
 avEls.report.addEventListener("change", event => { if (event.target.matches("input[data-line]")) saveAviancaManual(event.target); });
