@@ -343,8 +343,6 @@
       <div><h1>AWB Recovery</h1>
       <p class="lead" id="lead">Loading AWBs…</p></div>
       <div class="top-actions" id="adminActions" hidden>
-        <span class="top-msg" id="refreshMsg"></span>
-        <button class="top-btn" id="refreshBtn" type="button" title="Brings the latest data from Cargo System now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>Refresh</button>
         <button class="top-btn" id="mailboxBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>AWB mailbox</button>
         <div class="tools" id="tools">
           <button class="top-btn settings" id="toolsBtn" type="button" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings<span class="chev">▾</span></button>
@@ -547,7 +545,7 @@ function daysSince(value) {
 // Flight = carrier + date of the first air segment already flown, e.g. AV03-09-2026
 function flightLabel(r) {
   const p = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(r.flight_date || ""));
-  return p ? `${r.flight_carrier || ""}${p[3]}-${p[2]}-${p[1]}` : "";
+  return p ? `${r.flight_carrier ? `${r.flight_carrier} ` : ""}${p[3]}-${p[2]}-${p[1]}` : "";
 }
 // AWB not flown by air yet: status of its most advanced segment, e.g. "IN_ROUTE (truck)"
 function statusLabel(r) {
@@ -802,7 +800,6 @@ async function load() {
     state.sentAvailable = data.sent_available === true;
     state.contactsAdmin = data.contacts_admin === true;
     $("adminActions").hidden = !state.contactsAdmin;
-    if (state.contactsAdmin && !refresh.timer) loadRefreshInfo();
     $("selEmail").hidden = !state.contactsAdmin;
     $("selRequest").hidden = !state.contactsAdmin;
     state.sender = data.sender || "awbrecovery@gsaforce.com";
@@ -1049,49 +1046,6 @@ async function openRecoveredFile(awb) {
     const url = URL.createObjectURL(await response.blob());
     if (win) win.location = url; else window.location = url;
   } catch (e) { if (win) win.close(); $("recMsg").textContent = `Could not open the file: ${e.message}`; $("recMsg").className = "msg err"; }
-}
-// ---- Refresh: the CargoSystem update that runs every 3 hours, started now (admins) ----
-const refresh = { timer: null, since: null, until: 0 };
-function setRefreshMsg(text, kind) { $("refreshMsg").textContent = text || ""; $("refreshMsg").className = `top-msg ${kind || ""}`; }
-const hhmm = iso => iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-function refreshBusy(on) { $("refreshBtn").disabled = on; $("refreshBtn").classList.toggle("spin", on); }
-async function startRefresh() {
-  refreshBusy(true);
-  setRefreshMsg("Checking…");
-  try {
-    const st = await apiCall("/refresh", { method: "POST", body: "" });
-    setRefreshMsg(st.status === "running" ? "An update from Cargo System is already running… (a few minutes)" : "Updating from Cargo System… (a few minutes)");
-    refresh.since = st.last_upload_at; refresh.until = Date.now() + 20 * 60 * 1000;
-    clearInterval(refresh.timer);
-    refresh.timer = setInterval(checkRefresh, 20000);
-  } catch (e) { refreshBusy(false); setRefreshMsg(`Could not update: ${e.message}`, "err"); }
-}
-const dayHour = iso => iso ? new Date(iso).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-function showLastRefresh(st) {
-  const press = st.last_press_at ? `Last Refresh: ${dayHour(st.last_press_at)} by ${String(st.last_press_by || "").split("@")[0]}` : "";
-  const data = st.last_upload_at ? `Cargo System data from ${dayHour(st.last_upload_at)}` : "";
-  setRefreshMsg([press, data].filter(Boolean).join(" · "), "ok");
-}
-async function loadRefreshInfo() {
-  try { const st = await apiCall("/refresh"); if (!refresh.timer) showLastRefresh(st); } catch (e) { /* the button still works */ }
-}
-async function checkRefresh() {
-  try {
-    const st = await apiCall("/refresh");
-    if (st.last_upload_at && st.last_upload_at !== refresh.since && st.running === false) {
-      clearInterval(refresh.timer);
-      await load();
-      refreshBusy(false);
-      showLastRefresh(st);
-      return;
-    }
-    if (st.running === false && Date.now() > refresh.until - 15 * 60 * 1000 && st.last_upload_at === refresh.since) {
-      clearInterval(refresh.timer); refreshBusy(false);
-      setRefreshMsg("The update from Cargo System did not finish. Try again later.", "err");
-      return;
-    }
-  } catch (e) { /* keep waiting */ }
-  if (Date.now() > refresh.until) { clearInterval(refresh.timer); refreshBusy(false); setRefreshMsg("The update is taking long. Press Refresh again in a few minutes.", "err"); }
 }
 
 // ---- AWB mailbox: the three labels of the robot's Gmail, plus History ----
@@ -1801,7 +1755,6 @@ function initAwbRecovery() {
   $("robotConnect").addEventListener("click", connectReader);
   $("robotDisconnect").addEventListener("click", disconnectReader);
   $("robotClose").addEventListener("click", () => { $("robotBack").hidden = true; });
-  $("refreshBtn").addEventListener("click", startRefresh);
   $("mailboxBtn").addEventListener("click", openMailbox);
   $("mbClose").addEventListener("click", () => { $("mbBack").hidden = true; });
   $("mbReload").addEventListener("click", () => loadMailbox(false));
