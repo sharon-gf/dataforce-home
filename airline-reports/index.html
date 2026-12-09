@@ -296,6 +296,8 @@
   .m7-bar .spacer { flex:1; }
   .m7-chk { display:inline-flex; align-items:center; gap:7px; cursor:pointer; white-space:nowrap; font-size:13px; padding-bottom:9px; }
   .m7-chk input { width:15px; height:15px; margin:0; cursor:pointer; accent-color:#075a46; }
+  .m7-qs { display:flex; gap:12px; align-items:center; min-height:36px; }
+  .m7-qs .m7-chk { padding-bottom:0; }
   .m7-wrap { overflow-x:auto; padding-bottom:6px; }
   .m7-page { --dk:#075a46; --gr:#009038; --lm:#78b820; --line:#e3e9e6; --soft:#f4f7f5; --txt:#13271f; --mut:#5f6f68; --up:#1e7d32; --down:#b42318;
     width:1180px; margin:0 auto 18px; background:#fff; color:var(--txt); font-family:'DM Sans',Inter,sans-serif; border-radius:12px; overflow:hidden; box-shadow:0 1px 3px rgba(7,90,70,.14); }
@@ -842,9 +844,12 @@
     <section class="panel">
       <div class="m7-bar">
         <div class="field"><label for="m7Year">Año</label><select id="m7Year"></select></div>
-        <div class="field"><label for="m7Period">Periodo</label><select id="m7Period">
-          <option value="Q4">Q4</option><option value="Q3Q4">Q3 + Q4</option><option value="Q1">Q1</option><option value="Q2">Q2</option><option value="Q3">Q3</option><option value="YEAR">Año completo</option>
-        </select></div>
+        <div class="field" id="m7PeriodField"><label>Periodo</label><div class="m7-qs" id="m7Period">
+          <label class="m7-chk"><input type="checkbox" value="1" autocomplete="off"> Q1</label><label class="m7-chk"><input type="checkbox" value="2" autocomplete="off"> Q2</label>
+          <label class="m7-chk"><input type="checkbox" value="3" autocomplete="off"> Q3</label><label class="m7-chk"><input type="checkbox" value="4" checked autocomplete="off"> Q4</label>
+        </div></div>
+        <div class="field" id="m7WkFromField" hidden><label for="m7WkFrom">Desde semana</label><select id="m7WkFrom"></select></div>
+        <div class="field" id="m7WkToField" hidden><label for="m7WkTo">Hasta semana</label><select id="m7WkTo"></select></div>
         <div class="field"><label for="m7Origin">Origen</label><select id="m7Origin"></select></div>
         <div class="field"><label for="m7Currency">Moneda</label><select id="m7Currency"><option value="JPY">Yenes (JPY)</option><option value="USD">Dólares (USD)</option></select></div>
         <label class="m7-chk"><input type="checkbox" id="m7Weekly" autocomplete="off"> Ver por semana</label>
@@ -3760,17 +3765,21 @@ const m7Els = {
   origin: document.getElementById("m7Origin"),
   weekly: document.getElementById("m7Weekly"),
   currency: document.getElementById("m7Currency"),
+  wkFrom: document.getElementById("m7WkFrom"),
+  wkTo: document.getElementById("m7WkTo"),
   note: document.getElementById("m7Note"),
   report: document.getElementById("m7Report"),
 };
 const M7_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-const M7_PERIODS = { Q1: [1, 2, 3], Q2: [4, 5, 6], Q3: [7, 8, 9], Q4: [10, 11, 12], Q3Q4: [7, 8, 9, 10, 11, 12], YEAR: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
-const M7_PERIOD_NAMES = { Q1: "Q1", Q2: "Q2", Q3: "Q3", Q4: "Q4", Q3Q4: "Q3 + Q4", YEAR: "Año completo" };
-// The routes Eduardo asked for, in Mas Air colors (logo greens); any other destination is "Otros destinos".
+// 9 dec, Constanza V.: quarters are checkboxes, any mix (all four = the whole year).
+function m7Qs() { return [...m7Els.period.querySelectorAll("input:checked")].map(i => Number(i.value)); }
+function m7QName() { const q = m7Qs(); return q.length === 4 ? "Año completo" : q.map(x => `Q${x}`).join(" + "); }
+// Destination groups in Mas Air colors (logo greens).
+// 9 dec, Constanza V.: NLU / GDL, the rest of Mexico, and the other countries.
 const M7_GROUPS = [
-  { key: "core", name: "LAX / NLU / GDL", dests: ["LAX", "NLU", "GDL"], color: "#075a46" },
-  { key: "beyond", name: "Beyond NLU", dests: ["VCP", "BOG", "PTY", "SCL", "UIO"], color: "#78b820" },
-  { key: "other", name: "Otros destinos", dests: null, color: "#9aa8a2" },
+  { key: "core", name: "NLU / GDL", dests: ["NLU", "GDL", "LAX"], color: "#075a46" },
+  { key: "mex", name: "Other Mexico", dests: ["MEX", "MTY", "QRO", "CUN", "TIJ", "SLP", "AGU", "BJX", "PBC", "TLC", "MID", "HMO", "CUL", "CJS", "CUU", "VER", "OAX", "VSA", "TRC", "MZT", "PVR", "SJD", "ZCL", "MLM", "TAM", "REX", "LAP", "TGZ", "CME", "ZIH", "ACA", "HUX", "DGO", "CVM", "TAP", "MXL", "LMM", "PAZ", "CTM", "CZM", "NLD", "PQM", "ZLO", "UPN", "JJC", "TPQ", "MAM", "CEN", "GYM"], color: "#78b820" },
+  { key: "other", name: "Other countries", dests: null, color: "#9aa8a2" },
 ];
 const M7_INK = "#13271f";
 let m7 = null;
@@ -3784,10 +3793,39 @@ function m7N(v, dec = 0) {
 function m7Yen(v) { return v === null || v === undefined || !Number.isFinite(v) ? "–" : (m7Usd() ? "US$ " + m7N(v, 2) : "¥ " + m7N(v, 0)); }
 // A rate in the chosen currency: whole yen, or dollars with cents.
 function m7R(v) { return m7N(v, m7Usd() ? 2 : 0); }
-function m7Group(des) { return M7_GROUPS.find(g => g.dests && g.dests.includes(des)) || M7_GROUPS[2]; }
-function m7Months() { return M7_PERIODS[m7Els.period.value] || M7_PERIODS.Q4; }
+function m7Group(des) { return M7_GROUPS.find(g => g.dests && g.dests.includes(des)) || M7_GROUPS.find(g => !g.dests); }
+// 9 dec, Constanza V.: by week she picks the weeks to see (one, or from - to) instead of a quarter.
+function m7WeekRange() { const a = Number(m7Els.wkFrom.value) || 0, b = Number(m7Els.wkTo.value) || 0; return [Math.min(a, b), Math.max(a, b)]; }
+function m7InRange(r) { const [a, b] = m7WeekRange(); return r.week && m7WeekKey(r) >= a && m7WeekKey(r) <= b; }
+function m7Months() {
+  if (!m7Els.weekly.checked) return m7Qs().flatMap(q => [q * 3 - 2, q * 3 - 1, q * 3]);
+  const ms = [...new Set((m7?.rows || []).filter(r => r.year === m7.year && m7InRange(r)).map(r => r.month))].sort((a, b) => a - b);
+  return ms.length ? ms : [1];
+}
+function m7PeriodName() {
+  if (!m7Els.weekly.checked) return m7QName();
+  const [a, b] = m7WeekRange();
+  return a === b ? `W${a % 100}` : `W${a % 100} a W${b % 100}`;
+}
+// Weeks of the chosen year that have AWBs; by default the last closed week (the one before this one).
+function m7FillWeeks() {
+  const keys = [...new Set((m7?.rows || []).filter(r => r.year === m7.year && r.week).map(m7WeekKey))].sort((a, b) => b - a);
+  const now = m7TodayWeek(), closed = keys.find(k => k < now) || keys[0];
+  const opts = keys.map(k => ({ value: String(k), label: m7WeekLabel(k) }));
+  const keep = sel => keys.includes(Number(sel.value)) ? sel.value : String(closed || "");
+  fillSelect(m7Els.wkFrom, opts, keep(m7Els.wkFrom));
+  fillSelect(m7Els.wkTo, opts, keep(m7Els.wkTo));
+}
+function m7SyncBar() {
+  const w = m7Els.weekly.checked;
+  document.getElementById("m7PeriodField").hidden = w;
+  document.getElementById("m7WkFromField").hidden = !w;
+  document.getElementById("m7WkToField").hidden = !w;
+}
 function m7Rows(year = m7.year) {
-  const o = m7Els.origin.value, months = m7Months();
+  const o = m7Els.origin.value;
+  if (m7Els.weekly.checked) return (m7?.rows || []).filter(r => r.year === year && (o === "ALL" || r.ori === o) && m7InRange(r));
+  const months = m7Months();
   return (m7?.rows || []).filter(r => r.year === year && (o === "ALL" || r.ori === o) && months.includes(r.month));
 }
 // Sales come in yen from the API (USD x IATA JPY rate of the flight month, the rate CargoSystem used).
@@ -3990,14 +4028,14 @@ function m7CarrierWeekTable(cur) {
   const body = weeks.map(k => `<tr><td>${m7WeekLabel(k)}</td>${cells(cur.filter(r => r.week && m7WeekKey(r) === k))}</tr>`).join("");
   const now = m7TodayWeek(), ytdTo = m7.year < Math.floor(now / 100) ? "año completo" : `al W${now % 100}`;
   return `<table class="m7-t m7-month"><thead><tr><th>Semana</th>${carriers.map(x => `<th><i style="background:${x.color}"></i>${esc(x.c)}<br><small>t · % kilos</small></th><th>${esc(x.c)}<br><small>costo ${m7CurLbl()}/kg</small></th>`).join("")}<th>Total<br><small>t</small></th><th>Total<br><small>costo ${m7CurLbl()}/kg</small></th></tr></thead>
-    <tbody>${body}</tbody><tfoot><tr><td>Total ${esc(M7_PERIOD_NAMES[m7Els.period.value])}</td>${cells(cur)}</tr><tr><td>YTD ${m7.year} <small style="font-weight:500">${ytdTo}</small></td>${cells(m7Ytd())}</tr></tfoot></table>`;
+    <tbody>${body}</tbody><tfoot><tr><td>Total ${esc(m7PeriodName())}</td>${cells(cur)}</tr><tr><td>YTD ${m7.year} <small style="font-weight:500">${ytdTo}</small></td>${cells(m7Ytd())}</tr></tfoot></table>`;
 }
 
 function renderM7() {
   if (!m7) { m7Els.report.innerHTML = ""; return; }
   const cur = m7Rows();
   const T = m7Sum(cur), open = m7OpenMonth();
-  const period = `${M7_PERIOD_NAMES[m7Els.period.value]} ${m7.year}`;
+  const period = `${m7PeriodName()} ${m7.year}`;
   // By week the tables are too wide to go two by row.
   const pair = m7Els.weekly.checked ? "" : "m7-two";
   const kpi = (label, value, sub) => `<div class="m7-kpi"><span>${label}</span><b>${value}</b><small>${sub}</small></div>`;
@@ -4081,6 +4119,8 @@ async function loadM7(year) {
     const prevOrigin = m7Els.origin.value || "ALL";
     const origins = [...new Set(m7.rows.map(r => r.ori))].sort((a, b) => (a === "NRT" ? -1 : b === "NRT" ? 1 : a.localeCompare(b)));
     fillSelect(m7Els.origin, [{ value: "ALL", label: "Todo Japón" }, ...origins.map(o => ({ value: o, label: o }))], origins.includes(prevOrigin) ? prevOrigin : "ALL");
+    m7FillWeeks();
+    m7SyncBar();
     m7Els.note.textContent = "GSA MASAIR-JAPAN desde CargoSystem. Tarifas, costo interlineal y tarifa neta en yenes o dólares (selector Moneda).";
     renderM7();
     els.status.textContent = "Live";
@@ -4094,7 +4134,7 @@ async function loadM7(year) {
 }
 function m7FileName(ext) {
   const o = m7Els.origin.value === "ALL" ? "Japon" : m7Els.origin.value;
-  return `Mas Air ${o} ${m7Els.period.value === "Q3Q4" ? "Q3-Q4" : m7Els.period.value} ${m7?.year || ""}${m7Els.weekly.checked ? " semanal" : ""} ${m7CurLbl()}.${ext}`;
+  return `Mas Air ${o} ${m7Els.weekly.checked ? m7PeriodName().replace(" a ", "-") : (m7Qs().length === 4 ? "Ano" : m7Qs().map(x => `Q${x}`).join("-"))} ${m7?.year || ""} ${m7CurLbl()}.${ext}`;
 }
 async function exportM7Pdf() {
   if (!m7 || !window.jspdf || !window.html2canvas) return;
@@ -4161,7 +4201,7 @@ async function exportM7Excel() {
         cs.forEach(x => { const s = m7Sum(rs.filter(r => m7CarrierCode(r.carrier) === x.c)); o[`t${x.c}`] = s.t; o[`p${x.c}`] = all.kg ? s.kg / all.kg : null; o[`c${x.c}`] = s.kg ? s.costJ / s.kg : null; o[`u${x.c}`] = s.kg ? s.cost / s.kg : null; }); return o; };
       sheet("Aerolíneas por semana", [{ h: "Semana", k: "w", w: 16 }, ...cs.flatMap(x => [{ h: `${x.c} t`, k: `t${x.c}`, f: "#,##0.0", w: 10 }, { h: `${x.c} % kilos`, k: `p${x.c}`, f: "0.0%", w: 12 },
         { h: `${x.c} costo JPY/kg`, k: `c${x.c}`, f: "#,##0", w: 16 }, { h: `${x.c} costo USD/kg`, k: `u${x.c}`, f: "0.00", w: 16 }]), { h: "Total t", k: "t", f: "#,##0.0", w: 10 }, { h: "Total costo JPY/kg", k: "cj", f: "#,##0", w: 18 }],
-        [...wks.map(k => line(m7WeekLabel(k), cur.filter(r => r.week && m7WeekKey(r) === k))), { ...line(`Total ${M7_PERIOD_NAMES[m7Els.period.value]}`, cur), _bold: true }, { ...line(`YTD ${m7.year}`, m7Ytd()), _bold: true }]);
+        [...wks.map(k => line(m7WeekLabel(k), cur.filter(r => r.week && m7WeekKey(r) === k))), { ...line(`Total ${m7PeriodName()}`, cur), _bold: true }, { ...line(`YTD ${m7.year}`, m7Ytd()), _bold: true }]);
     }
     sheet("Kilos por aerolínea y mes", [{ h: "Mes", k: "m", w: 8 }, ...cs.flatMap(x => [{ h: `${x.c} t`, k: `t${x.c}`, f: "#,##0.0", w: 10 }, { h: `${x.c} % kilos`, k: `p${x.c}`, f: "0.0%", w: 12 }]), { h: "Total t", k: "t", f: "#,##0.0", w: 10 }], rows);
   }
@@ -4176,9 +4216,11 @@ async function exportM7Excel() {
   downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), m7FileName("xlsx"));
 }
 m7Els.year.addEventListener("change", () => loadM7(Number(m7Els.year.value)));
-m7Els.period.addEventListener("change", renderM7);
+m7Els.period.addEventListener("change", e => { if (!m7Qs().length) e.target.checked = true; renderM7(); });
 m7Els.origin.addEventListener("change", renderM7);
-m7Els.weekly.addEventListener("change", renderM7);
+m7Els.weekly.addEventListener("change", () => { m7SyncBar(); renderM7(); });
+m7Els.wkFrom.addEventListener("change", renderM7);
+m7Els.wkTo.addEventListener("change", renderM7);
 m7Els.currency.addEventListener("change", renderM7);
 document.getElementById("m7PdfBtn").addEventListener("click", exportM7Pdf);
 document.getElementById("m7ExcelBtn").addEventListener("click", exportM7Excel);
