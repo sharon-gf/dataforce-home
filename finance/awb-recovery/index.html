@@ -271,6 +271,7 @@
   .c-table th { position:sticky; top:0; background:#f6f8fb; z-index:1; text-align:left; padding:8px; font-weight:600; color:var(--text3); }
   .c-table td { padding:5px 8px; border-top:1px solid var(--line2); vertical-align:middle; }
   .c-table { --cname-w:300px; }
+  .up-table { --cname-w:240px; } .up-table td { white-space:normal; overflow-wrap:anywhere; } .up-table td:nth-child(2) { white-space:nowrap; } .t-amber { color:var(--amber); }
   .c-table th:first-child { position:sticky; width:var(--cname-w); min-width:var(--cname-w); }
   .c-table td.c-name { max-width:var(--cname-w); min-width:var(--cname-w); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
   .c-resize { position:absolute; top:0; right:-4px; width:9px; height:100%; cursor:col-resize; z-index:2; }
@@ -486,16 +487,16 @@
 <div class="modal-back" id="upBack" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="upTitle">
     <h2 id="upTitle">CS upload file</h2>
-    <div class="muted" style="margin-bottom:10px">Pick the folder with the AWB copies (PDF or pictures). Each file is read one by one and nothing is kept. You get the AWB load file for Cargo System (Sheet1, as the template) and a sheet "Result" with every AWB left out or file not read, and why.</div>
+    <div class="muted" style="margin-bottom:10px">Pick the folder with the AWB copies: PDF (laser or scanned), pictures of any kind (also iPhone), Word, Excel, PowerPoint, e-mails saved from Outlook (.msg) or Gmail (.eml) with their attachments, and ZIP files. Each file is read one by one and nothing is kept. You get the AWB load file for Cargo System (Sheet1, as the template) and a sheet "Result" with every AWB left out or file not read, and why.</div>
     <div class="c-bar" style="flex-wrap:wrap;gap:10px">
       <label class="btn btn-icon" style="display:inline-flex;align-items:center" for="upFolder">Choose folder</label><input type="file" id="upFolder" webkitdirectory directory multiple hidden>
-      <label class="btn btn-icon" style="display:inline-flex;align-items:center" for="upFiles">Choose files</label><input type="file" id="upFiles" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.gif,.bmp,.webp,application/pdf,image/*" hidden>
+      <label class="btn btn-icon" style="display:inline-flex;align-items:center" for="upFiles">Choose files</label><input type="file" id="upFiles" multiple hidden>
       <span id="upPicked" class="muted"></span><span class="grow"></span>
       <label class="muted" for="upDate" style="margin:0">AWB Issue Date / Control Acc Date</label><input type="date" id="upDate" style="height:32px;border:1px solid var(--line2);border-radius:9px;padding:0 8px;font:inherit;font-size:12px">
       <button class="btn primary" id="upRun" type="button" disabled>Read and make the file</button>
     </div>
-    <div class="c-wrap"><table class="c-table"><thead><tr><th>File</th><th style="width:150px">AWB</th><th>Result</th></tr></thead><tbody id="upBody"></tbody></table></div>
-    <div class="m-foot"><span class="msg" id="upMsg"></span><button class="btn" id="upClose" type="button">Close</button></div>
+    <div class="c-wrap"><table class="c-table up-table"><thead><tr><th>File</th><th style="width:110px">AWB</th><th>Result (gross / chargeable)</th></tr></thead><tbody id="upBody"></tbody></table></div>
+    <div class="m-foot"><span class="msg" id="upMsg"></span><button class="btn" id="upClear" type="button" disabled title="Empties the list (nothing is kept anyway)">Clear</button><button class="btn" id="upClose" type="button">Close</button></div>
   </div>
 </div>
 
@@ -1066,53 +1067,83 @@ async function openRecoveredFile(awb) {
 }
 
 // ---- CS upload file: the AWB load file for Cargo System from a folder of AWB copies (admins) ----
-const UP_TYPES = /\.(pdf|png|jpe?g|tiff?|gif|bmp|webp)$/i;
+// every file is sent (the API sees what each one really is); only system files of the folder are left out
+const UP_SKIP = /(^|\/)(thumbs\.db|desktop\.ini|\.ds_store|~\$[^/]*|\._[^/]*|[^/]*\.(lnk|ini|tmp|exe|dll|bat|js|css))$/i;
 const up = { files: [], busy: false };
 function openUpload() {
   if (!$("upDate").value) { const d = new Date(); $("upDate").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+  if (!up.busy) clearUpload();   // every time it opens, it starts empty
   $("upBack").hidden = false;
+}
+function clearUpload() {
+  if (up.busy) return;
+  up.files = [];
+  $("upFolder").value = ""; $("upFiles").value = "";
+  $("upPicked").textContent = ""; $("upBody").innerHTML = ""; $("upMsg").textContent = "";
+  $("upRun").disabled = true; $("upClear").disabled = true;
 }
 function pickUpload(list) {
   const all = [...(list || [])];
-  up.files = all.filter(f => UP_TYPES.test(f.name)).sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name));
+  up.files = all.filter(f => !UP_SKIP.test(f.webkitRelativePath || f.name) && f.size > 0).sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name));
   const skipped = all.length - up.files.length;
-  $("upPicked").textContent = up.files.length ? `${up.files.length} file${up.files.length === 1 ? "" : "s"}${skipped ? ` (${skipped} other files left out)` : ""}` : (all.length ? "No PDF or picture in that folder" : "");
+  $("upPicked").textContent = up.files.length ? `${up.files.length} file${up.files.length === 1 ? "" : "s"}${skipped ? ` (${skipped} other files left out)` : ""}` : (all.length ? "No file to read in that folder" : "");
   $("upRun").disabled = !up.files.length;
+  $("upClear").disabled = !all.length;
   $("upBody").innerHTML = up.files.map((f, i) => `<tr data-i="${i}"><td>${esc(f.webkitRelativePath || f.name)}</td><td></td><td class="muted">Waiting</td></tr>`).join("");
   $("upMsg").textContent = "";
 }
-function upRow(i, awbs, result, bad) {
+// One line per AWB of the file (the file name only on the first), then what could not be read
+function upRow(i, lines) {
   const tr = $("upBody").querySelector(`tr[data-i="${i}"]`);
   if (!tr) return;
-  tr.children[1].textContent = awbs;
-  tr.children[2].textContent = result;
-  tr.children[2].className = bad ? "t-red" : "";
+  const name = tr.children[0].innerHTML;
+  const html = lines.map((l, k) => `<tr data-i="${k ? "" : i}"><td>${k ? "" : name}</td><td>${esc(l.awb || "")}</td><td class="${l.bad ? "t-red" : (l.warn ? "t-amber" : "")}">${esc(l.text)}</td></tr>`).join("");
+  tr.outerHTML = html;
 }
 async function runUpload() {
   if (up.busy || !up.files.length) return;
-  up.busy = true; $("upRun").disabled = true; $("upClose").disabled = true;
+  up.busy = true; $("upRun").disabled = true; $("upClose").disabled = true; $("upClear").disabled = true;
   const rows = [], problems = [];
   let done = 0, next = 0;
   const readOne = async i => {
     const f = up.files[i], name = f.webkitRelativePath || f.name;
-    upRow(i, "", "Reading…");
+    const waiting = $("upBody").querySelector(`tr[data-i="${i}"]`);
+    if (waiting) waiting.children[2].textContent = "Reading…";
     try {
       const body = new FormData(); body.append("file", f, f.name);
-      const data = await apiCall("/upload_file/read", { method: "POST", body });
-      (data.rows || []).forEach(r => rows.push({ ...r, file: name }));
+      // a busy server can answer 503 or drop the call: up to 3 more tries, waiting a bit longer each time
+      let data;
+      for (let attempt = 0; ; attempt++) {
+        try { data = await apiCall("/upload_file/read", { method: "POST", body }); break; }
+        catch (err) {
+          if (attempt >= 3 || !/\b(5\d\d)\b|Failed to fetch|NetworkError|Load failed/i.test(err.message)) throw err;
+          const waiting = $("upBody").querySelector(`tr[data-i="${i}"]`);
+          if (waiting) waiting.children[2].textContent = `Server busy, trying again (${attempt + 1})…`;
+          await new Promise(r => setTimeout(r, 4000 * (attempt + 1)));
+        }
+      }
+      (data.rows || []).forEach(r => rows.push({ ...r, file: r.source || name }));
       (data.problems || []).forEach(p => problems.push({ file: name, awb: (p.match(/^\d{3}-\d{8}/) || [""])[0], reason: p }));
-      const notes = (data.rows || []).flatMap(r => r.notes || []);
-      const text = (data.rows || []).map(r => `${r.chargeable == null ? "no chargeable" : r.chargeable + " " + (r.unit === "L" ? "lb" : "kg")}`).join(", ");
-      upRow(i, (data.rows || []).map(r => r.awb).join(", "), [text, ...notes, ...(data.problems || [])].filter(Boolean).join(" · ") || "Nothing read", !(data.rows || []).length || (data.problems || []).length > 0);
+      const unit = r => r.unit === "L" ? "lb" : "kg";
+      const lines = (data.rows || []).map(r => {
+        const notes = [...new Set(r.notes || [])];
+        const kilos = r.chargeable == null ? `${r.gross} ${unit(r)} gross, no chargeable printed` : `${r.gross} / ${r.chargeable} ${unit(r)}`;
+        return { awb: r.awb, text: [kilos, ...notes, r.source ? `in ${r.source.split(" > ").slice(1).join(" > ")}` : ""].filter(Boolean).join(" · "), warn: notes.length > 0, bad: r.chargeable == null };
+      });
+      (data.problems || []).forEach(p => {
+        const awb = (p.match(/^\d{3}-\d{8}/) || [""])[0];
+        lines.push({ awb, text: awb ? p.slice(awb.length).replace(/^:\s*/, "") : p, bad: true });
+      });
+      upRow(i, lines.length ? lines : [{ text: "Nothing read", bad: true }]);
     } catch (err) {
       problems.push({ file: name, awb: "", reason: err.message });
-      upRow(i, "", err.message, true);
+      upRow(i, [{ text: err.message, bad: true }]);
     }
     done++; $("upMsg").textContent = `Read ${done} of ${up.files.length}…`;
   };
   const worker = async () => { while (next < up.files.length) await readOne(next++); };
   try {
-    await Promise.all([worker(), worker(), worker()]);
+    await Promise.all([worker(), worker()]);   // two at a time: heavy scans in parallel can make the server answer 503
     $("upMsg").textContent = "Making the Excel…";
     const params = new URLSearchParams({ email: state.user.email });
     const response = await fetch(`${API_BASE}/api/awb_recovery/upload_file/excel?${params}`, {
@@ -1128,7 +1159,7 @@ async function runUpload() {
   } catch (err) {
     $("upMsg").textContent = err.message;
   } finally {
-    up.busy = false; $("upRun").disabled = !up.files.length; $("upClose").disabled = false;
+    up.busy = false; $("upRun").disabled = !up.files.length; $("upClose").disabled = false; $("upClear").disabled = false;
   }
 }
 
@@ -1231,15 +1262,15 @@ function mbFolderCell(r) {
   return `<span class="mb-folder ${esc(folder)}">${esc(MB_FOLDERS[folder] || folder)}${from}</span>${by}`;
 }
 function renderMailbox() {
-  const canSelect = !mb.search && (mb.label === "processed" || mb.label === "error");
+  const canSelect = !mb.search && (mb.label === "processed" || mb.label === "error" || mb.label === "history");
   const withFolder = !!mb.search || mb.label === "history";
   const cols = 4 + (canSelect ? 1 : 0) + (withFolder ? 1 : 0);
   document.querySelectorAll("#mbTabs [data-l]").forEach(x => x.classList.toggle("on", !mb.search && x.dataset.l === mb.label));
   $("mbViewNote").textContent = mb.search ? `Search results in the whole mailbox` : mb.label === "history" ? "Emails taken out with Dismiss (they stay in Gmail)" : "";
   $("mbSelHead").hidden = !canSelect; $("mbFolderHead").hidden = !withFolder;
-  $("mbDismissSel").hidden = !canSelect;
+  $("mbDismissSel").hidden = !canSelect || mb.label === "history";
   $("mbDismissSel").disabled = !mb.sel.size;
-  $("mbMarkSel").hidden = !canSelect || mb.label !== "processed" || !mb.csGate;
+  $("mbMarkSel").hidden = !canSelect || (mb.label !== "processed" && mb.label !== "history") || !mb.csGate;
   $("mbMarkSel").disabled = !mb.sel.size || mb.marking;
   $("mbMarkSel").textContent = mb.marking ? "Marking…" : "Mark CS";
   $("mbSelAll").checked = canSelect && mb.rows.length > 0 && mb.rows.every(r => mb.sel.has(r.id));
@@ -1845,6 +1876,7 @@ function initAwbRecovery() {
   $("upFolder").addEventListener("change", e => pickUpload(e.target.files));
   $("upFiles").addEventListener("change", e => pickUpload(e.target.files));
   $("upRun").addEventListener("click", runUpload);
+  $("upClear").addEventListener("click", clearUpload);
   $("mbClose").addEventListener("click", () => { $("mbBack").hidden = true; });
   $("mbReload").addEventListener("click", () => loadMailbox(false));
   $("mbMore").addEventListener("click", () => loadMailbox(true));
@@ -1872,7 +1904,7 @@ function initAwbRecovery() {
     const g = e.target.closest("[data-awbfile]"); if (g) { e.stopPropagation(); openAwbPage(g.dataset.id, g.dataset.awbfile); return; }
     const c = e.target.closest("[data-sel]"); if (c) { e.stopPropagation(); c.checked ? mb.sel.add(c.dataset.sel) : mb.sel.delete(c.dataset.sel); renderMailbox(); return; }
     const p = e.target.closest("[data-panel]");
-    if (p) { e.stopPropagation(); const same = mb.panel && mb.panel.id === p.dataset.id && mb.panel.kind === p.dataset.panel; mb.panel = same ? null : { id: p.dataset.id, kind: p.dataset.panel }; renderMailbox(); return; }
+    if (p) { e.stopPropagation(); const same = mb.panel && mb.panel.id === p.dataset.id && mb.panel.kind === p.dataset.panel; mb.panel = same ? null : { id: p.dataset.id, kind: p.dataset.panel }; if (!same && p.dataset.panel === "robot" && document.querySelector(`#mbBody [data-sel="${CSS.escape(p.dataset.id)}"]`)) mb.sel.add(p.dataset.id); renderMailbox(); return; }
     if (e.target.closest("a, button, input")) return;
     if (String(window.getSelection ? window.getSelection() : "").trim()) return;   // selecting text to copy: do not open or close
     const r = e.target.closest("[data-row]"); if (r) openMailboxRow(r.dataset.row);
