@@ -343,6 +343,7 @@
       <div><h1>AWB Recovery</h1>
       <p class="lead" id="lead">Loading AWBs…</p></div>
       <div class="top-actions" id="adminActions" hidden>
+        <button class="top-btn" id="csUploadBtn" type="button" title="Makes the AWB load file for Cargo System from a folder of AWB copies on your PC"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>CS upload file</button>
         <button class="top-btn" id="mailboxBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>AWB mailbox</button>
         <div class="tools" id="tools">
           <button class="top-btn settings" id="toolsBtn" type="button" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings<span class="chev">▾</span></button>
@@ -479,6 +480,22 @@
     <div class="mb-views" id="mbViews"><span class="muted" id="mbViewNote"></span><span class="grow"></span><button class="btn" id="mbMarkSel" type="button" hidden disabled title="Marks the AWBs of the selected emails as recovered in Cargo System. It cannot be undone.">Mark CS</button><button class="btn" id="mbDismissSel" type="button" hidden disabled title="Takes the selected emails out of the mailbox (to History). The emails stay in Gmail.">Dismiss</button></div>
     <div class="c-wrap"><table class="c-table"><thead><tr><th id="mbSelHead" style="width:34px" hidden><input type="checkbox" id="mbSelAll" aria-label="Select all"></th><th style="width:44px" title="Robot">Robot</th><th style="width:120px">Date</th><th style="width:210px">From</th><th>Subject</th><th id="mbFolderHead" style="width:170px" hidden>Folder</th></tr></thead><tbody id="mbBody"></tbody></table></div>
     <div class="m-foot"><span class="msg" id="mbMsg"></span><button class="btn" id="mbMore" type="button" hidden>Load more</button><button class="btn" id="mbReload" type="button">Reload</button><button class="btn" id="mbClose" type="button">Close</button></div>
+  </div>
+</div>
+
+<div class="modal-back" id="upBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="upTitle">
+    <h2 id="upTitle">CS upload file</h2>
+    <div class="muted" style="margin-bottom:10px">Pick the folder with the AWB copies (PDF or pictures). Each file is read one by one and nothing is kept. You get the AWB load file for Cargo System (Sheet1, as the template) and a sheet "Result" with every AWB left out or file not read, and why.</div>
+    <div class="c-bar" style="flex-wrap:wrap;gap:10px">
+      <label class="btn btn-icon" style="display:inline-flex;align-items:center" for="upFolder">Choose folder</label><input type="file" id="upFolder" webkitdirectory directory multiple hidden>
+      <label class="btn btn-icon" style="display:inline-flex;align-items:center" for="upFiles">Choose files</label><input type="file" id="upFiles" multiple accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.gif,.bmp,.webp,application/pdf,image/*" hidden>
+      <span id="upPicked" class="muted"></span><span class="grow"></span>
+      <label class="muted" for="upDate" style="margin:0">AWB Issue Date / Control Acc Date</label><input type="date" id="upDate" style="height:32px;border:1px solid var(--line2);border-radius:9px;padding:0 8px;font:inherit;font-size:12px">
+      <button class="btn primary" id="upRun" type="button" disabled>Read and make the file</button>
+    </div>
+    <div class="c-wrap"><table class="c-table"><thead><tr><th>File</th><th style="width:150px">AWB</th><th>Result</th></tr></thead><tbody id="upBody"></tbody></table></div>
+    <div class="m-foot"><span class="msg" id="upMsg"></span><button class="btn" id="upClose" type="button">Close</button></div>
   </div>
 </div>
 
@@ -1046,6 +1063,73 @@ async function openRecoveredFile(awb) {
     const url = URL.createObjectURL(await response.blob());
     if (win) win.location = url; else window.location = url;
   } catch (e) { if (win) win.close(); $("recMsg").textContent = `Could not open the file: ${e.message}`; $("recMsg").className = "msg err"; }
+}
+
+// ---- CS upload file: the AWB load file for Cargo System from a folder of AWB copies (admins) ----
+const UP_TYPES = /\.(pdf|png|jpe?g|tiff?|gif|bmp|webp)$/i;
+const up = { files: [], busy: false };
+function openUpload() {
+  if (!$("upDate").value) { const d = new Date(); $("upDate").value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+  $("upBack").hidden = false;
+}
+function pickUpload(list) {
+  const all = [...(list || [])];
+  up.files = all.filter(f => UP_TYPES.test(f.name)).sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name));
+  const skipped = all.length - up.files.length;
+  $("upPicked").textContent = up.files.length ? `${up.files.length} file${up.files.length === 1 ? "" : "s"}${skipped ? ` (${skipped} other files left out)` : ""}` : (all.length ? "No PDF or picture in that folder" : "");
+  $("upRun").disabled = !up.files.length;
+  $("upBody").innerHTML = up.files.map((f, i) => `<tr data-i="${i}"><td>${esc(f.webkitRelativePath || f.name)}</td><td></td><td class="muted">Waiting</td></tr>`).join("");
+  $("upMsg").textContent = "";
+}
+function upRow(i, awbs, result, bad) {
+  const tr = $("upBody").querySelector(`tr[data-i="${i}"]`);
+  if (!tr) return;
+  tr.children[1].textContent = awbs;
+  tr.children[2].textContent = result;
+  tr.children[2].className = bad ? "t-red" : "";
+}
+async function runUpload() {
+  if (up.busy || !up.files.length) return;
+  up.busy = true; $("upRun").disabled = true; $("upClose").disabled = true;
+  const rows = [], problems = [];
+  let done = 0, next = 0;
+  const readOne = async i => {
+    const f = up.files[i], name = f.webkitRelativePath || f.name;
+    upRow(i, "", "Reading…");
+    try {
+      const body = new FormData(); body.append("file", f, f.name);
+      const data = await apiCall("/upload_file/read", { method: "POST", body });
+      (data.rows || []).forEach(r => rows.push({ ...r, file: name }));
+      (data.problems || []).forEach(p => problems.push({ file: name, awb: (p.match(/^\d{3}-\d{8}/) || [""])[0], reason: p }));
+      const notes = (data.rows || []).flatMap(r => r.notes || []);
+      const text = (data.rows || []).map(r => `${r.chargeable == null ? "no chargeable" : r.chargeable + " " + (r.unit === "L" ? "lb" : "kg")}`).join(", ");
+      upRow(i, (data.rows || []).map(r => r.awb).join(", "), [text, ...notes, ...(data.problems || [])].filter(Boolean).join(" · ") || "Nothing read", !(data.rows || []).length || (data.problems || []).length > 0);
+    } catch (err) {
+      problems.push({ file: name, awb: "", reason: err.message });
+      upRow(i, "", err.message, true);
+    }
+    done++; $("upMsg").textContent = `Read ${done} of ${up.files.length}…`;
+  };
+  const worker = async () => { while (next < up.files.length) await readOne(next++); };
+  try {
+    await Promise.all([worker(), worker(), worker()]);
+    $("upMsg").textContent = "Making the Excel…";
+    const params = new URLSearchParams({ email: state.user.email });
+    const response = await fetch(`${API_BASE}/api/awb_recovery/upload_file/excel?${params}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date: $("upDate").value, rows, problems }) });
+    if (!response.ok) { const d = await response.json().catch(() => ({})); throw new Error(d.detail || `The API answered with an error (${response.status})`); }
+    const blob = await response.blob();
+    const disp = response.headers.get("Content-Disposition") || "";
+    const fname = (disp.match(/filename="([^"]+)"/) || [null, "AWB upload CS.xlsx"])[1];
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const ok = response.headers.get("X-Awb-Ok"), bad = response.headers.get("X-Awb-Not-Ok");
+    $("upMsg").textContent = `Done: ${ok} AWB${ok === "1" ? "" : "s"} in the file${Number(bad) ? `, ${bad} left out or not read (see the sheet "Result")` : ""}.`;
+  } catch (err) {
+    $("upMsg").textContent = err.message;
+  } finally {
+    up.busy = false; $("upRun").disabled = !up.files.length; $("upClose").disabled = false;
+  }
 }
 
 // ---- AWB mailbox: the three labels of the robot's Gmail, plus History ----
@@ -1756,6 +1840,11 @@ function initAwbRecovery() {
   $("robotDisconnect").addEventListener("click", disconnectReader);
   $("robotClose").addEventListener("click", () => { $("robotBack").hidden = true; });
   $("mailboxBtn").addEventListener("click", openMailbox);
+  $("csUploadBtn").addEventListener("click", openUpload);
+  $("upClose").addEventListener("click", () => { if (!up.busy) $("upBack").hidden = true; });
+  $("upFolder").addEventListener("change", e => pickUpload(e.target.files));
+  $("upFiles").addEventListener("change", e => pickUpload(e.target.files));
+  $("upRun").addEventListener("click", runUpload);
   $("mbClose").addEventListener("click", () => { $("mbBack").hidden = true; });
   $("mbReload").addEventListener("click", () => loadMailbox(false));
   $("mbMore").addEventListener("click", () => loadMailbox(true));
