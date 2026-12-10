@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" type="image/jpeg" href="../favicon.jpg">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATAFORCE - Internal Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#e8eaee; --surface:#fff; --border:#d8dde8; --navy:#0d1f3c;
+    --text1:#0d1f3c; --text2:#41536c; --text3:#8391a8; --blue:#1a56db; --amber:#c97a06;
+    --green:#548235; --green2:#a9d08e; --green3:#e2efda; --total:#d9d9d9;
+    --content-width:1180px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { min-height:100%; background:var(--bg); color:var(--text1); font-family:'Inter',sans-serif; font-size:12px; }
+  button, select, input { font:inherit; }
+  .app { min-height:100vh; padding:8px; }
+  .header { background:var(--navy); border-radius:6px; padding:8px 16px; display:grid; grid-template-columns:minmax(180px,1fr) minmax(280px,1.4fr) minmax(250px,1fr); align-items:center; gap:10px; margin-bottom:8px; }
+  .logo-link { color:#fff; text-decoration:none; display:inline-flex; align-items:center; gap:9px; width:max-content; }
+  .df-mark { width:28px; height:28px; border:1px solid rgba(122,174,213,.7); border-radius:4px; display:grid; place-items:center; color:#7aaed5; font-weight:600; }
+  .logo-word { display:flex; flex-direction:column; gap:1px; }
+  .logo-main { font-size:18px; letter-spacing:.13em; font-weight:600; line-height:1; }
+  .logo-sub { color:#7aaed5; font-size:9px; letter-spacing:.24em; text-transform:uppercase; }
+  .hdr-mid { text-align:center; min-width:0; }
+  .header-title { color:#7aaed5; letter-spacing:.12em; font-size:17px; font-weight:500; white-space:nowrap; }
+  .header-right { color:#fff; display:flex; justify-content:flex-end; align-items:center; gap:12px; font-size:11px; min-width:0; }
+  .status { color:#8fb5d7; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  .dot { width:7px; height:7px; border-radius:99px; background:var(--amber); }
+  .logout { border:1px solid #7aaed5; color:#7aaed5; background:transparent; border-radius:3px; padding:4px 10px; cursor:pointer; font-size:10px; }
+  .panel { width:min(var(--content-width),100%); margin:0 auto 8px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:12px; }
+  .filters { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  .field { display:flex; flex-direction:column; gap:4px; }
+  .field label, .field-label { color:var(--text3); font-size:9px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+  .field select, .field input { height:30px; border:1px solid var(--border); border-radius:4px; padding:0 8px; background:#fff; color:var(--text1); }
+  .tool-btn { height:30px; border:1px solid var(--border); border-radius:4px; padding:0 14px; background:#fff; color:var(--text2); cursor:pointer; }
+  .tool-btn.primary { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .stations { margin-top:10px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .chip { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--border); border-radius:4px; padding:4px 8px; cursor:pointer; color:var(--text2); }
+  .note { margin-top:8px; color:var(--text2); line-height:1.5; }
+  .block-title { font-size:13px; font-weight:600; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; }
+  th { background:var(--green); color:#fff; font-weight:500; padding:6px 8px; text-align:center; white-space:nowrap; }
+  td { padding:4px 8px; border-bottom:1px solid #e6efe0; text-align:center; white-space:nowrap; }
+  td.num, th.num { text-align:right; }
+  td.day { background:var(--green2); color:#fff; font-weight:500; border-bottom:0; }
+  td.st { background:var(--green3); border-bottom:0; }
+  td.dest { background:var(--green3); }
+  tr.total td { background:var(--total); font-weight:600; border-bottom:0; }
+  tr.total td.label { text-align:left; }
+  .empty { padding:18px; text-align:center; color:var(--text3); }
+  /* Ethiopian POS (payload) per flight (19 nov, cony) */
+  .et-tabs { width:min(var(--content-width),100%); margin:0 auto 8px; display:flex; gap:6px; }
+  .et-tabs button { height:30px; border:1px solid var(--border); border-radius:4px; padding:0 14px; background:#fff; color:var(--text2); cursor:pointer; }
+  .et-tabs button.on { background:var(--green); border-color:var(--green); color:#fff; }
+  .et-top { display:grid; grid-template-columns:minmax(280px,1fr) auto; gap:14px; align-items:center; }
+  .et-drop { display:flex; align-items:center; gap:14px; padding:14px 18px; border:1.5px dashed #b9c3d6; border-radius:10px; background:#f7f9fc; cursor:pointer; transition:background .15s, border-color .15s; }
+  .et-drop:hover, .et-drop.over { background:#eef6ea; border-color:var(--green); }
+  .et-drop input { display:none; }
+  .et-drop-icon { width:46px; height:46px; border-radius:10px; display:grid; place-items:center; background:#e2efda; color:var(--green); flex:none; }
+  .et-drop-text { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--text2); }
+  .et-drop-text b { font-size:13px; color:var(--text1); }
+  .et-drop.busy { pointer-events:none; opacity:.75; }
+  .et-drop.busy .et-drop-icon { animation:etPulse 1s ease-in-out infinite; }
+  @keyframes etPulse { 50% { opacity:.35; } }
+  .et-actions { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; justify-content:flex-end; }
+  .et-note { grid-column:1 / -1; margin-top:0; }
+  .et-note:empty { display:none; }
+  .et-kpis { width:min(var(--content-width),100%); margin:0 auto 8px; display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; }
+  .et-kpis:empty { display:none; }
+  .et-kpi { background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--green); border-radius:8px; padding:10px 12px; }
+  .et-kpi span { display:block; font-size:9px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--text3); }
+  .et-kpi b { display:block; font-size:20px; font-weight:600; margin-top:3px; font-variant-numeric:tabular-nums; }
+  .et-kpi small { color:var(--text3); font-size:10px; }
+  .et-kpi.red { border-left-color:#dc2626; }
+  .et-table-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .et-table-head small { color:var(--text3); }
+  .et-table { table-layout:auto; font-variant-numeric:tabular-nums; }
+  .et-table th { white-space:normal; line-height:1.25; vertical-align:bottom; padding:8px 6px; font-size:8.5px; }
+  .et-table td { white-space:nowrap; padding:7px 6px; }
+  .et-table td.num, .et-table th.num { text-align:right; }
+  .et-table td.c, .et-table th.c { text-align:center; }
+  .et-table tbody tr { cursor:pointer; }
+  .et-table tbody tr:hover td { background:#e9f3e3 !important; }
+  .et-table td.strong { font-weight:600; }
+  .et-table .wk { display:inline-block; min-width:30px; padding:1px 6px; border-radius:10px; background:#eef0f4; color:var(--text2); font-size:10px; font-weight:600; }
+  .et-table tr.et-cancel td { color:#b91c1c; background:#fff5f5 !important; }
+  .et-table .tag-cancel { display:inline-block; padding:1px 7px; border-radius:10px; background:#fee2e2; color:#b91c1c; font-size:10px; font-weight:600; }
+  .et-table td.comment { white-space:normal; min-width:120px; max-width:220px; color:var(--text2); }
+  .et-head { margin-bottom:10px; }
+  .et-head input { height:30px; border:1px solid var(--border); border-radius:4px; padding:0 8px; }
+  .et-sum { display:flex; flex-wrap:wrap; gap:18px; padding:8px 12px; background:var(--green3); border-radius:6px; margin-bottom:10px; font-size:12px; }
+  .et-sum b { font-size:14px; }
+  .et-grid { display:grid; grid-template-columns:minmax(260px,1fr) minmax(520px,2.2fr); gap:14px; align-items:start; }
+  .et-grid .df-table input { height:24px; border:1px solid var(--border); border-radius:3px; padding:0 4px; width:70px; text-align:right; font-variant-numeric:tabular-nums; }
+  .et-grid .df-table input[type="text"] { text-align:left; width:110px; }
+  .et-grid .tool-btn { margin-top:6px; height:26px; }
+  .et-grid .et-x { margin:0; height:22px; padding:0 7px; }
+  .et-missing td { background:#fff7ed !important; }
+  .et-st { font-size:11px; line-height:1.35; white-space:normal; min-width:150px; max-width:260px; }
+  .et-ok { color:#15803d; font-weight:600; }
+  .et-fix { color:#1d4ed8; }
+  .et-chk { color:#c2410c; }
+  .et-warn { background:#fffbeb; border:1px solid #fde68a; color:#92400e; border-radius:6px; padding:8px 10px; margin-bottom:10px; line-height:1.5; }
+  .et-file { font-weight:400; color:var(--text3); font-size:11px; margin-left:6px; }
+  @media (max-width:900px) { .et-grid { grid-template-columns:1fr; } }
+  .df-table th { background:#1a3360; color:#c8d8f0; font-size:9px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; padding:8px; }
+  .df-table td { border-bottom:1px solid var(--border); padding:8px; font-size:11px; }
+  .df-table tbody tr:nth-child(even) td { background:#f0f2f6; }
+  .df-table tbody tr:hover td { background:#e4ecfb; }
+  .hub { width:min(var(--content-width),100%); margin:18px auto 8px; }
+  .hub h1 { font-size:20px; font-weight:600; }
+  .hub-lead { color:var(--text2); margin:3px 0 16px; font-size:13px; }
+  .airlines { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; }
+  .airline { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; gap:10px; min-height:132px; padding:18px 16px 14px; text-align:left; color:inherit; cursor:pointer; background:var(--surface); border:1px solid var(--border); border-radius:12px; transition:transform .15s, box-shadow .15s, border-color .15s; }
+  .airline::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--blue); }
+  .airline.pending::before { background:#c5cfe0; }
+  @media (hover:hover) { .airline:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(13,31,60,.12); border-color:#c5cfe0; } }
+  .airline-code { width:36px; height:36px; border-radius:8px; display:grid; place-items:center; background:#eef3fb; color:var(--blue); font-weight:600; }
+  .airline.pending .airline-code { background:#eef0f4; color:var(--text2); }
+  .airline-name { font-size:13px; font-weight:600; }
+  .airline-tag { margin-top:auto; font-size:10px; font-weight:500; padding:3px 8px; border-radius:4px; background:var(--green3); color:#3b5d24; }
+  .airline.pending .airline-tag { background:#eef0f4; color:var(--text2); }
+  .hub-note { min-height:18px; margin-top:12px; color:var(--text2); font-size:12px; }
+  .report-head { width:min(var(--content-width),100%); margin:0 auto 8px; display:flex; align-items:center; gap:12px; }
+  .report-head h1 { font-size:16px; font-weight:600; }
+  /* Avianca: Seguimiento de Mercado (19-20 nov, cony): same tables as the Excel, redesigned:
+     branded header, named sections, report week highlighted, cleaner chart and PDF */
+  .av-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  .av-bar .spacer { flex:1; }
+  .avdoc { width:min(var(--content-width),100%); margin:0 auto 10px; background:#fff; border:1px solid #eadde4; border-radius:12px; overflow:hidden;
+    font-family:'DM Sans',Inter,sans-serif; color:#1d1418; box-shadow:0 6px 22px rgba(60,20,40,.06); }
+  .avdoc-head { display:flex; justify-content:space-between; align-items:center; padding:18px 26px; background:linear-gradient(90deg,#e30613 0%,#d0123c 45%,#a3197e 100%); color:#fff; }
+  .avdoc-head h2 { font-size:24px; font-weight:700; letter-spacing:-.01em; }
+  .avdoc-head p { font-size:13px; opacity:.88; margin-top:2px; }
+  .avdoc-head .logos { display:flex; align-items:center; gap:14px; }
+  .avdoc-head .logos img { height:44px; } .avdoc-head .logos span { width:1px; height:38px; background:rgba(255,255,255,.55); }
+  .avdoc-sec { padding:18px 26px 6px; }
+  .avdoc-sec + .avdoc-sec { border-top:1px solid #f1e7ec; }
+  .avdoc-title { display:flex; align-items:baseline; gap:10px; margin-bottom:10px; }
+  .avdoc-title h3 { font-size:17px; font-weight:700; }
+  .avdoc-title span { font-size:12px; color:#8a7480; }
+  .avdoc-title .tag { margin-left:auto; font-size:11px; font-weight:600; color:#a3197e; background:#fbeef5; border-radius:20px; padding:3px 10px; }
+  .av-legend { display:flex; gap:14px; font-size:12px; color:#6f5a65; margin-bottom:6px; }
+  .av-legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px; }
+  .av-chart svg { width:100%; height:auto; display:block; }
+  .av-scroll { overflow-x:auto; border:1px solid #eadde4; border-radius:10px; }
+  .av-table { border-collapse:separate; border-spacing:0; width:max-content; table-layout:fixed; font-variant-numeric:tabular-nums; font-family:'DM Sans',Inter,sans-serif; }
+  .av-table th, .av-table td { width:52px; min-width:52px; max-width:52px; height:26px; box-sizing:border-box; overflow:hidden; }
+  .av-table th { background:#2a1620; color:#f3e6ec; font-size:10.5px; font-weight:600; padding:7px 6px; text-align:right; }
+  .av-table th.now { background:#a3197e; color:#fff; }
+  .av-table td { padding:0 8px; border-bottom:1px solid #f4ecf0; text-align:right; font-size:11.5px; line-height:26px; background:#fff; white-space:nowrap; color:#2b2026; }
+  .av-table tbody tr.row:nth-of-type(even) td { background:#fcf9fb; }
+  .av-table tbody tr.row:hover td { background:#f8eef3; }
+  .av-table td.now { background:#fbeef5 !important; font-weight:700; color:#7a1252; }
+  .av-table td.nil { color:#cbbcc4; }
+  .av-table .yr { position:sticky; left:0; z-index:1; width:46px; min-width:46px; max-width:46px; text-align:left; color:#9b8590; font-size:10.5px; }
+  .av-table .lbl { position:sticky; left:46px; z-index:1; width:158px; min-width:158px; max-width:158px; text-align:left; font-weight:600; color:#1d1418; border-right:1px solid #eadde4; box-shadow:inset 3px 0 0 var(--sec,#a3197e); }
+  .av-table th.yr, .av-table th.lbl { z-index:2; text-align:left; color:#fff; box-shadow:none; }
+  .av-table .fl { text-align:left; width:100px; min-width:100px; max-width:100px; color:#6f5a65; }
+  .av-table tr.sec td { height:24px; line-height:24px; background:#fdf6f9 !important; color:var(--sec,#a3197e); font-size:9.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; border-bottom:1px solid #f1e3ea; }
+  .av-table tr.sec td.lbl { color:var(--sec,#a3197e); }
+  .av-table tr.qt td { font-weight:700; background:#fbeef5 !important; color:#7a1252; }
+  .av-table tr.qt td.lbl { color:#7a1252; }
+  .av-table tr.ref td, .av-table tr.ref td.lbl { color:#a99aa2; font-weight:400; }
+  .av-table tr.ref td.now { color:#a99aa2; font-weight:400; }
+  .av-table tr.bold td, .av-table tr.bold td.lbl { font-weight:700; color:#1d1418; }
+  .av-table tr.hl td, .av-table tr.hl td.lbl { font-weight:700; color:#c8102e; background:#fff0f1 !important; }
+  .av-table tr.hl td.now { background:#ffe1e4 !important; }
+  .av-table tr.ref td.lbl { padding-left:20px; }
+  .av-table tr.var td, .av-table tr.var td.lbl { color:#a99aa2; font-size:10.5px; font-weight:400; }
+  .av-table tr.var td.now { background:#fdf6f9 !important; color:#a99aa2; }
+  .av-chk { display:flex; align-items:center; gap:6px; height:32px; font-size:13px; color:var(--text2); cursor:pointer; }
+  .av-table .chip { display:inline-block; padding:0 8px; height:19px; line-height:19px; border-radius:10px; background:#fbeef5; color:#a3197e; font-size:10.5px; font-weight:600; }
+  .av-table input { width:100%; height:19px; margin:0; border:1px solid #e7c6d6; border-radius:5px; text-align:right; padding:0 4px; font-size:11.5px; line-height:17px; background:#fff; vertical-align:middle; font-variant-numeric:tabular-nums; font-family:inherit; -moz-appearance:textfield; }
+  .av-table input:focus { outline:none; border-color:#a3197e; box-shadow:0 0 0 3px rgba(163,25,126,.15); }
+  .av-table input::-webkit-outer-spin-button, .av-table input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+  .av-table td.fl input { width:36px; margin-right:4px; }
+  .av-table td:has(input) { padding:0 3px; }
+  .av-table input.saving { border-color:#f59e0b; } .av-table input.saved { border-color:#16a34a; } .av-table input.err { border-color:#dc2626; background:#fef2f2; }
+  /* Avianca "Mercado SCL" (19 nov, cony): same design as the PDF sent to Avianca */
+  .av-tabs { width:min(var(--content-width),100%); margin:0 auto 8px; display:flex; gap:6px; }
+  .av-tabs button { height:30px; border:1px solid var(--border); border-radius:4px; padding:0 14px; background:#fff; color:var(--text2); cursor:pointer; }
+  .av-tabs button.on { background:#da291c; border-color:#da291c; color:#fff; }
+  .scl-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  .scl-bar .grow { flex:1; min-width:220px; }
+  .scl-bar .grow input { width:100%; }
+  .scl-wrap { overflow-x:auto; padding-bottom:6px; }
+  #sclReport { width:1240px; margin:0 auto; }
+  .scl-page { --bg:#ffffff; --card:#ffffff; --line:#eadde4; --mag:#a3197e; --prev:#d9c3cf; --red:#e30613; --pink:#a3197e; --green:#15803d; --txt:#1d1418; --mut:#7d6a74; --soft:#fbf6f9;
+    background:var(--bg); color:var(--txt); font-family:'DM Sans',Inter,sans-serif; font-size:14px; padding:0 0 26px; margin-bottom:18px; border-radius:6px; overflow:hidden; }
+  .scl-head { display:flex; justify-content:space-between; align-items:center; padding:22px 34px; background:linear-gradient(90deg,#e30613 0%,#d0123c 45%,#a3197e 100%); }
+  .scl-head h1 { font-size:30px; font-weight:700; letter-spacing:-.01em; color:#fff; }
+  .scl-head p { font-size:15px; color:rgba(255,255,255,.85); margin-top:3px; }
+  .scl-logos { display:flex; align-items:center; gap:16px; }
+  .scl-logos img { height:54px; }
+  .scl-logos span { width:1px; height:46px; background:rgba(255,255,255,.55); }
+  .scl-main { font-size:23px; font-weight:700; margin:22px 34px 16px; line-height:1.3; }
+  .scl-kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin:0 34px 14px; }
+  .scl-kpi { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--mag); border-radius:10px; padding:14px 18px; }
+  .scl-kpi span { font-size:13px; color:var(--mut); }
+  .scl-kpi b { display:block; font-size:32px; font-weight:700; margin:2px 0; letter-spacing:-.01em; }
+  .scl-kpi small { font-size:12.5px; color:var(--mut); }
+  .scl-card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin:0 34px 14px; }
+  .scl-kicker { font-size:12.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--pink); }
+  .scl-card h3 { font-size:19px; font-weight:600; margin:4px 0 12px; }
+  .scl-two { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:0 34px 14px; }
+  .scl-two .scl-card { margin:0; }
+  .scl-legend { display:flex; align-items:center; gap:16px; font-size:12px; color:var(--mut); margin-bottom:6px; }
+  .scl-legend b { margin-left:auto; color:var(--mut); font-weight:700; font-size:13px; }
+  .scl-legend i { display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  .lg-bar, .lg-prev { background:var(--prev); } .lg-now { background:var(--mag); }
+  .lg-line { height:2px !important; width:16px !important; background:var(--red); vertical-align:3px !important; }
+  .scl-chart { width:100%; height:auto; display:block; }
+  .scl-chart .grid { stroke:#f1e7ec; stroke-width:1; }
+  .scl-chart .axis { fill:#9b8590; font-size:11px; font-family:'DM Sans',sans-serif; }
+  .scl-chart .axis.red { fill:#9b8590; }
+  .scl-chart .bar { fill:#d9c3cf; } .scl-chart .bar.prev { fill:#d9c3cf; } .scl-chart .bar.now { fill:#a3197e; }
+  .scl-chart .line { fill:none; stroke:#e30613; stroke-width:2.2; stroke-linejoin:round; }
+  .scl-chart .dot { fill:#e30613; stroke:#fff; stroke-width:1.5; }
+  .scl-brow { display:grid; grid-template-columns:150px 1fr 150px; gap:12px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); }
+  .scl-brow:last-child { border-bottom:0; }
+  .scl-bname { display:flex; align-items:center; gap:10px; font-size:15px; }
+  .scl-bname small { display:block; color:var(--mut); font-size:11.5px; }
+  .rk { width:30px; height:30px; flex:none; border-radius:50%; display:grid; place-items:center; background:#eadde4; font-size:12.5px; font-weight:700; }
+  .rk.av { color:#fff; }
+  .rk.av { background:var(--red); }
+  .scl-bbars > div { display:flex; align-items:center; gap:7px; height:19px; }
+  .scl-bbars i { display:block; height:15px; border-radius:2px; }
+  .scl-bbars em { font-style:normal; color:var(--mut); font-size:12px; white-space:nowrap; } .scl-bbars b { font-size:13px; white-space:nowrap; }
+  .b-prev { background:var(--prev); } .b-now { background:var(--mag); } .b-now.red { background:var(--red); } .b-now.green { background:var(--green); }
+  .scl-bside { text-align:right; font-size:12px; color:var(--mut); }
+  .scl-bside b { display:block; font-size:18px; color:var(--txt); }
+  .d-up { color:var(--green); font-weight:600; } .d-down { color:#6f5a65; font-weight:600; } .d-flat { color:var(--mut); }
+  .t-red { color:#e30613 !important; } .t-neg { color:#6f5a65 !important; } .t-green { color:var(--green) !important; }
+  .scl-stack { display:flex; height:30px; border-radius:7px; overflow:hidden; margin-bottom:12px; }
+  .scl-stack i { display:flex; align-items:center; padding-left:10px; font-style:normal; font-size:12.5px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; }
+  .scl-pcards { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .scl-pcard { background:var(--soft); border:1px solid var(--line); border-top:4px solid var(--mag); border-radius:9px; padding:12px 14px; display:flex; flex-direction:column; gap:2px; }
+  .scl-pcard span { font-size:14px; } .scl-pcard > b { font-size:28px; font-weight:700; }
+  .scl-pcard small { color:var(--mut); font-size:12px; } .scl-pcard .lbl { margin-top:6px; } .scl-pcard em { font-style:normal; font-size:15px; }
+  .scl-pcard .det { font-size:11px; margin-top:4px; }
+  .t-ok { color:#15803d !important; font-weight:700; }
+  .scl-mk .scl-chart .bar, .scl-mk .scl-chart .bar.prev { fill:#ddd5d9; }
+  .scl-pcard .pct { font-size:13px; color:var(--mut); }
+  .scl-donuts { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; }
+  .scl-donut { display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:10px 6px; }
+  .scl-donut b { font-size:14px; } .scl-donut span { font-size:12.5px; } .scl-donut small { font-size:11px; color:var(--mut); }
+  .scl-srow { display:grid; grid-template-columns:150px 1fr 70px 120px 210px; gap:12px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); font-size:13.5px; white-space:nowrap; }
+  .scl-srow i { display:block; height:14px; border-radius:2px; background:var(--mag); }
+  .scl-srow em { font-style:normal; text-align:right; color:var(--mut); font-size:12.5px; } .scl-srow em small { font-size:11px; }
+  .scl-ft { width:100%; border-collapse:collapse; font-size:13px; }
+  .scl-ft th { background:transparent; text-transform:none; letter-spacing:0; text-align:right; font-size:11px; color:var(--mut); font-weight:600; padding:4px 6px; border-bottom:1px solid var(--line); }
+  .scl-ft th:first-child, .scl-ft td:first-child { text-align:left; }
+  .scl-fbar { display:block; height:13px; border-radius:2px; background:var(--mag); } .scl-fbar.red { background:var(--red); }
+  .scl-ft td { height:28px; box-sizing:border-box; text-align:right; padding:5px 6px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .scl-two-fr { display:grid; grid-template-columns:1fr 1.4fr; gap:22px; }
+  .scl-salmon { display:grid; grid-template-columns:repeat(7,1fr); gap:9px; }
+  .scl-scard { background:var(--soft); border:1px solid var(--line); border-radius:9px; padding:10px 11px; display:flex; flex-direction:column; gap:2px; }
+  .scl-scard > b { font-size:15px; } .scl-scard small { color:var(--mut); font-size:11.5px; } .scl-scard em { font-style:normal; font-size:13.5px; }
+  .scl-vbars { height:62px; display:flex; align-items:flex-end; gap:6px; margin:8px 0 6px; border-bottom:1px solid var(--line); }
+  .scl-vbars i { width:30px; border-radius:2px 2px 0 0; }
+  .scl-three { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+  .scl-three h4 { font-size:15px; font-weight:600; } .scl-three .sub { display:block; color:var(--mut); font-size:11.5px; margin-bottom:8px; }
+  .scl-lrow { display:grid; grid-template-columns:118px 1fr 52px 54px; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid var(--line); font-size:13px; white-space:nowrap; }
+  .scl-three.mk .scl-lrow { grid-template-columns:112px 1fr 50px 80px; }
+  .scl-lrow span small { color:var(--mut); font-size:10.5px; }
+  .scl-lrow i { display:block; height:13px; border-radius:2px; background:var(--mag); }
+  .scl-lrow i.soft { background:#c49ab0; } .scl-lrow i.red { background:var(--red); } .scl-lrow i.green { background:var(--green); }
+  .scl-lrow b { font-size:12.5px; } .scl-lrow em { font-style:normal; text-align:right; color:var(--mut); font-size:12px; }
+  .scl-mkhead { display:flex; align-items:baseline; gap:14px; margin-bottom:8px; }
+  .scl-mkhead h2 { font-size:28px; font-weight:700; } .scl-mkhead p { font-size:17px; font-weight:600; }
+  .scl-three.mk { margin-top:10px; }
+  .scl-mini { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
+  .scl-mini > div { background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:9px 10px; }
+  .scl-mini span { font-size:13px; color:var(--mut); } .scl-mini b { display:block; font-size:22px; font-weight:700; }
+  .scl-mini small { color:var(--mut); font-size:11px; white-space:nowrap; } .scl-mini i { font-style:normal; font-weight:600; }
+  .scl-three.mk { grid-template-columns:1.05fr 1fr 1fr; }
+  .scl-edit { outline:none; border-radius:4px; transition:background .15s; }
+  .scl-edit:hover, .scl-edit:focus { background:rgba(163,25,126,.08); box-shadow:0 0 0 3px rgba(163,25,126,.08); }
+  .scl-printing .scl-edit { background:none !important; box-shadow:none !important; }
+  [hidden] { display:none !important; }
+  @media (max-width:760px) {
+    .header { grid-template-columns:1fr; }
+    .hdr-mid { text-align:left; }
+    .header-right { justify-content:flex-start; }
+    .table-wrap { overflow-x:auto; }
+  }
+  /* Mas Air Japan (3 dec, cony; asked by Eduardo Cedillo, Mas Air): colors of the Mas Air logo
+     (dark green #075a46, green #009038, lime #78b820) on a white page, so it does not look like Cathay. */
+  .m7-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  .m7-bar .spacer { flex:1; }
+  .m7-chk { display:inline-flex; align-items:center; gap:7px; cursor:pointer; white-space:nowrap; font-size:13px; padding-bottom:9px; }
+  .m7-chk input { width:15px; height:15px; margin:0; cursor:pointer; accent-color:#075a46; }
+  .m7-qs { display:flex; gap:12px; align-items:center; min-height:36px; }
+  .m7-qs .m7-chk { padding-bottom:0; }
+  .m7-wrap { overflow-x:auto; padding-bottom:6px; }
+  .m7-page { --dk:#075a46; --gr:#009038; --lm:#78b820; --line:#e3e9e6; --soft:#f4f7f5; --txt:#13271f; --mut:#5f6f68; --up:#1e7d32; --down:#b42318;
+    width:1180px; margin:0 auto 18px; background:#fff; color:var(--txt); font-family:'DM Sans',Inter,sans-serif; border-radius:12px; overflow:hidden; box-shadow:0 1px 3px rgba(7,90,70,.14); }
+  .m7-printing .m7-page { box-shadow:none; border-radius:0; margin:0; }
+  .m7-head { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:26px; padding:18px 34px 16px; background:#fff; border-bottom:6px solid var(--lm); box-shadow:inset 0 -9px 0 -6px var(--gr); }
+  .m7-logo { height:74px; }
+  .m7-gsa { height:52px; }
+  .m7-title { border-left:1px solid var(--line); padding-left:24px; }
+  .m7-title h1 { font-size:26px; font-weight:700; color:var(--dk); letter-spacing:-.01em; }
+  .m7-title p { font-size:14px; color:var(--mut); margin-top:4px; }
+  .m7-body { padding:20px 34px 26px; background:var(--soft); }
+  .m7-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+  .m7-kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:13px 16px 12px; position:relative; overflow:hidden; }
+  .m7-kpi::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:linear-gradient(var(--lm),var(--gr) 55%,var(--dk)); }
+  .m7-kpi span { font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--mut); }
+  .m7-kpi b { display:block; font-size:25px; font-weight:700; color:var(--dk); margin:4px 0 2px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .m7-kpi small { font-size:11.5px; color:var(--mut); }
+  .m7-d { font-size:12.5px; font-weight:700; color:var(--mut); font-variant-numeric:tabular-nums; }
+  .m7-d.up { color:var(--up); } .m7-d.down { color:var(--down); }
+  .m7-d.up::before { content:"▲ "; font-size:9px; } .m7-d.down::before { content:"▼ "; font-size:9px; }
+  .m7-card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px 14px; margin-bottom:14px; }
+  .m7-card h2 { font-size:15px; font-weight:700; color:var(--dk); margin-bottom:10px; }
+  .m7-card h2 small { font-size:12px; font-weight:500; color:var(--mut); margin-left:8px; }
+  .m7-two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .m7-two > .m7-card { margin-bottom:14px; min-width:0; }
+  .m7-read ul { list-style:none; display:grid; gap:7px; }
+  .m7-read li { font-size:13px; line-height:1.5; padding-left:16px; position:relative; }
+  .m7-read li::before { content:""; position:absolute; left:0; top:7px; width:7px; height:7px; border-radius:2px; background:var(--lm); }
+  .m7-read li b { color:var(--dk); }
+  .m7-svg { width:100%; height:auto; display:block; font-family:'DM Sans',Inter,sans-serif; }
+  .m7-svg .grid { stroke:#edf1ef; stroke-width:1; }
+  .m7-svg .base { stroke:#c9d3cf; stroke-width:1; }
+  .m7-svg .ax { fill:#7b8a84; font-size:11px; }
+  .m7-svg .val { fill:var(--txt); font-size:11px; font-weight:700; }
+  .m7-svg .prev { stroke:#8f9c97; stroke-width:2; stroke-linecap:round; }
+  .m7-svg .hit:hover { fill:rgba(7,90,70,.05); }
+  .m7-legend { display:flex; flex-wrap:wrap; gap:14px; margin-top:6px; font-size:11.5px; color:var(--mut); }
+  .m7-legend span { display:inline-flex; align-items:center; gap:6px; }
+  .m7-legend i { width:10px; height:10px; border-radius:2px; display:inline-block; }
+  .m7-t { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .m7-t th { background:none; text-align:right; font-size:11px; font-weight:700; color:var(--mut); text-transform:uppercase; letter-spacing:.04em; padding:0 10px 8px; border-bottom:2px solid var(--dk); vertical-align:bottom; white-space:nowrap; }
+  .m7-t th small { font-size:10px; font-weight:500; text-transform:none; letter-spacing:0; }
+  .m7-t th:first-child, .m7-t td:first-child { text-align:left; }
+  .m7-t td { padding:7px 10px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .m7-t tbody tr:hover td { background:#f7faf8; }
+  .m7-t tr.grp td { font-weight:700; color:var(--dk); background:#f1f6f3; border-bottom:1px solid #dfe8e3; }
+  .m7-t tr.grp td i, .m7-t th i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:7px; vertical-align:0; }
+  .m7-t tr.sub td { font-weight:700; }
+  .m7-t tr.rest td { color:var(--mut); font-style:italic; }
+  .m7-t tfoot td { font-weight:700; color:var(--dk); border-top:2px solid var(--dk); border-bottom:0; padding-top:9px; }
+  .m7-t td.dest { background:none; padding-left:26px; font-weight:600; }
+  .m7-t td.na { color:#c0cac6; }
+  .m7-t td.tcol { font-weight:700; }
+  .m7-t td.barc { width:190px; }
+  .m7-t .bar { display:block; height:9px; border-radius:0 4px 4px 0; min-width:2px; }
+  .m7-t th.barh, .m7-t th.mixh { text-align:left; }
+  .m7-t td.cust { max-width:330px; overflow:hidden; text-overflow:ellipsis; }
+  .m7-t td.mixc { width:260px; }
+  .m7-t .mix { display:flex; height:10px; border-radius:3px; overflow:hidden; background:#eef2f0; gap:2px; }
+  .m7-t .mix span { display:block; height:100%; }
+  .m7-scn td { vertical-align:top; }
+  .m7-scn td.scn { font-weight:700; color:var(--dk); }
+  .m7-scn td small { font-size:10.5px; color:var(--mut); }
+  .m7-scn .m7-sub { font-size:11.5px; color:var(--up); font-weight:600; }
+  .m7-scn td.hi { font-weight:700; color:var(--up); font-size:14px; }
+  .m7-month td, .m7-month th { padding-left:7px; padding-right:7px; }
+  .m7-foot { font-size:11.5px; color:var(--mut); margin-top:10px; line-height:1.5; }
+  .m7-notes { font-size:11.5px; color:var(--mut); line-height:1.6; margin-top:2px; }
+  .m7-notes b { color:var(--txt); }
+  .m7-tip { position:fixed; z-index:50; pointer-events:none; background:#13271f; color:#fff; font:600 12px 'DM Sans',Inter,sans-serif; padding:6px 9px; border-radius:6px; box-shadow:0 4px 14px rgba(0,0,0,.18); white-space:nowrap; }
+  /* UPS Weekly Report (23 nov, cony): same content as the Excel/PDF, new design in UPS brown and gold. */
+  .ups-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  .ups-bar .spacer { flex:1; }
+  .ups-regions { display:flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; height:32px; }
+  .ups-regions button { border:0; border-right:1px solid var(--border); background:#fff; color:var(--text2); padding:0 15px; cursor:pointer; font:inherit; font-size:12.5px; }
+  .ups-regions button:last-child { border-right:0; }
+  .ups-regions button.on { background:#351c15; color:#ffb500; font-weight:600; }
+  .ups-wrap { overflow-x:auto; padding-bottom:6px; }
+  .ups-page { --brown:#351c15; --brown2:#5a3a2e; --gold:#ffb500; --gold2:#f5a400; --cream:#fbf7f2; --line:#eadfd3; --txt:#2a1a14; --mut:#8a7468; --prev:#b9a79b; --up:#15803d; --down:#b91c1c;
+    width:1240px; margin:0 auto 18px; background:#fff; color:var(--txt); font-family:'DM Sans',Inter,sans-serif; border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(53,28,21,.12); }
+  .ups-printing .ups-page { box-shadow:none; border-radius:0; margin:0; }
+  .ups-head { display:flex; justify-content:space-between; align-items:center; padding:20px 34px; background:linear-gradient(100deg,#351c15 0%,#4b2a1f 62%,#5a3a2e 100%); border-bottom:5px solid var(--gold); color:#fff; }
+  .ups-head h1 { font-size:27px; font-weight:700; letter-spacing:-.01em; }
+  .ups-head h1 span { color:var(--gold); }
+  .ups-head p { font-size:14px; color:rgba(255,255,255,.78); margin-top:3px; }
+  .ups-head .logos { display:flex; align-items:center; gap:16px; }
+  .ups-head .badge { display:flex; align-items:center; justify-content:center; width:58px; height:58px; border-radius:12px; background:var(--gold); color:var(--brown); font-weight:800; font-size:21px; letter-spacing:.02em; }
+  .ups-head .logos img { height:50px; }
+  .ups-head .logos img.ups-logo { height:64px; }
+  .ups-head .logos i { width:1px; height:44px; background:rgba(255,255,255,.35); }
+  .ups-body { padding:20px 34px 24px; background:var(--cream); }
+  .ups-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px; }
+  .ups-kpi { background:#fff; border:1px solid var(--line); border-top:4px solid var(--gold); border-radius:10px; padding:13px 17px; }
+  .ups-kpi.dark { background:var(--brown); border-color:var(--brown); border-top-color:var(--gold); color:#fff; }
+  .ups-kpi span { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); }
+  .ups-kpi.dark span, .ups-kpi.dark small { color:#d9c8bd; }
+  .ups-kpi b { display:block; font-size:30px; font-weight:700; letter-spacing:-.01em; margin:3px 0 1px; font-variant-numeric:tabular-nums; }
+  .ups-kpi small { font-size:12px; color:var(--mut); }
+  .ups-kpi .up { color:var(--up); } .ups-kpi .down { color:var(--down); }
+  .ups-kpi b span { font-size:inherit; font-weight:inherit; letter-spacing:inherit; text-transform:none; }
+  .ups-kpi small span { font-size:inherit; font-weight:700; letter-spacing:0; text-transform:none; }
+  .ups-kpi.dark .up { color:#6ee7a0; } .ups-kpi.dark .down { color:#fca5a5; }
+  .ups-oris { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:14px; }
+  .ups-ori { background:#fff; border:1px solid var(--line); border-radius:10px; padding:11px 15px; display:flex; justify-content:space-between; align-items:center; }
+  .ups-ori em { font-style:normal; font-size:19px; font-weight:700; color:var(--brown); }
+  .ups-ori em small { display:block; font-size:11px; font-weight:500; color:var(--mut); }
+  .ups-ori div { text-align:right; font-size:12px; color:var(--mut); }
+  .ups-ori div b { display:block; font-size:18px; color:var(--txt); font-variant-numeric:tabular-nums; }
+  .ups-card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin-bottom:14px; }
+  .ups-card:last-child { margin-bottom:0; }
+  .ups-card h3 { font-size:16px; font-weight:700; color:var(--brown); display:flex; align-items:baseline; gap:10px; margin-bottom:10px; }
+  .ups-card h3 small { font-size:12px; font-weight:500; color:var(--mut); }
+  .ups-two { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .ups-two .ups-card { margin:0; }
+  .ups-split { display:grid; grid-template-columns:360px 1fr; gap:14px; margin-bottom:14px; }
+  .ups-split .ups-card { margin:0; }
+  .ups-legend { display:flex; gap:16px; font-size:12px; color:var(--mut); margin:-4px 0 6px; }
+  .ups-legend i { display:inline-block; width:18px; height:3px; border-radius:2px; margin-right:6px; vertical-align:3px; }
+  .ups-chart { width:100%; height:auto; display:block; }
+  .ups-chart .grid { stroke:#efe6dc; stroke-width:1; }
+  .ups-chart .axis { fill:#8a7468; font-size:11px; font-family:'DM Sans',sans-serif; }
+  .ups-chart .l-prev { fill:none; stroke:#b9a79b; stroke-width:2.2; stroke-linejoin:round; }
+  .ups-chart .l-now { fill:none; stroke:#f5a400; stroke-width:2.8; stroke-linejoin:round; }
+  .ups-chart .a-now { fill:rgba(255,181,0,.12); }
+  .ups-chart .d-now { fill:#f5a400; stroke:#fff; stroke-width:1.5; }
+  .ups-chart .wk { stroke:#351c15; stroke-width:1; stroke-dasharray:3 3; }
+  .ups-chart .lab { fill:#351c15; font-size:12px; font-weight:700; font-family:'DM Sans',sans-serif; }
+  .ups-t { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:12.5px; }
+  .ups-t th { background:var(--brown); color:#f3e7dd; font-size:10.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; padding:7px 9px; text-align:right; white-space:nowrap; }
+  .ups-t th:first-child { border-radius:6px 0 0 0; } .ups-t th:last-child { border-radius:0 6px 0 0; }
+  .ups-t th.l, .ups-t td.l { text-align:left; }
+  .ups-t td { padding:6px 9px; border-bottom:1px solid #f1e8df; text-align:right; white-space:nowrap; }
+  .ups-t tbody tr:nth-child(even) td { background:#fdfaf6; }
+  .ups-t td.nil { color:#cbbcb1; }
+  .ups-t td.name { max-width:250px; overflow:hidden; text-overflow:ellipsis; }
+  .ups-t tr.sub td { background:#fff4d6 !important; font-weight:700; color:var(--brown); border-bottom:1px solid #f3dfa6; }
+  .ups-t tr.tot td { background:var(--brown) !important; color:#fff; font-weight:700; }
+  .ups-t tr.tot td:first-child { border-radius:0 0 0 6px; } .ups-t tr.tot td:last-child { border-radius:0 0 6px 0; }
+  .ups-t td.ori { font-weight:700; color:var(--brown); }
+  .ups-t th.now, .ups-t td.now { background:#fff4d6 !important; color:var(--brown); font-weight:700; }
+  .ups-t th.now { background:var(--gold) !important; color:var(--brown); }
+  .ups-split .ups-rank { grid-template-columns:20px minmax(0,1fr) 70px 66px; }
+  .ups-rank { display:grid; grid-template-columns:22px minmax(0,1fr) 150px 74px; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid #f3ebe3; font-size:12.5px; }
+  .ups-rank:last-child { border-bottom:0; }
+  .ups-rank > span:first-child { color:var(--mut); font-size:11px; text-align:right; }
+  .ups-rank .n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ups-rank i { display:block; height:11px; border-radius:2px; background:linear-gradient(90deg,#ffb500,#f5a400); }
+  .ups-rank b { text-align:right; font-variant-numeric:tabular-nums; }
+  .ups-empty { padding:18px; text-align:center; color:var(--mut); font-size:13px; }
+  .ups-foot { display:flex; justify-content:space-between; padding:9px 34px; font-size:11px; color:var(--mut); background:#fff; border-top:1px solid var(--line); }
+  /* Cathay "Reporte Semanal SCL - Asia" (23 nov, cony): from Isidora, the mockup she approved, Cathay jade. */
+  .cx-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  .cx-bar .spacer { flex:1; }
+  .cx-wrap { overflow-x:auto; padding-bottom:6px; }
+  .cx-page { --jade:#006564; --jade2:#00857d; --jadel:#d7ecea; --ink:#1b2a2e; --mut:#6d7c80; --line:#e2e9e9; --bg:#f5f8f8; --up:#15803d; --down:#b91c1c;
+    width:1240px; margin:0 auto 18px; background:#fff; color:var(--ink); font-family:'DM Sans',Inter,sans-serif; border-radius:14px; overflow:hidden; box-shadow:0 1px 4px rgba(0,60,60,.12); }
+  .cx-printing .cx-page { box-shadow:none; border-radius:0; margin:0; }
+  .cx-page * { box-sizing:border-box; }
+  .cx-hd { display:flex; justify-content:space-between; align-items:center; padding:20px 34px; background:linear-gradient(100deg,#004f4f,#006564 60%,#00857d); color:#fff; }
+  .cx-hd h1 { font-size:27px; font-weight:700; margin:0; }
+  .cx-hd p { font-size:14px; opacity:.8; margin:3px 0 0; }
+  .cx-hd .lg { display:flex; gap:16px; align-items:center; font-weight:800; letter-spacing:.04em; font-size:15px; }
+  .cx-hd .lg i { width:1px; height:44px; background:rgba(255,255,255,.4); }
+  .cx-hd .lg img.cxl { height:30px; }
+  .cx-hd .lg img.gsa { height:50px; }
+  .cx-bd { padding:20px 34px 24px; background:var(--bg); }
+  .cx-kpis { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:14px; }
+  .cx-kpi { background:#fff; border:1px solid var(--line); border-top:4px solid var(--jade2); border-radius:10px; padding:12px 16px; }
+  .cx-kpi.hi { background:var(--jade); border-color:var(--jade); color:#fff; }
+  .cx-kpi > span { font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); }
+  .cx-kpi.hi > span, .cx-kpi.hi small { color:#bfe0dd; }
+  .cx-kpi b { display:block; font-size:30px; font-weight:700; margin:2px 0 0; font-variant-numeric:tabular-nums; }
+  .cx-kpi .d { font-size:12.5px; font-weight:600; min-height:17px; }
+  .cx-kpi small { font-size:12px; color:var(--mut); }
+  .cx-page em { font-style:normal; font-weight:600; }
+  .cx-page .up { color:var(--up); } .cx-page .down { color:var(--down); }
+  .cx-kpi.hi .up { color:#86efac; } .cx-kpi.hi .down { color:#fca5a5; }
+  .cx-card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 20px; }
+  .cx-card h3 { font-size:16px; font-weight:700; color:var(--jade); display:flex; align-items:baseline; gap:10px; margin:0 0 10px; }
+  .cx-card h3 small { font-size:12px; font-weight:500; color:var(--mut); }
+  .cx-two { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .cx-sec { display:flex; align-items:baseline; gap:12px; margin:28px 0 12px; padding-bottom:7px; border-bottom:2px solid var(--jade); }
+  .cx-sec.first { margin-top:0; }
+  .cx-sec span { font-size:17px; font-weight:800; color:var(--jade); letter-spacing:.01em; }
+  .cx-sec small { font-size:12.5px; color:var(--mut); }
+  .cx-rings { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px 6px; padding-top:2px; }
+  .cx-rings .ring { display:flex; flex-direction:column; align-items:center; text-align:center; min-width:0; }
+  .cx-rings .ring circle { fill:none; stroke-width:8; }
+  .cx-rings .ring .bg { stroke:#dbe7e6; } .cx-rings .ring .fg { stroke:var(--jade); stroke-linecap:butt; }
+  .cx-rings .ring text { font-size:14px; font-weight:800; fill:var(--jade); font-family:'DM Sans',sans-serif; }
+  .cx-rings .ring.z text { fill:#b0bcbe; font-weight:600; }
+  .cx-rings .ring b { font-size:12.5px; margin-top:2px; white-space:nowrap; }
+  .cx-rings .ring b span { font-weight:500; color:var(--mut); }
+  .cx-rings .ring small { font-size:11px; color:var(--mut); font-variant-numeric:tabular-nums; }
+  .cx-lgd { display:flex; gap:16px; font-size:12px; color:var(--mut); margin:-4px 0 4px; }
+  .cx-lgd i { display:inline-block; width:16px; height:3px; border-radius:2px; margin-right:6px; vertical-align:3px; }
+  .cx-lgd i.b { height:10px; width:10px; vertical-align:-1px; }
+  .cx-ch { width:100%; display:block; }
+  .cx-ch .gr { stroke:#edf1f1; } .cx-ch .ax { fill:#7d8b8f; font-size:11px; font-family:'DM Sans',sans-serif; }
+  .cx-ch .vol { fill:#e3ebeb; } .cx-ch .lt { fill:none; stroke:#006564; stroke-width:3; stroke-linejoin:round; }
+  .cx-ch .lf { fill:none; stroke:#5fb8b0; stroke-width:2; stroke-dasharray:5 4; stroke-linejoin:round; }
+  /* Cathay Mexico weekly insights (26 nov, cony): from CargoSystem CX-MEX, same jade page as SCL - Asia. */
+  /* Data RAW from Cargo Spot (1 dec, cony, for Naomi) */
+  .cxm-raw { margin-top:10px; border:1px solid #cfe3e1; background:#f4faf9; border-radius:8px; padding:10px 12px; font-size:12.5px; color:var(--text2); }
+  .cxm-raw b { color:#006564; }
+  .cxm-raw .row { display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+  .cxm-raw .kpi { background:#fff; border:1px solid #dbe9e7; border-radius:6px; padding:5px 10px; }
+  .cxm-raw details { margin-top:8px; } .cxm-raw summary { cursor:pointer; color:#006564; font-weight:600; }
+  .cxm-raw ul { margin:6px 0 0 18px; padding:0; } .cxm-raw li { margin:2px 0; }
+  .cxm-raw .alert { margin-top:8px; padding:7px 10px; border-radius:6px; background:#fff1f1; color:#9b1c1c; border:1px solid #f3c4c4; }
+  .cxm-warn { display:inline-block; margin-top:6px; padding:5px 10px; border-radius:6px; background:#fff6e0; color:#8a5300; border:1px solid #f3dfa6; }
+  .cxm-st { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
+  .cxm-stc { background:#fff; border:1px solid var(--line); border-top:5px solid var(--jade); border-radius:12px; padding:14px 18px; }
+  .cxm-stc .h { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .cxm-stc .h b { font-size:18px; color:var(--ink); } .cxm-stc .h span { font-size:12.5px; color:var(--mut); }
+  .cxm-stc .v { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .cxm-stc .v small { display:block; font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--mut); font-weight:600; }
+  .cxm-stc .v b { display:block; font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; margin:1px 0; }
+  .cxm-stc .v em, .cxm-t em { font-size:12px; }
+  .cx-page em.flat { color:var(--mut); font-weight:500; }
+  .cx-ch .cxm-bl { font-size:11px; font-weight:700; fill:var(--ink); font-family:'DM Sans',sans-serif; }
+  .cxm-lanes { display:grid; grid-template-columns:1fr; gap:14px; }
+  .cxm-t { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+  .cxm-t th { background:none; text-align:left; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); font-weight:700; padding:6px 8px; border-bottom:2px solid var(--line); white-space:nowrap; }
+  .cxm-t td { text-align:left; white-space:nowrap; padding:8px 8px; border-bottom:1px solid #edf2f2; vertical-align:middle; }
+  .cxm-t tr:last-child td { border-bottom:0; }
+  .cxm-t th.r, .cxm-t td.r { text-align:right; white-space:nowrap; }
+  .cxm-t td b { font-weight:700; } .cxm-t td small { display:block; font-size:11px; color:var(--mut); }
+  .cxm-t td.r em { margin-left:6px; }
+  .cxm-t td.neg { color:var(--down); font-weight:700; }
+  .cxm-t td.mut { color:var(--mut); } .cxm-t td.hl { white-space:normal; font-size:12.5px; color:#3c4b4f; line-height:1.35; min-width:380px; }
+  .cxm-t .dom { color:#b45309; font-weight:700; }
+  .cxm-split { display:flex; width:110px; height:9px; border-radius:5px; overflow:hidden; background:#edf2f2; }
+  .cxm-split i { display:block; height:100%; }
+  .cxm-gone { margin-top:10px; font-size:12.5px; color:#8a5300; background:#fff6e0; border-radius:6px; padding:7px 10px; }
+  .cxm-focus { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .cxm-fc { background:#fff; border:1px solid var(--line); border-left:5px solid var(--jade); border-radius:10px; padding:12px 15px; }
+  .cxm-fc.fill { border-left-color:#5fb8b0; } .cxm-fc.warn { border-left-color:#f59e0b; }
+  .cxm-fc > span { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); }
+  .cxm-fc > b { display:block; font-size:22px; margin:3px 0 4px; color:var(--jade); } .cxm-fc > b small { font-size:13px; color:var(--mut); font-weight:500; }
+  .cxm-fc p { font-size:12.5px; line-height:1.4; margin:4px 0 0; color:#3c4b4f; }
+  .cxm-fb { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:12px; }
+  .cxm-fb p { font-size:13px; line-height:1.45; margin:0; }
+  .cxm-notes h3 { font-size:15px; font-weight:700; color:#006564; margin:0 0 4px; }
+  .cxm-notes .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:8px; }
+  .cxm-notes label { display:block; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:3px; }
+  .cxm-notes textarea { width:100%; min-height:90px; box-sizing:border-box; border:1px solid #cdd8d9; border-radius:6px; padding:8px; font:inherit; font-size:13px; resize:vertical; }
+  .cxm-notes .ft { display:flex; align-items:center; gap:12px; margin-top:10px; }
+  .cxm-notes .ft span { font-size:12.5px; color:var(--text2); }
+  /* Cathay CX Offline weekly report (25 nov, cony): check, fix and send the CX-OFF AWBs to Cathay. */
+  .cx-tabs button.on { background:#006564; border-color:#006564; color:#fff; }
+  .cxo-blockers { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  .cxo-blockers div { border-radius:6px; padding:8px 12px; font-size:13px; }
+  .cxo-blockers .bad { background:#fdecec; color:#9b1c1c; border:1px solid #f6c9c9; }
+  .cxo-blockers .warn { background:#fff6e0; color:#8a5300; border:1px solid #f3dfa6; }
+  .cxo-blockers .ok { background:#e6f4f1; color:#00564f; border:1px solid #bfe0dd; }
+  .cxo-check h3, .cxo-hist h3 { font-size:15px; font-weight:700; color:#006564; margin:0 0 4px; display:flex; gap:10px; align-items:baseline; }
+  .cxo-check h3 small, .cxo-hist h3 small { font-size:12px; font-weight:500; color:var(--text2); }
+  .cxo-tw { overflow-x:auto; margin-top:10px; }
+  .cxo-t { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .cxo-t th { background:#006564; color:#e3f2f0; font-size:10.5px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; padding:7px 8px; text-align:left; white-space:nowrap; }
+  .cxo-t th.r, .cxo-t td.r { text-align:right; }
+  .cxo-t th.ours { background:#5b6b70; }
+  .cxo-t td { text-align:left; padding:5px 8px; border-bottom:1px solid #e2e9e9; white-space:nowrap; vertical-align:middle; }
+  .cxo-t tr.off td { opacity:.45; }
+  .cxo-t tr.booked td:first-child { box-shadow:inset 4px 0 0 #dc2626; }
+  .cxo-t tr.fix td:first-child { box-shadow:inset 4px 0 0 #f59e0b; }
+  .cxo-t td.name { max-width:230px; overflow:hidden; text-overflow:ellipsis; }
+  .cxo-t td.ref { max-width:260px; overflow:hidden; text-overflow:ellipsis; color:var(--text2); }
+  .cxo-t td.ours { background:#f4f6f7; }
+  .cxo-t input[type=text], .cxo-t select { height:26px; border:1px solid #cdd8d9; border-radius:4px; padding:0 6px; font:inherit; background:#fff; }
+  .cxo-t input.cost { width:120px; } .cxo-t input.rem { width:90px; }
+  .cxo-t .need { border-color:#f59e0b !important; background:#fff8e6 !important; }
+  .cxo-pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .cxo-pill.flown { background:#e6f4f1; color:#00564f; } .cxo-pill.route { background:#e8f0fe; color:#1d4ed8; }
+  .cxo-pill.booked { background:#fdecec; color:#b91c1c; } .cxo-pill.late { background:#fff1d6; color:#8a5300; margin-left:6px; }
+  .cxo-prev-title { display:flex; align-items:baseline; gap:10px; margin:18px 0 8px; }
+  .cxo-prev-title b { font-size:15px; color:#006564; } .cxo-prev-title span { font-size:12.5px; color:var(--text2); }
+  .cxo-mail td, .cxo-mail th { text-align:left; white-space:normal; }
+  .cxo-mail { width:1120px; max-width:100%; margin:0 auto 18px; background:#fff; border-radius:12px; box-shadow:0 1px 3px rgba(0,60,60,.14); overflow:hidden; }
+  .cxo-hist table { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:8px; font-variant-numeric:tabular-nums; }
+  .cxo-hist th { text-align:left; font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--text2); padding:6px 8px; border-bottom:2px solid #e2e9e9; }
+  .cxo-hist td { text-align:left; padding:6px 8px; border-bottom:1px solid #eef2f2; }
+  .cxo-dialog { margin:auto; border:0; border-radius:12px; padding:0; width:min(620px,94vw); box-shadow:0 20px 50px rgba(0,0,0,.3); }
+  .cxo-dialog::backdrop { background:rgba(15,30,30,.45); }
+  .cxo-dialog .hd { background:#006564; color:#fff; padding:14px 20px; font-weight:700; font-size:16px; }
+  .cxo-dialog .bd { padding:16px 20px; display:flex; flex-direction:column; gap:10px; }
+  .cxo-dialog label { font-size:12px; font-weight:600; color:var(--text2); display:block; margin-bottom:3px; }
+  .cxo-dialog input { width:100%; height:32px; border:1px solid #cdd8d9; border-radius:5px; padding:0 8px; font:inherit; box-sizing:border-box; }
+  .cxo-dialog .sum { font-size:13px; background:#f2f7f7; border-radius:6px; padding:9px 12px; }
+  .cxo-dialog .ft { display:flex; justify-content:flex-end; gap:8px; padding:0 20px 16px; }
+  .cxo-dialog .msg { font-size:13px; min-height:18px; }
+  .cxo-dialog .msg.err { color:#b91c1c; } .cxo-dialog .msg.ok { color:#00564f; }
+  .cx-ch .dt { fill:#006564; stroke:#fff; stroke-width:2; } .cx-ch .lb { fill:#006564; font-weight:700; font-size:13px; font-family:'DM Sans',sans-serif; }
+  .cx-ch .lb2 { fill:#3e9a92; font-weight:600; font-size:11.5px; font-family:'DM Sans',sans-serif; }
+  .cx-prow { display:grid; grid-template-columns:160px 1fr 130px; gap:14px; align-items:center; padding:11px 0; border-bottom:1px solid #eef2f2; }
+  .cx-prow:last-child { border-bottom:0; }
+  .cx-prow .pn b { display:block; font-size:15px; } .cx-prow small { font-size:11.5px; color:var(--mut); display:block; }
+  .cx-pbar { height:22px; background:#f2f5f5; border-radius:4px; }
+  .cx-pbar i, .cx-dbar i { display:block; height:100%; background:#cfdcdc; border-radius:4px; overflow:hidden; min-width:3px; }
+  .cx-pbar u, .cx-dbar u { display:block; height:100%; background:var(--jade); }
+  .cx-prow .pv { text-align:right; } .cx-prow .pv b { font-size:20px; color:var(--jade); margin-right:6px; } .cx-prow .pv em { font-size:11.5px; }
+  .cx-arow, .cx-drow { display:grid; align-items:center; gap:10px; padding:4.5px 0; font-size:12.5px; }
+  .cx-arow { grid-template-columns:120px 1fr 52px 50px; }
+  .cx-arow .n, .cx-drow .n { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cx-abar { position:relative; height:13px; }
+  .cx-abar i { display:block; height:100%; background:#c3d0d2; border-radius:3px; }
+  .cx-arow b { text-align:right; font-variant-numeric:tabular-nums; } .cx-arow small { color:var(--mut); text-align:right; font-variant-numeric:tabular-nums; }
+  .cx-arow.cx { background:var(--jadel); margin:0 -8px; padding:4.5px 8px; border-radius:6px; font-weight:700; color:var(--jade); }
+  .cx-arow.cx .cx-abar i { background:var(--jade); }
+  .cx-cols { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:4px; align-items:end; height:318px; padding-top:4px; }
+  .cx-cols .col { display:flex; flex-direction:column; align-items:center; height:100%; min-width:0; }
+  .cx-cols .col > b { font-size:12.5px; font-weight:700; margin-bottom:4px; font-variant-numeric:tabular-nums; }
+  .cx-cols .bar { flex:1; width:100%; display:flex; align-items:flex-end; border-bottom:1px solid var(--line); }
+  .cx-cols .bar i { display:block; width:100%; background:#c3d0d2; border-radius:4px 4px 0 0; min-height:2px; }
+  .cx-cols .n { margin-top:6px; font-size:10.5px; letter-spacing:-.01em; text-align:center; line-height:1.2; height:26px; width:calc(100% + 4px); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:normal; word-break:normal; }
+  .cx-cols .bar i { margin:0 3px; }
+  .cx-cols small { font-size:11px; color:var(--mut); font-variant-numeric:tabular-nums; }
+  .cx-cols .col.cx > b, .cx-cols .col.cx .n { color:var(--jade); font-weight:800; }
+  .cx-cols .col.cx .bar i { background:var(--jade); }
+  .cx-drow { grid-template-columns:140px 1fr 56px 104px; }
+  .cx-drow .n { color:var(--mut); } .cx-drow .n b { color:var(--ink); margin-right:3px; }
+  .cx-dbar { height:13px; } .cx-dbar i { border-radius:3px; background:#d3dfe0; }
+  .cx-drow .v { text-align:right; font-variant-numeric:tabular-nums; color:var(--mut); }
+  .cx-drow .c { font-weight:700; color:var(--jade); font-variant-numeric:tabular-nums; } .cx-drow .c.nil { color:#b0bcbe; font-weight:500; }
+  .cx-regs { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .cx-rg { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 20px; }
+  .cx-rg .rh { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:10px; }
+  .cx-rg h4 { font-size:24px; font-weight:800; color:var(--jade); margin:0; }
+  .cx-rg h4 span { font-size:12px; font-weight:600; color:var(--jade2); letter-spacing:.02em; margin-left:6px; }
+  .cx-rg p { font-size:13px; color:var(--mut); margin:2px 0 0; }
+  .cx-rg .big { text-align:right; } .cx-rg .big b { display:block; font-size:34px; font-weight:800; color:var(--jade); line-height:1; }
+  .cx-rg .big small { font-size:12.5px; font-weight:600; color:var(--jade2); }
+  .cx-rg h5 { font-size:14px; font-weight:700; color:var(--jade); margin:0 0 6px; }
+  .cx-rrow { display:grid; grid-template-columns:96px 1fr 104px 42px 62px; gap:8px; align-items:center; padding:3.5px 0; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .cx-rrow.hd { font-size:11px; color:var(--mut); padding-bottom:4px; }
+  .cx-rrow.hd span:last-child { text-align:right; }
+  .cx-rrow.hd i { display:inline-block; width:9px; height:9px; background:var(--jade); border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  .cx-rrow .n { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cx-rrow .bar { display:flex; align-items:center; gap:6px; }
+  .cx-rrow .bar i { display:block; height:13px; background:#bfdcd9; border-radius:3px; overflow:hidden; min-width:3px; }
+  .cx-rrow .bar u { display:block; height:100%; background:var(--jade); }
+  .cx-rrow .bar b { font-size:12px; white-space:nowrap; }
+  .cx-rrow .air { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .cx-rrow .air.cx { color:var(--jade); font-weight:700; }
+  .cx-rrow .v { text-align:right; color:var(--mut); }
+  .cx-rrow .sh { text-align:right; font-weight:700; color:var(--jade); } .cx-rrow .sh.z { color:#b0bcbe; font-weight:500; }
+  .cx-det td { vertical-align:middle; }
+  .cx-det td.air { white-space:nowrap; }
+  .cx-det .tag { display:inline-block; margin-right:10px; color:var(--mut); }
+  .cx-det .tag b { color:var(--ink); font-weight:700; }
+  .cx-det .tag.cx { background:var(--jadel); color:var(--jade); font-weight:700; border-radius:4px; padding:1px 6px; }
+  .cx-det .more { color:var(--mut); font-size:11.5px; }
+  .cx-t { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .cx-t th { background:var(--jade); color:#e6f3f2; font-size:10.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; padding:7px 9px; text-align:right; white-space:nowrap; }
+  .cx-t th:first-child { border-radius:6px 0 0 0; } .cx-t th:last-child { border-radius:0 6px 0 0; }
+  .cx-t th.l, .cx-t td.l { text-align:left; }
+  .cx-t td { padding:7px 9px; border-bottom:1px solid #edf2f2; text-align:right; vertical-align:top; white-space:nowrap; }
+  .cx-t tbody tr:nth-child(even) td { background:#fafcfc; }
+  .cx-t td small { display:block; font-size:11px; color:var(--mut); margin-top:1px; }
+  .cx-t td.tot { font-weight:700; }
+  .cx-pill { display:inline-block; background:var(--jade); color:#fff; border-radius:20px; padding:1px 9px; font-weight:700; font-size:11.5px; }
+  .cx-page .nil { color:#b8c3c5; }
+  .cx-sh { font-weight:700; color:var(--jade); font-size:11.5px; } .cx-sh.z { color:#b0bcbe; font-weight:500; }
+  .cx-t td.dst { color:var(--mut); font-size:12px; white-space:normal; }
+  .cx-empty { padding:18px; text-align:center; color:var(--mut); font-size:13px; }
+  .cx-ft { display:flex; justify-content:space-between; padding:9px 34px; font-size:11px; color:var(--mut); background:#fff; border-top:1px solid var(--line); }
+  /* Avianca Asia review (7 dec) */
+  .ava-wrap { overflow-x:auto; padding-bottom:6px; }
+  .ava-page { --line:#ececec; --soft:#f7f6f5; --txt:#25282c; --mut:#6b6f75; --up:#1e7d32; --down:#b42318; max-width:1240px; margin:0 auto; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 2px 14px rgba(0,0,0,.07); color:var(--txt); font-family:'DM Sans',Inter,sans-serif; }
+  .ava-head { display:flex; justify-content:space-between; align-items:center; gap:26px; padding:20px 34px; background:linear-gradient(90deg,#e30613 0%,#d0123c 45%,#a3197e 100%); color:#fff; }
+  .ava-title h1 { font-size:25px; font-weight:700; letter-spacing:-.01em; }
+  .ava-title p { font-size:14px; opacity:.9; margin-top:4px; }
+  .ava-logos { display:flex; align-items:center; gap:16px; }
+  .ava-logos img { height:44px; }
+  .ava-logos span { width:1px; height:40px; background:rgba(255,255,255,.5); }
+  .ava-body { padding:20px 34px 26px; background:var(--soft); }
+  .ava-kpis { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:8px; }
+  .ava-kpi { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; border-left:4px solid #d71920; }
+  .ava-kpi > span { font-size:10.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); }
+  .ava-kpi b { display:block; font-size:21px; font-weight:700; color:#25282c; margin:4px 0 2px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .ava-kpi small { font-size:11.5px; color:var(--mut); }
+  .ava-kpi div { margin-top:4px; }
+  .ava-d { font-size:12.5px; font-weight:700; color:var(--mut); font-variant-numeric:tabular-nums; }
+  .ava-d.up { color:var(--up); } .ava-d.down { color:var(--down); }
+  .ava-sub { font-size:12px; color:var(--mut); margin:8px 0 12px; line-height:1.5; }
+  .ava-card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px 14px; margin-bottom:14px; }
+  .ava-card h2 { font-size:15px; font-weight:700; color:#8c1016; margin-bottom:10px; }
+  .ava-card h2 small { font-size:12px; font-weight:500; color:var(--mut); margin-left:8px; }
+  .ava-two { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+  .ava-two > div { min-width:0; }
+  .ava-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; }
+  .ava-mini h3 { font-size:13.5px; color:#25282c; margin-bottom:6px; }
+  .ava-mini h3 small { color:var(--mut); font-weight:500; margin-left:6px; }
+  .ava-svg { width:100%; height:auto; display:block; font-family:'DM Sans',Inter,sans-serif; }
+  .ava-svg .grid { stroke:#f0f0f0; stroke-width:1; }
+  .ava-svg .base { stroke:#c8c8c8; stroke-width:1; }
+  .ava-svg .ax { fill:#80848a; font-size:11px; }
+  .ava-legend { display:flex; flex-wrap:wrap; gap:14px; margin:6px 0 4px; font-size:11.5px; color:var(--mut); }
+  .ava-legend span { display:inline-flex; align-items:center; gap:6px; }
+  .ava-legend i { width:10px; height:10px; border-radius:2px; display:inline-block; }
+  .ava-t { width:100%; border-collapse:collapse; font-size:12.5px; font-variant-numeric:tabular-nums; }
+  .ava-t th { background:none; text-align:right; font-size:10.5px; font-weight:700; color:var(--mut); text-transform:uppercase; letter-spacing:.04em; padding:0 9px 7px; border-bottom:2px solid #8c1016; vertical-align:bottom; white-space:nowrap; }
+  .ava-t th small { font-size:10px; font-weight:500; text-transform:none; letter-spacing:0; }
+  .ava-t th:first-child, .ava-t td:first-child { text-align:left; }
+  .ava-t td { padding:6px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .ava-t tbody tr:hover td { background:#fbf7f7; }
+  .ava-t tfoot td { font-weight:700; border-top:2px solid #8c1016; border-bottom:0; padding-top:8px; }
+  .ava-t tr.rest td { color:var(--mut); font-style:italic; }
+  .ava-t td.na { color:#c4c4c4; }
+  .ava-t td.barc { width:170px; text-align:left; }
+  .ava-t th.barh { text-align:left; }
+  .ava-t .bar { display:block; height:9px; border-radius:0 4px 4px 0; min-width:2px; }
+  .ava-pct { color:var(--mut); font-size:11px; margin-left:4px; }
+  .ava-miss ul { list-style:none; display:grid; gap:6px; font-size:13px; }
+  .ava-miss li { padding-left:16px; position:relative; }
+  .ava-miss li::before { content:""; position:absolute; left:0; top:7px; width:7px; height:7px; border-radius:2px; background:#d71920; }
+  .ava-notes { font-size:11.5px; color:var(--mut); line-height:1.55; padding:4px 2px; }
+  .ava-empty { color:var(--mut); font-size:13px; padding:20px 0; }
+</style>
+<script>window.DATAFORCE_SHELL = {"title":"Internal Report","userNameId":"userLabel"};</script>
+<link rel="stylesheet" href="../dataforce-shell.css">
+<script src="../dataforce-shell.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <a class="logo-link" href="https://dataforce.gsaforce.com/">
+      <span class="df-mark">DF</span>
+      <span class="logo-word"><span class="logo-main">DATAFORCE</span><span class="logo-sub">GSA Force</span></span>
+    </a>
+    <div class="hdr-mid"><div class="header-title">INTERNAL REPORT</div></div>
+    <div class="header-right">
+      <span id="userLabel"></span>
+      <span class="status"><span class="dot"></span><span id="statusText">Loading</span></span>
+      <button class="logout" type="button" onclick="signOut()">Sign out</button>
+    </div>
+  </div>
+  <div class="report-head"><h1>Avianca · Revisión Asia</h1></div>
+  <div id="avaView" hidden>
+    <section class="panel">
+      <div class="m7-bar">
+        <div class="field"><label for="avaYear">Año</label><select id="avaYear"></select></div>
+        <div class="field"><label for="avaCountry">País de origen</label><select id="avaCountry"></select></div>
+        <span class="spacer"></span>
+        <button class="tool-btn primary" id="avaPdfBtn" type="button">Exportar PDF</button>
+        <button class="tool-btn" id="avaExcelBtn" type="button">Exportar Excel</button>
+      </div>
+      <div class="note" id="avaNote"></div>
+    </section>
+    <div class="ava-wrap"><div id="avaReport"></div></div>
+  </div>
+</div>
+
+<script src="../permission-guard.js"></script>
+<script>
+// 10 dec, cony: internal reports (costs and profit) in their own module, only for
+// Felipe, Max, Sharon and cony. The API decides who has "internal_report".
+const API_BASE = "https://dataforce-api-test-911713216717.us-east1.run.app";
+const API_KEY = "We1ykcoHgFV16LPduzqw7qGJlMBPGE06U5L7y5Hg_6I";
+const els = { status: document.getElementById("statusText") };
+function user() {
+  return getDataforceUser() || {};
+}
+
+function signOut() {
+  sessionStorage.removeItem("df_user");
+  sessionStorage.removeItem("df_permissions");
+  window.location.href = "https://dataforce.gsaforce.com/";
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function iso(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function parseDay(text) {
+  const [y, m, d] = String(text).slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+function fillSelect(select, options, value) {
+  select.innerHTML = options.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
+  select.value = String(value);
+}
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ---------- Avianca Asia review (7 dec, cony; asked by Laura through Sharon) ----------
+// Internal review of the Asia cargo we sell on Avianca: what stays with Avianca and what goes to the
+// interline, interline rates, connection points, top destinations, China-Hong Kong, the origins before
+// we were their GSA, Avianca's capacity and the MAD-BOG allocation. Shows cost and profit: not for Avianca.
+const avaEls = {
+  view: document.getElementById("avaView"),
+  year: document.getElementById("avaYear"),
+  country: document.getElementById("avaCountry"),
+  note: document.getElementById("avaNote"),
+  report: document.getElementById("avaReport"),
+};
+const AVA_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const AVA_COUNTRY = { CHINA: "China", HKG: "Hong Kong", MFM: "Macao", JP: "Japón", KR: "Corea", TW: "Taiwán", VN: "Vietnam", ID: "Indonesia" };
+const AVA_CARRIER = { ET: "Ethiopian", CX: "Cathay Pacific", CZ: "China Southern", TW: "T'way", TK: "Turkish", JL: "Japan Airlines", QR: "Qatar", KZ: "Nippon Cargo",
+  EK: "Emirates", AA: "American", CI: "China Airlines", CA: "Air China", NH: "ANA", EY: "Etihad", YP: "Air Premia", VN: "Vietnam Airlines", AC: "Air Canada",
+  JX: "Starlux", GG: "Sky Lease", KE: "Korean Air", QT: "Avianca (sin interlínea)", "6R": "AeroUnión" };
+const AVA_RED = "#d71920", AVA_DK = "#8c1016", AVA_GREY = "#8d9096", AVA_INK = "#25282c";
+const AVA_COLORS = ["#d71920", "#25282c", "#e8a33d", "#3b7dd8", "#2f9e6e", "#8d5cc4", "#9aa0a6"];
+// Avianca Group monthly Traffic Reports (ir.avianca.com, Operating results), cargo segment, published up to May 2026.
+// atk/rtk = change vs the same month of the year before (%), lf = load factor (%), fr = freighters in service.
+const AVA_TRAFFIC = [
+  [2024, 1, 5.1, 5.9, 56.1], [2024, 2, 6.6, 7.6, 62.2], [2024, 3, -2.9, 0.5, 66.3], [2024, 4, -0.9, -0.8, 61.0], [2024, 5, -9.2, -4.8, 62.9],
+  [2024, 6, 0.8, 5.2, 62.2], [2024, 7, -0.5, 4.2, 62.7], [2024, 8, -8.9, 0.5, 62.4], [2024, 9, 2.7, 8.6, 65.7], [2024, 10, -3.8, 3.2, 68.5],
+  [2024, 11, 0.9, 4.7, 69.2], [2024, 12, 6.1, 10.4, 64.9], [2025, 1, 5.8, 9.3, 57.7], [2025, 2, 2.4, -0.9, 60.1], [2025, 3, 6.4, 0.4, 62.3],
+  [2025, 4, 13.3, 12.4, 60.4, 7], [2025, 5, 10.6, 11.9, 63.6, 7], [2025, 6, 8.0, 6.0, 61.1, 7], [2025, 7, 8.4, 6.4, 61.6, 8], [2025, 8, 17.7, 21.6, 64.4, 8],
+  [2025, 9, 10.3, 11.6, 66.2, 9], [2025, 10, 29.4, 24.1, 65.0, 9], [2025, 11, 11.7, 8.2, 66.7, 9], [2025, 12, 10.7, 12.6, 67.0, 9],
+  [2026, 1, -1.3, 1.5, 59.3, 9], [2026, 2, -10.2, 18.0, 64.6, 9], [2026, 3, 9.3, 19.5, 68.0, 9], [2026, 4, 4.4, 5.4, 62.0, 9], [2026, 5, 7.1, 9.2, 65.5, 9],
+].map(([y, m, atk, rtk, lf, fr]) => ({ y, m, atk, rtk, lf, fr }));
+// MAD-BOG allocation (kg per week) and its rate (USD/kg), from the GoCargo Madrid presentation (Oct 2026).
+const AVA_ALLOC = {
+  2025: { kg: [38000, 40500, 47500, 71500, 66500, 96000, 96000, 96000, 96000, 73000, 70000, 69900], rate: [1.1, 1.1, .95, .95, .95, .95, .95, .95, .95, 1.1, 1.15, 1.15] },
+  2026: { kg: [50000, 52000, 81000, 66300, 62350, 67300, 52500, 58000, 44950, 34950, 32000], rate: [.95, .75, 1.25, 1.6, 1.45, 1.45, 1.25, 1.25, 1.35, 1.8, 1.85] },
+};
+// iCargo CAP142 files, Jan-Jun 2025: Avianca's own 729 AWBs from these origins before we were their GSA.
+// Chargeable kg by booking status: [cancelled, confirmed, queued].
+const AVA_CAP142 = {
+  origins: { NRT: [10943.5, 38996.5, 8152.5], ICN: [14391.5, 18153, 27086.5], TPE: [14489, 21122, 5534.5], HAN: [24999.5, 29142, 6648.5],
+    SGN: [17855.5, 28265, 7874.5], NGO: [0, 46862, 1437], KIX: [1587, 12993, 45], HND: [0, 1670, 0] },
+  months: [[9442, 25976, 974], [8583, 20991, 5223], [11962, 35051, 5208], [10960, 26552, 15374], [28386, 43045, 12678], [14933, 45588, 17322]],
+  reasons: [["Error de reserva (Acp-Booking Error)", 75], ["En espera: no alcanza la tarifa mínima (minimum yield)", 43], ["Tarifa fuera de tolerancia (yield/margin)", 23],
+    ["Por la propia aerolínea (due own carrier)", 11], ["Sin capacidad en la guía (AWB Cap-No Capacity)", 10], ["Error de reserva en la guía (AWB Cap)", 10],
+    ["Por capacidad (due to capacity)", 9], ["Reservas divididas (split bookings)", 15], ["Forzada a espera (force queued)", 3]],
+};
+const AVA_CAP_ORIGINS = { NRT: "Japón", HND: "Japón", KIX: "Japón", NGO: "Japón", ICN: "Corea", TPE: "Taiwán", HAN: "Vietnam", SGN: "Vietnam" };
+let ava = null;
+let avaSeq = 0;
+
+function avaCountryOf(gsa) { return AVA_COUNTRY[String(gsa).split("-").slice(2).join("-")] || gsa; }
+function avaN(v, d = 0) { return v == null || !isFinite(v) ? "–" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function avaUsd(v) { return v == null || !isFinite(v) ? "–" : Math.abs(v) >= 1e6 ? `${avaN(v / 1e6, 2)} M` : `${avaN(v / 1e3, 0)} k`; }
+function avaSum(rs) {
+  const s = { awbs: 0, kg: 0, sales: 0, cav: 0, cint: 0, profit: 0 };
+  rs.forEach(r => { s.awbs += r.awbs; s.kg += r.kg; s.sales += r.sales; s.cav += r.cost_av; s.cint += r.cost_int; s.profit += r.profit; });
+  s.t = s.kg / 1000;
+  const k = v => (s.kg ? v / s.kg : null);
+  s.avk = k(s.cav); s.intk = k(s.cint); s.salk = k(s.sales); s.prk = k(s.profit);
+  s.avShare = s.cav + s.cint ? s.cav / (s.cav + s.cint) : null;
+  return s;
+}
+function avaBy(rs, fn) { const m = new Map(); rs.forEach(r => { const k = fn(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }); return m; }
+function avaToday() { return ava ? parseDay(ava.today) : new Date(); }
+function avaYear() { return Number(avaEls.year.value) || avaToday().getFullYear(); }
+function avaRows() { const c = avaEls.country.value; return (ava?.rows || []).filter(r => c === "ALL" || avaCountryOf(r.gsa) === c); }
+// The current year is compared with the same months of the year before (the year is not over).
+function avaCutMonth(year) { const t = avaToday(); return year === t.getFullYear() ? t.getMonth() + 1 : 12; }
+function avaYearRows(rs, year, cut) { return rs.filter(r => r.year === year && r.month <= (cut || 12)); }
+function avaDelta(cur, prev, pct = true) {
+  if (cur == null || prev == null || !isFinite(cur) || !isFinite(prev) || (pct && !prev)) return "";
+  const d = pct ? (cur / prev - 1) * 100 : cur - prev;
+  const cls = Math.abs(d) < (pct ? 0.05 : 0.005) ? "" : d > 0 ? "up" : "down";
+  return `<span class="ava-d ${cls}">${d > 0 ? "+" : ""}${avaN(d, pct ? 1 : 2)}${pct ? " %" : ""}</span>`;
+}
+function avaLegend(items) { return `<div class="ava-legend">${items.map(i => `<span><i style="background:${i.color}"></i>${esc(i.name)}</span>`).join("")}</div>`; }
+
+// Line chart: series = [{name, color, vals}], labels = x labels. Gaps (null) break the line.
+function avaLineChart(labels, series, opts = {}) {
+  const W = opts.w || 900, H = opts.h || 250, L = 46, R = 14, T = 14, B = 30;
+  const all = series.flatMap(s => s.vals).filter(v => v != null && isFinite(v));
+  if (!all.length) return `<div class="ava-empty">Sin datos.</div>`;
+  let lo = Math.min(0, ...all), hi = Math.max(...all);
+  if (hi === lo) hi = lo + 1;
+  const pad = (hi - lo) * 0.08; hi += pad; if (lo < 0) lo -= pad;
+  const x = i => L + (labels.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (labels.length - 1));
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let svg = `<svg class="ava-svg" viewBox="0 0 ${W} ${H}">`;
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${avaN(v, opts.dec ?? 1)}</text>`; }
+  if (lo < 0) svg += `<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>`;
+  const step = Math.ceil(labels.length / (W / 50));
+  labels.forEach((lab, i) => { if (i % step === 0) svg += `<text class="ax" x="${x(i)}" y="${H - 9}" text-anchor="middle">${esc(lab)}</text>`; });
+  series.forEach(s => {
+    let d = "", pen = false;
+    s.vals.forEach((v, i) => { if (v == null || !isFinite(v)) { pen = false; return; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; });
+    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.thin ? 1.6 : 2.4}" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ' stroke-dasharray="5 4"' : ""}/>`;
+    s.vals.forEach((v, i) => { if (v != null && isFinite(v)) svg += `<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="${s.color}" data-tip="${esc(`${labels[i]} · ${s.name}: ${avaN(v, opts.dec ?? 2)}${opts.unit || ""}`)}"/>`; });
+  });
+  return svg + `</svg>` + avaLegend(series);
+}
+// Bar chart: groups of bars per label; stacked = one bar per label with the series stacked.
+function avaBarChart(labels, series, opts = {}) {
+  const W = opts.w || 900, H = opts.h || 240, L = 54, R = 10, T = 14, B = 30;
+  const tot = labels.map((_, i) => opts.stacked ? series.reduce((a, s) => a + (s.vals[i] || 0), 0) : Math.max(0, ...series.map(s => s.vals[i] || 0)));
+  const hi = Math.max(1, ...tot) * 1.08;
+  const y = v => T + (hi - v) / hi * (H - T - B);
+  const slot = (W - L - R) / labels.length, n = opts.stacked ? 1 : series.length, bw = Math.min(46, slot * 0.72 / n);
+  let svg = `<svg class="ava-svg" viewBox="0 0 ${W} ${H}">`;
+  for (let k = 0; k <= 4; k++) { const v = hi * k / 4; svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${avaN(v / (opts.div || 1), opts.dec ?? 0)}</text>`; }
+  labels.forEach((lab, i) => {
+    const cx = L + slot * (i + 0.5);
+    if (opts.stacked) {
+      let acc = 0;
+      series.forEach(s => { const v = s.vals[i] || 0; if (v > 0) svg += `<rect x="${cx - bw / 2}" y="${y(acc + v)}" width="${bw}" height="${y(acc) - y(acc + v)}" fill="${s.color}" data-tip="${esc(`${lab} · ${s.name}: ${avaN(v / (opts.div || 1), opts.dec ?? 0)}${opts.unit || ""}`)}"/>`; acc += v; });
+    } else {
+      series.forEach((s, k) => { const v = s.vals[i]; if (v > 0) svg += `<rect x="${cx - n * bw / 2 + k * bw}" y="${y(v)}" width="${bw - 2}" height="${y(0) - y(v)}" rx="2" fill="${s.color}" data-tip="${esc(`${lab} · ${s.name}: ${avaN(v / (opts.div || 1), opts.dec ?? 0)}${opts.unit || ""}`)}"/>`; });
+    }
+    svg += `<text class="ax" x="${cx}" y="${H - 9}" text-anchor="middle">${esc(lab)}</text>`;
+  });
+  return svg + `<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/></svg>` + avaLegend(series);
+}
+
+function avaKpis(cur, prev, year, cut) {
+  const c = avaSum(cur), p = avaSum(prev);
+  const kpi = (label, value, sub, delta) => `<div class="ava-kpi"><span>${label}</span><b>${value}</b><small>${sub}</small>${delta ? `<div>${delta} <small>vs ${year - 1}</small></div>` : ""}</div>`;
+  return `<div class="ava-kpis">
+    ${kpi("Toneladas", avaN(c.t, 0), `${avaN(c.awbs)} guías`, avaDelta(c.kg, p.kg))}
+    ${kpi("Se queda en Avianca", `USD ${avaUsd(c.cav)}`, `${avaN(c.avk, 2)} USD/kg`, avaDelta(c.avk, p.avk))}
+    ${kpi("Va a la interlínea", `USD ${avaUsd(c.cint)}`, `${avaN(c.intk, 2)} USD/kg`, avaDelta(c.intk, p.intk))}
+    ${kpi("% del costo a Avianca", `${avaN((c.avShare || 0) * 100, 1)} %`, "costo Avianca / costo total", c.avShare != null && p.avShare != null ? `<span class="ava-d">${c.avShare >= p.avShare ? "+" : ""}${avaN((c.avShare - p.avShare) * 100, 1)} pp</span>` : "")}
+    ${kpi("Venta", `USD ${avaUsd(c.sales)}`, `${avaN(c.salk, 2)} USD/kg`, avaDelta(c.salk, p.salk))}
+    ${kpi("Profit", `USD ${avaUsd(c.profit)}`, `${avaN(c.prk, 2)} USD/kg`, avaDelta(c.prk, p.prk))}
+  </div>${cut < 12 ? `<div class="ava-sub">${year} va hasta ${AVA_MONTHS[cut - 1]}: se compara con ene–${AVA_MONTHS[cut - 1].toLowerCase()} ${year - 1}. ${AVA_MONTHS[cut - 1]} aún no termina.</div>` : ""}`;
+}
+
+function avaYearTable(rs) {
+  const years = [...new Set(rs.map(r => r.year))].sort();
+  const line = (label, s, bold) => `<tr${bold ? ' class="sub"' : ""}><td>${label}</td><td>${avaN(s.t, 0)}</td><td>${avaN(s.awbs)}</td><td>${avaUsd(s.sales)}</td><td>${avaUsd(s.cav)}</td><td>${avaUsd(s.cint)}</td><td>${avaUsd(s.profit)}</td>
+    <td>${avaN((s.avShare || 0) * 100, 1)} %</td><td>${avaN(s.salk, 2)}</td><td><b>${avaN(s.avk, 2)}</b></td><td>${avaN(s.intk, 2)}</td><td>${avaN(s.prk, 2)}</td></tr>`;
+  return `<table class="ava-t"><thead><tr><th>Año</th><th>Toneladas</th><th>Guías</th><th>Venta USD</th><th>Avianca USD</th><th>Interlínea USD</th><th>Profit USD</th>
+    <th>% costo a Avianca</th><th>Venta<br><small>USD/kg</small></th><th>Avianca<br><small>USD/kg</small></th><th>Interlínea<br><small>USD/kg</small></th><th>Profit<br><small>USD/kg</small></th></tr></thead>
+    <tbody>${years.map(y => line(String(y), avaSum(rs.filter(r => r.year === y)))).join("")}</tbody></table>`;
+}
+
+function avaMonthChart(rs) {
+  const keys = [...new Set(rs.map(r => r.year * 100 + r.month))].sort((a, b) => a - b);
+  const sums = keys.map(k => avaSum(rs.filter(r => r.year * 100 + r.month === k)));
+  const labels = keys.map(k => `${AVA_MONTHS[k % 100 - 1]} ${String(Math.floor(k / 100)).slice(2)}`);
+  return avaLineChart(labels, [
+    { name: "Avianca USD/kg", color: AVA_RED, vals: sums.map(s => s.avk) },
+    { name: "Interlínea USD/kg", color: AVA_INK, vals: sums.map(s => s.intk) },
+    { name: "Profit USD/kg", color: "#2f9e6e", vals: sums.map(s => s.prk), thin: true },
+  ], { unit: " USD/kg", dec: 2 });
+}
+
+function avaCarrierTable(cur, prev, year) {
+  const T = avaSum(cur), P = avaSum(prev);
+  const cs = [...avaBy([...cur, ...prev], r => r.carrier).keys()]
+    .map(c => ({ c, s: avaSum(cur.filter(r => r.carrier === c)), p: avaSum(prev.filter(r => r.carrier === c)) }))
+    .filter(x => x.s.kg || x.p.kg).sort((a, b) => b.s.kg - a.s.kg || b.p.kg - a.p.kg);
+  const top = Math.max(1, ...cs.map(x => x.s.kg));
+  return `<table class="ava-t"><thead><tr><th>Interlínea</th><th>Toneladas ${year}</th><th class="barh"></th><th>% kilos</th><th>Toneladas ${year - 1}</th><th>Var.</th>
+    <th>Tarifa ${year}<br><small>USD/kg</small></th><th>Tarifa ${year - 1}<br><small>USD/kg</small></th><th>Var.</th></tr></thead><tbody>
+    ${cs.map(x => `<tr><td><b>${esc(x.c)}</b> ${esc(AVA_CARRIER[x.c] || "")}</td><td>${x.s.kg ? avaN(x.s.t, 1) : "–"}</td><td class="barc">${x.s.kg ? `<span class="bar" style="width:${x.s.kg / top * 100}%;background:${AVA_RED}"></span>` : ""}</td>
+      <td>${T.kg && x.s.kg ? avaN(x.s.kg / T.kg * 100, 1) + " %" : "–"}</td><td>${x.p.kg ? avaN(x.p.t, 1) : "–"}</td><td>${avaDelta(x.s.kg, x.p.kg)}</td>
+      <td><b>${x.s.kg ? avaN(x.s.intk, 2) : "–"}</b></td><td>${x.p.kg ? avaN(x.p.intk, 2) : "–"}</td><td>${x.s.kg && x.p.kg ? avaDelta(x.s.intk, x.p.intk) : ""}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td>Total</td><td>${avaN(T.t, 1)}</td><td></td><td>100 %</td><td>${avaN(P.t, 1)}</td><td>${avaDelta(T.kg, P.kg)}</td><td>${avaN(T.intk, 2)}</td><td>${avaN(P.intk, 2)}</td><td>${avaDelta(T.intk, P.intk)}</td></tr></tfoot></table>`;
+}
+
+function avaViaTable(rs, year) {
+  const years = [...new Set(rs.map(r => r.year))].sort();
+  const tot = Object.fromEntries(years.map(y => [y, avaSum(rs.filter(r => r.year === y)).kg]));
+  const vias = [...avaBy(rs, r => r.via || "–").keys()].map(v => ({ v, kg: Object.fromEntries(years.map(y => [y, avaSum(rs.filter(r => (r.via || "–") === v && r.year === y)).kg])) }))
+    .sort((a, b) => (b.kg[year] || 0) - (a.kg[year] || 0) || (b.kg[years[years.length - 1]] || 0) - (a.kg[years[years.length - 1]] || 0));
+  const top = Math.max(1, ...vias.map(x => x.kg[year] || 0));
+  return `<table class="ava-t"><thead><tr><th>Conexión</th>${years.map(y => `<th>${y}<br><small>t · % del año</small></th>`).join("")}<th class="barh">${year}</th></tr></thead><tbody>
+    ${vias.filter(x => years.some(y => x.kg[y])).map(x => `<tr><td><b>${esc(x.v)}</b></td>${years.map(y => x.kg[y] ? `<td>${avaN(x.kg[y] / 1000, 0)} <small class="ava-pct">${avaN(x.kg[y] / tot[y] * 100, 1)} %</small></td>` : `<td class="na">–</td>`).join("")}
+      <td class="barc">${x.kg[year] ? `<span class="bar" style="width:${x.kg[year] / top * 100}%;background:${AVA_INK}"></span>` : ""}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td>Total</td>${years.map(y => `<td>${avaN(tot[y] / 1000, 0)}</td>`).join("")}<td></td></tr></tfoot></table>`;
+}
+
+function avaTopDest(cur) {
+  const byC = [...avaBy(cur, r => avaCountryOf(r.gsa))].map(([c, rs]) => ({ c, rs, kg: avaSum(rs).kg })).sort((a, b) => b.kg - a.kg);
+  return `<div class="ava-grid">${byC.map(({ c, rs, kg }) => {
+    const ds = [...avaBy(rs, r => r.des)].map(([d, drs]) => ({ d, s: avaSum(drs) })).sort((a, b) => b.s.kg - a.s.kg);
+    const top = ds.slice(0, 5), rest = ds.slice(5).reduce((a, x) => a + x.s.kg, 0);
+    return `<div class="ava-mini"><h3>${esc(c)} <small>${avaN(kg / 1000, 0)} t</small></h3><table class="ava-t"><thead><tr><th>Destino</th><th>t</th><th>%</th><th>Avianca<br><small>USD/kg</small></th></tr></thead><tbody>
+      ${top.map(x => `<tr><td><b>${esc(x.d)}</b></td><td>${avaN(x.s.t, 0)}</td><td>${avaN(x.s.kg / kg * 100, 1)} %</td><td>${avaN(x.s.avk, 2)}</td></tr>`).join("")}
+      ${rest ? `<tr class="rest"><td>Otros (${ds.length - 5})</td><td>${avaN(rest / 1000, 0)}</td><td>${avaN(rest / kg * 100, 1)} %</td><td></td></tr>` : ""}</tbody></table></div>`;
+  }).join("")}</div>`;
+}
+
+function avaChina(all, year) {
+  const cs = ["China", "Hong Kong", "Macao"];
+  const rs = all.filter(r => cs.includes(avaCountryOf(r.gsa)));
+  const cur = rs.filter(r => r.year === year), cut = avaCutMonth(year), prev = avaYearRows(rs, year - 1, cut);
+  const months = [...Array(cut).keys()].map(i => i + 1);
+  const chart = avaBarChart(months.map(m => AVA_MONTHS[m - 1]), cs.map((c, i) => ({ name: c, color: AVA_COLORS[i], vals: months.map(m => avaSum(cur.filter(r => r.month === m && avaCountryOf(r.gsa) === c)).kg) })), { stacked: true, div: 1000, unit: " t" });
+  const line = (label, s, p) => `<tr><td><b>${label}</b></td><td>${avaN(s.t, 0)}</td><td>${avaDelta(s.kg, p.kg)}</td><td>${avaN(s.avk, 2)}</td><td>${avaN(s.intk, 2)}</td><td>${avaN(s.salk, 2)}</td><td>${avaN(s.prk, 2)}</td><td>${avaDelta(s.prk, p.prk)}</td><td>${avaUsd(s.cav)}</td></tr>`;
+  const table = `<table class="ava-t"><thead><tr><th>Origen</th><th>Toneladas ${year}</th><th>Var. vs ${year - 1}</th><th>Avianca<br><small>USD/kg</small></th><th>Interlínea<br><small>USD/kg</small></th><th>Venta<br><small>USD/kg</small></th><th>Profit<br><small>USD/kg</small></th><th>Var. profit/kg</th><th>Pagado a Avianca</th></tr></thead>
+    <tbody>${cs.map(c => line(c, avaSum(cur.filter(r => avaCountryOf(r.gsa) === c)), avaSum(prev.filter(r => avaCountryOf(r.gsa) === c)))).join("")}</tbody>
+    <tfoot>${line("Total", avaSum(cur), avaSum(prev)).replace("<tr>", "<tr>")}</tfoot></table>`;
+  return { chart, table, has: cur.length > 0 };
+}
+
+function avaBeforeGsa(all) {
+  const o = Object.keys(AVA_CAP142.origins);
+  const r26 = all.filter(r => o.includes(r.ori) && r.year === 2026 && r.month <= 6);
+  const sumO = k => AVA_CAP142.origins[k].reduce((a, b) => a + b, 0);
+  const T = o.reduce((a, k) => a.map((v, i) => v + AVA_CAP142.origins[k][i]), [0, 0, 0]);
+  const T26 = avaSum(r26).kg;
+  const rows = o.map(k => { const [c, f, q] = AVA_CAP142.origins[k], tot = sumO(k), k26 = avaSum(r26.filter(r => r.ori === k)).kg;
+    return `<tr><td><b>${k}</b> <small class="ava-pct">${AVA_CAP_ORIGINS[k]}</small></td><td>${avaN(tot / 1000, 1)}</td><td>${avaN(f / 1000, 1)}</td><td>${avaN(q / 1000, 1)}</td><td>${avaN(c / 1000, 1)}</td>
+      <td>${tot ? avaN((c + q) / tot * 100, 0) + " %" : "–"}</td><td><b>${avaN(k26 / 1000, 1)}</b></td><td>${f && k26 ? avaDelta(k26, f) : ""}</td></tr>`; }).join("");
+  const table = `<table class="ava-t"><thead><tr><th>Origen</th><th>Pedido 2025<br><small>t</small></th><th>Confirmado 2025<br><small>t</small></th><th>En espera 2025<br><small>t</small></th><th>Cancelado 2025<br><small>t</small></th><th>% no confirmado</th><th>Volado 2026<br><small>t, como GSA</small></th><th>2026 vs confirmado 2025</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><td>Total</td><td>${avaN((T[0] + T[1] + T[2]) / 1000, 1)}</td><td>${avaN(T[1] / 1000, 1)}</td><td>${avaN(T[2] / 1000, 1)}</td><td>${avaN(T[0] / 1000, 1)}</td><td>${avaN((T[0] + T[2]) / (T[0] + T[1] + T[2]) * 100, 0)} %</td><td>${avaN(T26 / 1000, 1)}</td><td>${avaDelta(T26, T[1])}</td></tr></tfoot></table>`;
+  const chart = avaBarChart(AVA_MONTHS.slice(0, 6), [
+    { name: "2025 confirmado (Avianca directo)", color: AVA_GREY, vals: AVA_CAP142.months.map(m => m[1]) },
+    { name: "2025 en espera o cancelado", color: "#e3b3b5", vals: AVA_CAP142.months.map(m => m[0] + m[2]) },
+    { name: "2026 volado como GSA", color: AVA_RED, vals: [1, 2, 3, 4, 5, 6].map(m => avaSum(r26.filter(r => r.month === m)).kg) },
+  ], { div: 1000, unit: " t", h: 300, w: 560 });
+  const tr = AVA_CAP142.reasons.reduce((a, r) => a + r[1], 0);
+  const reasons = `<table class="ava-t"><thead><tr><th>Motivo en iCargo (guías no confirmadas)</th><th>Veces</th><th class="barh"></th></tr></thead><tbody>
+    ${AVA_CAP142.reasons.map(([m, n]) => `<tr><td>${esc(m)}</td><td>${n}</td><td class="barc"><span class="bar" style="width:${n / AVA_CAP142.reasons[0][1] * 100}%;background:${AVA_GREY}"></span></td></tr>`).join("")}</tbody></table>
+    <div class="ava-sub">Una guía puede tener más de un motivo (${tr} motivos en total).</div>`;
+  return { table, chart, reasons };
+}
+
+function avaCapacity() {
+  const labels = AVA_TRAFFIC.map(t => `${AVA_MONTHS[t.m - 1]} ${String(t.y).slice(2)}`);
+  const chart = avaLineChart(labels, [
+    { name: "Capacidad ofrecida (ATK) vs año anterior", color: AVA_RED, vals: AVA_TRAFFIC.map(t => t.atk) },
+    { name: "Carga transportada (RTK) vs año anterior", color: AVA_INK, vals: AVA_TRAFFIC.map(t => t.rtk) },
+  ], { unit: " %", dec: 1, h: 300, w: 560 });
+  const lf = avaLineChart(labels, [{ name: "Ocupación (load factor)", color: "#3b7dd8", vals: AVA_TRAFFIC.map(t => t.lf) }], { unit: " %", dec: 1, h: 220, w: 560 });
+  const am = AVA_MONTHS.slice(0, 12);
+  const alloc = avaBarChart(am, [
+    { name: "Allocation 2025", color: AVA_GREY, vals: AVA_ALLOC[2025].kg },
+    { name: "Allocation 2026", color: AVA_RED, vals: AVA_ALLOC[2026].kg },
+  ], { div: 1000, unit: " t/semana", h: 300, w: 560 });
+  const rate = avaLineChart(am, [
+    { name: "Tarifa 2025", color: AVA_GREY, vals: AVA_ALLOC[2025].rate },
+    { name: "Tarifa 2026", color: AVA_RED, vals: AVA_ALLOC[2026].rate },
+  ], { unit: " USD/kg", dec: 2, h: 220, w: 560 });
+  const n = AVA_ALLOC[2026].kg.length - 1;
+  const allocTxt = `Noviembre: ${avaN(AVA_ALLOC[2026].kg[n] / 1000, 0)} t por semana vs ${avaN(AVA_ALLOC[2025].kg[n] / 1000, 0)} t en 2025 (${avaN((AVA_ALLOC[2026].kg[n] / AVA_ALLOC[2025].kg[n] - 1) * 100, 0)} %), con tarifa ${avaN(AVA_ALLOC[2026].rate[n], 2)} vs ${avaN(AVA_ALLOC[2025].rate[n], 2)} USD/kg (+${avaN((AVA_ALLOC[2026].rate[n] / AVA_ALLOC[2025].rate[n] - 1) * 100, 0)} %).`;
+  return { chart, lf, alloc, rate, allocTxt };
+}
+
+function renderAva() {
+  if (!ava) { avaEls.report.innerHTML = ""; return; }
+  const year = avaYear(), cut = avaCutMonth(year), all = avaRows();
+  const cur = all.filter(r => r.year === year), prev = avaYearRows(all, year - 1, cut);
+  const country = avaEls.country.value === "ALL" ? "Todos los orígenes de Asia" : avaEls.country.value;
+  const head = `<div class="ava-head">
+      <div class="ava-title"><h1>Revisión Avianca · Carga desde Asia</h1><p>${year}${cut < 12 ? ` (ene–${AVA_MONTHS[cut - 1].toLowerCase()})` : ""} vs ${year - 1} · ${esc(country)} · uso interno</p></div>
+      <div class="ava-logos"><img src="../airline-reports/img/avianca-cargo.png" alt="Avianca Cargo"><span></span><img src="../airline-reports/img/gsa-force.png" alt="GSA Force"></div></div>`;
+  if (!cur.length) { avaEls.report.innerHTML = `<div class="ava-page">${head}<div class="ava-body"><div class="ava-card">No hay guías para este año y origen.</div></div></div>`; return; }
+  const cn = avaChina(ava.rows, year), bg = avaBeforeGsa(ava.rows), cap = avaCapacity();
+  avaEls.report.innerHTML = `<div class="ava-page">${head}<div class="ava-body">
+    ${avaKpis(cur, prev, year, cut)}
+    <div class="ava-card"><h2>1. Cuánto se queda en Avianca y cuánto en la interlínea <small>por año · USD</small></h2>${avaYearTable(all)}
+      <div class="ava-sub">Cada guía tiene dos tramos: la interlínea lleva la carga de Asia al punto de conexión y Avianca/Tampa (QT) la lleva desde ahí a Latinoamérica.</div></div>
+    <div class="ava-card"><h2>USD por kilo, mes a mes <small>Avianca, interlínea y profit · ${esc(country)}</small></h2>${avaMonthChart(all)}</div>
+    <div class="ava-card"><h2>2. Interlíneas <small>toneladas y tarifa interlínea (costo del tramo / kilos) · ${year} vs ${year - 1}${cut < 12 ? " mismos meses" : ""}</small></h2>${avaCarrierTable(cur, prev, year)}</div>
+    <div class="ava-card"><h2>3. Por dónde sacamos la carga <small>punto de conexión con Avianca · toneladas por año</small></h2>${avaViaTable(all, year)}</div>
+    <div class="ava-card"><h2>4. Top destinos de cada país <small>${year} · toneladas y lo que se paga a Avianca por kilo</small></h2>${avaTopDest(cur)}</div>
+    ${cn.has ? `<div class="ava-card"><h2>5. Avianca China – Hong Kong – Macao <small>${year}${cut < 12 ? " (meses cerrados y el actual)" : ""} · siempre los tres, sin el filtro de país</small></h2>${cn.chart}${cn.table}</div>` : ""}
+    <div class="ava-card"><h2>6. Antes de ser GSA: Japón, Corea, Taiwán y Vietnam <small>ene–jun 2025 (Avianca directo, iCargo) vs ene–jun 2026 (nosotros como GSA)</small></h2>
+      ${bg.table}<div class="ava-two" style="margin-top:16px"><div><div class="ava-sub" style="margin-top:0">Toneladas por mes</div>${bg.chart.replace('viewBox="0 0 900 220"', 'viewBox="0 0 900 220"')}</div><div>${bg.reasons}</div></div>
+      <div class="ava-sub">2025 = archivos CAP142 de iCargo: guías 729 de Avianca, peso cobrable, por estado de la reserva. 2026 = CargoSystem, mismos orígenes y meses. Son fuentes distintas, así que la comparación es aproximada.</div></div>
+    <div class="ava-card"><h2>7. Capacidad de carga de Avianca <small>total de la red · Traffic Reports mensuales de Avianca Group</small></h2>
+      <div class="ava-two"><div>${cap.chart}</div><div>${cap.lf}
+        <div class="ava-sub">Mayo 2026 vs mayo 2025: 53.556 vs 47.706 toneladas (+12,3 %), capacidad +7,1 %, 987 vs 810 salidas, 9 cargueros A330F (7 en mayo 2025). Avianca publicó hasta mayo 2026; no publica la capacidad por ruta.</div></div></div></div>
+    <div class="ava-card"><h2>8. Allocation MAD → BOG <small>kilos por semana y tarifa · presentación GoCargo (oct 2026)</small></h2>
+      <div class="ava-two"><div>${cap.alloc}</div><div>${cap.rate}<div class="ava-sub">${cap.allocTxt} La capacidad total de Avianca crece, pero el allocation en Madrid baja.</div></div></div></div>
+    <div class="ava-card ava-miss"><h2>Falta para completar la revisión</h2><ul>
+      <li><b>Allocation de las demás rutas</b> (BCN, LAX, MIA, JFK…) por mes: solo hay MAD → BOG.</li>
+      <li><b>Allocation que Avianca no cumple:</b> lo comprometido por semana, para cruzarlo con lo volado.</li>
+      <li><b>Cumplimiento de Cathay:</b> qué se comprometió (kilos o allocation) y para qué período.</li>
+      <li><b>Vuelos y capacidad de Avianca por ruta,</b> antes y ahora: Avianca solo publica el total.</li></ul></div>
+    <div class="ava-notes"><b>Se queda en Avianca</b> = costo de los tramos QT/AV de la guía. <b>Interlínea</b> = costo de los demás tramos. <b>Profit</b> = profit de la guía en CargoSystem.
+      Todo por kilo cobrable (CHW) y ponderado por kilos. GSAs GF-AV-* y GF-6R-* de Asia (sin Chile ni República Dominicana), sin Budget, todos los estados, por fecha del primer vuelo.
+      Montos en USD. Fuente: CargoSystem (GSA Force), Traffic Reports de Avianca Group, iCargo CAP142 y presentación GoCargo.</div>
+  </div></div>`;
+}
+
+const avaTip = document.createElement("div");
+avaTip.className = "m7-tip";
+avaTip.hidden = true;
+document.body.appendChild(avaTip);
+avaEls.report.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { avaTip.hidden = true; return; }
+  avaTip.textContent = t.getAttribute("data-tip");
+  avaTip.hidden = false;
+  avaTip.style.left = `${Math.min(e.clientX + 14, window.innerWidth - avaTip.offsetWidth - 8)}px`;
+  avaTip.style.top = `${e.clientY + 14}px`;
+});
+avaEls.report.addEventListener("mouseleave", () => { avaTip.hidden = true; });
+
+async function loadAva() {
+  const seq = ++avaSeq;
+  avaEls.note.textContent = "Cargando las guías de Asia desde CargoSystem…";
+  els.status.textContent = "Loading";
+  try {
+    const params = new URLSearchParams({ email: user().email || "" });
+    const response = await fetch(`${API_BASE}/api/airline_reports/avianca_asia?${params}`, { headers: { "x-api-key": API_KEY } });
+    const body = await response.json();
+    if (seq !== avaSeq) return;
+    if (!response.ok) throw new Error(response.status === 404 ? "Falta publicar la versión nueva de la API." : (body.detail || "No se pudo cargar el reporte"));
+    ava = body;
+    const years = [...new Set(ava.rows.map(r => r.year))].sort((a, b) => b - a);
+    fillSelect(avaEls.year, years.map(y => ({ value: String(y), label: String(y) })), String(years[0]));
+    const countries = [...avaBy(ava.rows, r => avaCountryOf(r.gsa))].sort((a, b) => avaSum(b[1]).kg - avaSum(a[1]).kg).map(([c]) => c);
+    fillSelect(avaEls.country, [{ value: "ALL", label: "Todos" }, ...countries.map(c => ({ value: c, label: c }))], "ALL");
+    avaEls.note.textContent = "Uso interno: muestra costos y profit. Asia vendida en Avianca (GSAs GF-AV y GF-6R de Asia) desde CargoSystem.";
+    renderAva();
+    els.status.textContent = "Live";
+  } catch (error) {
+    if (seq !== avaSeq) return;
+    ava = null;
+    renderAva();
+    avaEls.note.textContent = error.message;
+    els.status.textContent = "Error";
+  }
+}
+function avaFileName(ext) { return `Revision Avianca Asia ${avaYear()}${avaEls.country.value === "ALL" ? "" : " " + avaEls.country.value}.${ext}`; }
+async function exportAvaPdf() {
+  if (!ava || !window.jspdf || !window.html2canvas) return;
+  const page = avaEls.report.querySelector(".ava-page");
+  if (!page) return;
+  avaEls.note.textContent = "Armando el PDF…";
+  avaEls.report.classList.add("m7-printing");
+  try {
+    const canvas = await html2canvas(page, { backgroundColor: "#ffffff", scale: 2, useCORS: true, windowWidth: 1240 });
+    const w = canvas.width / 2, h = canvas.height / 2;
+    const doc = new window.jspdf.jsPDF({ orientation: w > h ? "landscape" : "portrait", unit: "px", format: [w, h], hotfixes: ["px_scaling"] });
+    doc.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, w, h);
+    doc.save(avaFileName("pdf"));
+    avaEls.note.textContent = "PDF listo.";
+  } finally {
+    avaEls.report.classList.remove("m7-printing");
+  }
+}
+async function exportAvaExcel() {
+  if (!ava || !window.ExcelJS) return;
+  const book = new ExcelJS.Workbook();
+  const year = avaYear(), cut = avaCutMonth(year), all = avaRows(), cur = all.filter(r => r.year === year), prev = avaYearRows(all, year - 1, cut);
+  const sheet = (name, cols, rows) => {
+    const s = book.addWorksheet(name, { views: [{ state: "frozen", ySplit: 1 }] });
+    s.columns = cols.map(c => ({ header: c.h, key: c.k, width: c.w || 13, style: c.f ? { numFmt: c.f } : {} }));
+    rows.forEach(r => { const row = s.addRow(r); if (r._bold) row.font = { bold: true }; });
+    s.getRow(1).eachCell(c => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD71920" } }; });
+    return s;
+  };
+  const money = [{ h: "Toneladas", k: "t", f: "#,##0.0" }, { h: "Guías", k: "awbs", w: 8 }, { h: "Venta USD", k: "sales", f: "#,##0" }, { h: "Avianca USD", k: "cav", f: "#,##0" },
+    { h: "Interlínea USD", k: "cint", f: "#,##0" }, { h: "Profit USD", k: "profit", f: "#,##0" }, { h: "% costo a Avianca", k: "avShare", f: "0.0%" },
+    { h: "Venta USD/kg", k: "salk", f: "0.00" }, { h: "Avianca USD/kg", k: "avk", f: "0.00" }, { h: "Interlínea USD/kg", k: "intk", f: "0.00" }, { h: "Profit USD/kg", k: "prk", f: "0.00" }];
+  const years = [...new Set(all.map(r => r.year))].sort();
+  sheet("Por año", [{ h: "Año", k: "y", w: 8 }, ...money], years.map(y => ({ y, ...avaSum(all.filter(r => r.year === y)) })));
+  const keys = [...new Set(all.map(r => r.year * 100 + r.month))].sort((a, b) => a - b);
+  sheet("Por mes", [{ h: "Año", k: "y", w: 7 }, { h: "Mes", k: "m", w: 7 }, ...money], keys.map(k => ({ y: Math.floor(k / 100), m: AVA_MONTHS[k % 100 - 1], ...avaSum(all.filter(r => r.year * 100 + r.month === k)) })));
+  const cs = [...new Set(all.map(r => r.carrier))];
+  sheet("Interlíneas", [{ h: "Interlínea", k: "c", w: 8 }, { h: "Nombre", k: "n", w: 22 }, ...years.flatMap(y => [{ h: `Toneladas ${y}`, k: `t${y}`, f: "#,##0.0" }, { h: `Tarifa ${y} USD/kg`, k: `r${y}`, f: "0.00", w: 16 }])],
+    cs.map(c => { const o = { c, n: AVA_CARRIER[c] || "" }; years.forEach(y => { const s = avaSum(all.filter(r => r.carrier === c && r.year === y)); o[`t${y}`] = s.kg ? s.t : null; o[`r${y}`] = s.intk; }); return o; })
+      .sort((a, b) => (b[`t${year}`] || 0) - (a[`t${year}`] || 0)));
+  const vias = [...new Set(all.map(r => r.via || "–"))];
+  sheet("Conexiones", [{ h: "Conexión", k: "v", w: 10 }, ...years.map(y => ({ h: `Toneladas ${y}`, k: `t${y}`, f: "#,##0.0" }))],
+    vias.map(v => { const o = { v }; years.forEach(y => { const s = avaSum(all.filter(r => (r.via || "–") === v && r.year === y)); o[`t${y}`] = s.kg ? s.t : null; }); return o; }).sort((a, b) => (b[`t${year}`] || 0) - (a[`t${year}`] || 0)));
+  const td = [];
+  [...avaBy(cur, r => avaCountryOf(r.gsa))].forEach(([c, rs]) => { const T = avaSum(rs).kg;
+    [...avaBy(rs, r => r.des)].map(([d, drs]) => ({ d, s: avaSum(drs) })).sort((a, b) => b.s.kg - a.s.kg).forEach((x, i) => td.push({ c, i: i + 1, d: x.d, t: x.s.t, sh: x.s.kg / T, avk: x.s.avk, prk: x.s.prk })); });
+  sheet(`Destinos ${year}`, [{ h: "País", k: "c", w: 12 }, { h: "Ranking", k: "i", w: 8 }, { h: "Destino", k: "d", w: 9 }, { h: "Toneladas", k: "t", f: "#,##0.0" }, { h: "% del país", k: "sh", f: "0.0%" }, { h: "Avianca USD/kg", k: "avk", f: "0.00" }, { h: "Profit USD/kg", k: "prk", f: "0.00" }], td);
+  sheet("Antes de ser GSA", [{ h: "Origen", k: "o", w: 8 }, { h: "Cancelado 2025 kg", k: "c", f: "#,##0" }, { h: "Confirmado 2025 kg", k: "f", f: "#,##0" }, { h: "En espera 2025 kg", k: "q", f: "#,##0" }, { h: "Volado ene-jun 2026 kg", k: "k26", f: "#,##0", w: 20 }],
+    Object.entries(AVA_CAP142.origins).map(([o, [c, f, q]]) => ({ o, c, f, q, k26: avaSum(ava.rows.filter(r => r.ori === o && r.year === 2026 && r.month <= 6)).kg })));
+  sheet("Capacidad Avianca", [{ h: "Año", k: "y", w: 7 }, { h: "Mes", k: "m", w: 7 }, { h: "ATK vs año anterior %", k: "atk", f: "0.0", w: 20 }, { h: "RTK vs año anterior %", k: "rtk", f: "0.0", w: 20 }, { h: "Ocupación %", k: "lf", f: "0.0" }, { h: "Cargueros", k: "fr", w: 10 }],
+    AVA_TRAFFIC.map(t => ({ ...t, m: AVA_MONTHS[t.m - 1] })));
+  sheet("Allocation MAD-BOG", [{ h: "Mes", k: "m", w: 7 }, { h: "2025 kg/semana", k: "a", f: "#,##0", w: 15 }, { h: "2026 kg/semana", k: "b", f: "#,##0", w: 15 }, { h: "Tarifa 2025", k: "ra", f: "0.00" }, { h: "Tarifa 2026", k: "rb", f: "0.00" }],
+    AVA_MONTHS.map((m, i) => ({ m, a: AVA_ALLOC[2025].kg[i], b: AVA_ALLOC[2026].kg[i] ?? null, ra: AVA_ALLOC[2025].rate[i], rb: AVA_ALLOC[2026].rate[i] ?? null })));
+  sheet("Datos", [{ h: "Año", k: "year", w: 7 }, { h: "Mes", k: "month", w: 6 }, { h: "País", k: "pais", w: 11 }, { h: "GSA", k: "gsa", w: 14 }, { h: "Origen", k: "ori", w: 8 }, { h: "Conexión", k: "via", w: 9 }, { h: "Destino", k: "des", w: 8 },
+    { h: "Interlínea", k: "carrier", w: 9 }, { h: "Guías", k: "awbs", w: 7 }, { h: "Kilos (CHW)", k: "kg", f: "#,##0" }, { h: "Venta USD", k: "sales", f: "#,##0" }, { h: "Avianca USD", k: "cost_av", f: "#,##0" }, { h: "Interlínea USD", k: "cost_int", f: "#,##0" }, { h: "Profit USD", k: "profit", f: "#,##0" }],
+    all.map(r => ({ ...r, pais: avaCountryOf(r.gsa) })));
+  const buffer = await book.xlsx.writeBuffer();
+  downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), avaFileName("xlsx"));
+}
+avaEls.year.addEventListener("change", renderAva);
+avaEls.country.addEventListener("change", renderAva);
+document.getElementById("avaPdfBtn").addEventListener("click", exportAvaPdf);
+document.getElementById("avaExcelBtn").addEventListener("click", exportAvaExcel);
+
+async function checkInternalAccess() {
+  const u = user();
+  const email = u && u.email ? u.email : "";
+  if (!email) { window.location.href = "https://dataforce.gsaforce.com/"; return; }
+  try {
+    const response = await fetch(`${API_BASE}/api/user_modules?email=${encodeURIComponent(email)}`, { headers: { "x-api-key": API_KEY } });
+    if (!response.ok) throw new Error("Permission check failed");
+    const access = await response.json();
+    const modules = (access.modules || []).map(m => String(m).toLowerCase().replace(/-/g, "_"));
+    if (!modules.includes("internal_report")) { showNoAccess("Your account is signed in, but this module has not been assigned to you."); return; }
+    document.getElementById("userLabel").textContent = u.name || email;
+    avaEls.view.hidden = false;
+    loadAva();
+  } catch (e) {
+    showNoAccess("We could not verify your access. Please try again or contact an administrator.");
+  }
+}
+checkInternalAccess();
+</script>
+</body>
+</html>

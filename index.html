@@ -123,6 +123,7 @@ main { display:flex; flex-direction:column; align-items:center; justify-content:
 .card-check-rates { --card-accent:#7c3aed; --card-icon-bg:#f3e8ff; }
 .card-cod { --card-accent:#b91c1c; --card-icon-bg:#fef2f2; }
 .card-airline-reports { --card-accent:#548235; --card-icon-bg:#e2efda; }
+.card-internal-report { --card-accent:#7c2d12; --card-icon-bg:#fbe7df; }
 .card-awb-recovery { --card-accent:#0f766e; --card-icon-bg:#e6f5f3; }
 .card-finance { --card-accent:#0f766e; --card-icon-bg:#e6f5f3; }
 .card-jet-fuel { --card-accent:#1a3360; --card-icon-bg:#edf4fb; }
@@ -284,6 +285,12 @@ main { display:flex; flex-direction:column; align-items:center; justify-content:
         <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#548235" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5z"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h3"/></svg></div>
         <div><div class="card-name">Airline Reports</div><div class="card-desc">Weekly report for the airline by flight and station</div></div>
         <div class="card-arrow"><svg viewBox="0 0 10 10" fill="none" stroke="#548235" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h6M5.5 2.5L8 5l-2.5 2.5"/></svg></div>
+      </a>
+
+      <a class="card card-internal-report" href="https://dataforce.gsaforce.com/internal-report/">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg></div>
+        <div><div class="card-name">Internal Report</div><div class="card-desc">Internal reviews with costs and profit</div></div>
+        <div class="card-arrow"><svg viewBox="0 0 10 10" fill="none" stroke="#7c2d12" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h6M5.5 2.5L8 5l-2.5 2.5"/></svg></div>
       </a>
 
       <a class="card card-awb-recovery" href="https://dataforce.gsaforce.com/finance/awb-recovery/">
@@ -499,6 +506,7 @@ async function applyModulePermissions() {
       'check_rates': '.card-check-rates',
       'cod': '.card-cod',
       'airline_reports': '.card-airline-reports',
+      'internal_report': '.card-internal-report',
       'awb_recovery': '.card-awb-recovery',
       'finance': '.card-finance',
       'jet_fuel': '.card-jet-fuel',
