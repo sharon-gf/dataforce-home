@@ -1127,7 +1127,10 @@ async function runUpload() {
       const unit = r => r.unit === "L" ? "lb" : "kg";
       const lines = (data.rows || []).map(r => {
         const notes = [...new Set(r.notes || [])];
-        const kilos = r.chargeable == null ? `${r.gross} ${unit(r)} gross, no chargeable printed` : `${r.gross} / ${r.chargeable} ${unit(r)}`;
+        const money = [r.weight_charge != null ? `weight charge ${r.weight_charge}` : "", r.due_agent != null ? `due agent ${r.due_agent}` : "",
+          r.due_carrier != null ? `due carrier ${r.due_carrier}` : "", r.dg ? "DG" : ""].filter(Boolean).join(", ");
+        const kilos = (r.chargeable == null ? `${r.gross} ${unit(r)} gross, no chargeable printed` : `${r.gross} / ${r.chargeable} ${unit(r)}`)
+          + (r.origin ? ` from ${r.origin}` : "") + (money ? ` · ${money}` : "");
         return { awb: r.awb, text: [kilos, ...notes, r.source ? `in ${r.source.split(" > ").slice(1).join(" > ")}` : ""].filter(Boolean).join(" · "), warn: notes.length > 0, bad: r.chargeable == null };
       });
       (data.problems || []).forEach(p => {
