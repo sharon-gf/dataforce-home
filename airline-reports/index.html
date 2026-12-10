@@ -817,6 +817,7 @@
         <div class="field"><label for="avYear">Year</label><select id="avYear"></select></div>
         <div class="field"><label for="avWeek">Report week</label><select id="avWeek"></select></div>
         <label class="av-chk"><input type="checkbox" id="avPrev" autocomplete="off"> <span id="avPrevLbl">Mostrar año anterior</span></label>
+        <label class="av-chk"><input type="checkbox" id="avOldFirst" autocomplete="off"> Semana más antigua primero</label>
         <span class="spacer"></span>
         <button class="tool-btn primary" id="avExcelBtn" type="button">Export Excel</button>
         <button class="tool-btn" id="avPdfBtn" type="button">Export PDF</button>
@@ -1977,13 +1978,19 @@ function avReportWeek() {
   return av ? Number(avEls.week.value) || av.last_closed_week || av.last_week : 0;
 }
 
-// 3 dec review: the latest week first, on the left.
-function avWeeks() {
+// 3 dec review: the latest week first, on the left. 10 dec, cony: a checkbox puts the oldest
+// week first instead (remembered in this browser). The charts always go from W1 to the right.
+let avOldFirst = localStorage.getItem("av_old_first") === "1";
+function avWeeksDesc() {
   return Array.from({ length: avReportWeek() }, (_, i) => avReportWeek() - i);
 }
-function avWeeksAsc() {
-  return avWeeks().slice().reverse();
+function avWeeks() {
+  return avOldFirst ? avWeeksAsc() : avWeeksDesc();
 }
+function avWeeksAsc() {
+  return avWeeksDesc().reverse();
+}
+function avRangeTxt() { return avOldFirst ? `W1 a W${avReportWeek()}` : `W${avReportWeek()} a W1`; }
 // 3 dec review: the previous year is hidden unless asked for.
 let avShowPrev = false;
 function avYears() {
@@ -2063,7 +2070,7 @@ function avYearTable(year) {
     body += `<tr class="row ${r.cls}" style="--sec:${color}"><td class="yr">${year}</td><td class="lbl">${esc(r.label)}</td>${cells}<td class="fl">${flights}</td></tr>`;
   });
   const isCur = year === av.year;
-  return `<section class="avdoc-sec"><div class="avdoc-title"><h3>${year}</h3><span>Toneladas por semana · W${rw} a W1</span>${isCur ? `<span class="tag">W${rw} destacada</span>` : ""}</div>
+  return `<section class="avdoc-sec"><div class="avdoc-title"><h3>${year}</h3><span>Toneladas por semana · ${avRangeTxt()}</span>${isCur ? `<span class="tag">W${rw} destacada</span>` : ""}</div>
     <div class="av-scroll"><table class="av-table">${head}<tbody>${body}</tbody></table></div></section>`;
 }
 
@@ -2270,7 +2277,7 @@ function avRgb(hex) { const n = parseInt(hex.replace("#", ""), 16); return [(n >
 
 function avPdfTable(doc, startY, head, rows, withFlights) {
   const weeks = avWeeks();
-  const nowCol = 2;  // the report week column, first on the left
+  const nowCol = 2 + weeks.indexOf(avReportWeek());  // the report week column (first or last)
   const pageWidth = doc.internal.pageSize.getWidth();
   const usable = pageWidth - 20 - 11 - 33 - (withFlights ? 17 : 0);
   const weekWidth = usable / Math.max(1, weeks.length);
@@ -2438,7 +2445,7 @@ async function exportAviancaPdf() {
   avYears().forEach((year, i) => {
     if (i) doc.addPage();
     let y = avPdfHeader(doc, subtitle);
-    y = avPdfSectionTitle(doc, y + 3, String(year), `Toneladas por semana · W${lastWeek} a W1${year === av.year ? ` · W${lastWeek} destacada` : ""}`);
+    y = avPdfSectionTitle(doc, y + 3, String(year), `Toneladas por semana · ${avRangeTxt()}${year === av.year ? ` · W${lastWeek} destacada` : ""}`);
     avPdfTable(doc, y, [...head("Year", "Item"), year === av.year ? `Vuelos W${lastWeek}` : ""], avPdfYearRows(year), true);
   });
   doc.addPage();
@@ -2456,11 +2463,19 @@ async function exportAviancaPdf() {
 }
 
 document.getElementById("avPrev").addEventListener("change", e => { avShowPrev = e.target.checked; renderAvianca(); });
+document.getElementById("avOldFirst").checked = avOldFirst;
+document.getElementById("avOldFirst").addEventListener("change", e => { avOldFirst = e.target.checked; localStorage.setItem("av_old_first", avOldFirst ? "1" : "0"); renderAvianca(); });
 avEls.year.addEventListener("change", () => { avEls.week.value = ""; loadAvianca(); });
 avEls.week.addEventListener("change", renderAvianca);
 avEls.report.addEventListener("change", event => { if (event.target.matches("input[data-line]")) saveAviancaManual(event.target); });
-document.getElementById("avExcelBtn").addEventListener("click", exportAviancaExcel);
-document.getElementById("avPdfBtn").addEventListener("click", exportAviancaPdf);
+// 10 dec, cony: the order checkbox is only for looking; what is sent (PDF, Excel) always has the latest week first.
+async function avExportLatestFirst(fn) {
+  const keep = avOldFirst;
+  avOldFirst = false;
+  try { await fn(); } finally { avOldFirst = keep; }
+}
+document.getElementById("avExcelBtn").addEventListener("click", () => avExportLatestFirst(exportAviancaExcel));
+document.getElementById("avPdfBtn").addEventListener("click", () => avExportLatestFirst(exportAviancaPdf));
 
 // ---------------------------------------------------------------------------
 // UPS Weekly Report (23 nov, cony). The report that is sent every Monday or
