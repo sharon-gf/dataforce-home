@@ -835,8 +835,9 @@ const AVA_COUNTRY = { CHINA: "China", HKG: "Hong Kong", MFM: "Macao", JP: "Japan
 const AVA_CARRIER = { ET: "Ethiopian", CX: "Cathay Pacific", CZ: "China Southern", TW: "T'way", TK: "Turkish", JL: "Japan Airlines", QR: "Qatar", KZ: "Nippon Cargo",
   EK: "Emirates", AA: "American", CI: "China Airlines", CA: "Air China", NH: "ANA", EY: "Etihad", YP: "Air Premia", VN: "Vietnam Airlines", AC: "Air Canada",
   JX: "Starlux", GG: "Sky Lease", KE: "Korean Air", QT: "Avianca (no interline)", "6R": "AeroUnión" };
-const AVA_RED = "#d71920", AVA_DK = "#8c1016", AVA_GREY = "#8d9096", AVA_INK = "#25282c", AVA_BLUE = "#3b7dd8", AVA_GREEN = "#2f9e6e";
-const AVA_COLORS = ["#d71920", "#25282c", "#e8a33d", "#3b7dd8", "#2f9e6e", "#8d5cc4", "#9aa0a6"];
+// 10 dec, cony: charts only in Avianca red tones.
+const AVA_RED = "#d71920", AVA_DK = "#8c1016", AVA_LT = "#ee8a8e", AVA_PALE = "#f6c6c8", AVA_GREY = "#8d9096", AVA_INK = "#25282c";
+const AVA_COLORS = [AVA_RED, AVA_DK, AVA_LT];
 // Avianca Group monthly Traffic Reports (ir.avianca.com, Operating results), cargo segment, published up to May 2026.
 // atk/rtk = change vs the same month of the year before (%), lf = load factor (%), fr = freighters in service.
 const AVA_TRAFFIC = [
@@ -954,7 +955,7 @@ function avaLineChart(labels, series, opts = {}) {
 }
 // Bar chart: groups of bars per label; stacked = one bar per label with the series stacked.
 function avaBarChart(labels, series, opts = {}) {
-  const W = opts.w || 900, H = opts.h || 240, L = 54, R = 10, T = 14, B = 30;
+  const W = opts.w || 900, H = opts.h || 240, L = 54, R = opts.line ? 44 : 10, T = 14, B = 30;
   const tot = labels.map((_, i) => opts.stacked ? series.reduce((a, s) => a + (s.vals[i] || 0), 0) : Math.max(0, ...series.map(s => s.vals[i] || 0)));
   const hi = Math.max(1, ...tot) * 1.08;
   const y = v => T + (hi - v) / hi * (H - T - B);
@@ -972,7 +973,15 @@ function avaBarChart(labels, series, opts = {}) {
     }
     if (i % step === 0) svg += `<text class="ax" x="${cx}" y="${H - 9}" text-anchor="middle">${esc(lab)}</text>`;
   });
-  return svg + `<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/></svg>` + avaLegend(series);
+  if (opts.line) {
+    // Share line over the bars (10 dec, cony), read on the % scale at the right.
+    const ln = opts.line, hi2 = Math.max(10, ...ln.vals.filter(v => v != null)) * 1.12, y2 = v => T + (hi2 - v) / hi2 * (H - T - B);
+    for (let k = 0; k <= 4; k++) svg += `<text class="ax" x="${W - R + 6}" y="${y2(hi2 * k / 4) + 4}">${avaN(hi2 * k / 4, 0)} %</text>`;
+    const px = i => L + slot * (i + 0.5);
+    svg += `<path d="${ln.vals.map((v, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${y2(v).toFixed(1)}`).join("")}" fill="none" stroke="${ln.color}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    ln.vals.forEach((v, i) => { svg += `<circle cx="${px(i)}" cy="${y2(v)}" r="4" fill="${ln.color}" stroke="#fff" stroke-width="2" data-tip="${esc(`${labels[i]} · ${ln.name}: ${avaN(v, 1)} %`)}"/><text class="ax" x="${px(i)}" y="${y2(v) - 9}" text-anchor="middle" style="fill:${ln.color};font-weight:700">${avaN(v, 0)} %</text>`; });
+  }
+  return svg + `<line class="base" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/></svg>` + avaLegend(opts.line ? [...series, opts.line] : series);
 }
 
 // Total revenue − interline cost − net revenue Avianca = our profit.
@@ -1008,10 +1017,10 @@ function avaMonthChart(cur) {
   const keys = avaMonthKeys(cur);
   const sums = keys.map(k => avaSum(cur.filter(r => r.year * 100 + r.month === k)));
   return avaLineChart(keys.map(avaMonthLbl), [
-    { name: "Sales rate", color: AVA_BLUE, vals: sums.map(s => s.salk) },
-    { name: "Interline rate", color: AVA_INK, vals: sums.map(s => s.intk) },
+    { name: "Sales rate", color: AVA_DK, vals: sums.map(s => s.salk) },
+    { name: "Interline rate", color: AVA_LT, vals: sums.map(s => s.intk) },
     { name: "Net rate Avianca", color: AVA_RED, vals: sums.map(s => s.avk) },
-    { name: "Margin", color: AVA_GREEN, vals: sums.map(s => s.prk), thin: true },
+    { name: "Margin", color: AVA_GREY, vals: sums.map(s => s.prk), thin: true },
   ], { unit: " USD/kg", dec: 2 });
 }
 
@@ -1057,7 +1066,7 @@ function avaChina() {
   const cs = ["China", "Hong Kong", "Macao"];
   const rs = (ava?.rows || []).filter(r => cs.includes(avaCountryOf(r.gsa)));
   const cur = avaCur(rs), prev = avaPrev(rs), keys = avaMonthKeys(cur);
-  const chart = avaBarChart(keys.map(avaMonthLbl), cs.map((c, i) => ({ name: c, color: AVA_COLORS[i === 2 ? 2 : i], vals: keys.map(k => avaSum(cur.filter(r => r.year * 100 + r.month === k && avaCountryOf(r.gsa) === c)).kg) })), { div: 1000, unit: " t" });
+  const chart = avaBarChart(keys.map(avaMonthLbl), cs.map((c, i) => ({ name: c, color: AVA_COLORS[i], vals: keys.map(k => avaSum(cur.filter(r => r.year * 100 + r.month === k && avaCountryOf(r.gsa) === c)).kg) })), { div: 1000, unit: " t" });
   const line = (label, s, p) => `<tr><td><b>${label}</b></td><td>${avaN(s.t, 0)}</td><td>${avaN(p.t, 0)}</td><td>${avaDelta(s.kg, p.kg)}</td>${avaRateTd(s)}<td>${avaDelta(s.prk, p.prk)}</td><td>${avaUsd(s.cav)}</td></tr>`;
   const table = `<table class="ava-t"><thead><tr><th>Origin</th><th>Tons ${avaYearsLbl()}</th><th>Tons ${avaYearsLbl(-1)}</th><th>Var.</th>${AVA_RATE_TH}<th>Var. margin</th><th>Net revenue Avianca<br><small>USD</small></th></tr></thead>
     <tbody>${cs.map(c => line(c, avaSum(cur.filter(r => avaCountryOf(r.gsa) === c)), avaSum(prev.filter(r => avaCountryOf(r.gsa) === c)))).join("")}</tbody>
@@ -1078,12 +1087,12 @@ function avaBeforeGsa(all) {
     <tbody>${rows}</tbody><tfoot><tr><td>Total</td><td>${avaN(T26 / 1000, 1)}</td><td>${avaDelta(T26, T[1])}</td><td>${avaN((T[0] + T[1] + T[2]) / 1000, 1)}</td><td>${avaN(T[1] / 1000, 1)}</td><td>${avaN(T[2] / 1000, 1)}</td><td>${avaN(T[0] / 1000, 1)}</td><td>${avaN((T[0] + T[2]) / (T[0] + T[1] + T[2]) * 100, 0)} %</td></tr></tfoot></table>`;
   const chart = avaBarChart(AVA_MONTHS.slice(0, 6), [
     { name: "2026 flown as GSA", color: AVA_RED, vals: [1, 2, 3, 4, 5, 6].map(m => avaSum(r26.filter(r => r.month === m)).kg) },
-    { name: "2025 confirmed (Avianca direct)", color: AVA_GREY, vals: AVA_CAP142.months.map(m => m[1]) },
-    { name: "2025 queued or cancelled", color: "#e3b3b5", vals: AVA_CAP142.months.map(m => m[0] + m[2]) },
-  ], { div: 1000, unit: " t", h: 300, w: 560 });
+    { name: "2025 confirmed (Avianca direct)", color: AVA_DK, vals: AVA_CAP142.months.map(m => m[1]) },
+    { name: "2025 queued or cancelled", color: AVA_PALE, vals: AVA_CAP142.months.map(m => m[0] + m[2]) },
+  ], { div: 1000, unit: " t", h: 300, w: 560, line: { name: "% of 2025 requested not confirmed", color: AVA_INK, vals: AVA_CAP142.months.map(m => (m[0] + m[2]) / (m[0] + m[1] + m[2]) * 100) } });
   const tr = AVA_CAP142.reasons.reduce((a, r) => a + r[1], 0);
   const reasons = `<table class="ava-t"><thead><tr><th>Reason in iCargo (AWBs not confirmed)</th><th>Times</th><th class="barh"></th></tr></thead><tbody>
-    ${AVA_CAP142.reasons.map(([m, n]) => `<tr><td>${esc(m)}</td><td>${n}</td><td class="barc"><span class="bar" style="width:${n / AVA_CAP142.reasons[0][1] * 100}%;background:${AVA_GREY}"></span></td></tr>`).join("")}</tbody></table>
+    ${AVA_CAP142.reasons.map(([m, n]) => `<tr><td>${esc(m)}</td><td>${n}</td><td class="barc"><span class="bar" style="width:${n / AVA_CAP142.reasons[0][1] * 100}%;background:${AVA_LT}"></span></td></tr>`).join("")}</tbody></table>
     <div class="ava-sub">An AWB can have more than one reason (${tr} reasons in total).</div>`;
   return { table, chart, reasons };
 }
@@ -1102,19 +1111,19 @@ function avaCapacity() {
   const labels = AVA_TRAFFIC.map(t => `${AVA_MONTHS[t.m - 1]} ${String(t.y).slice(2)}`);
   const chart = avaLineChart(labels, [
     { name: "Capacity offered (ATK) vs year before", color: AVA_RED, vals: AVA_TRAFFIC.map(t => t.atk) },
-    { name: "Cargo carried (RTK) vs year before", color: AVA_INK, vals: AVA_TRAFFIC.map(t => t.rtk) },
+    { name: "Cargo carried (RTK) vs year before", color: AVA_DK, vals: AVA_TRAFFIC.map(t => t.rtk) },
   ], { unit: " %", dec: 1, h: 300, w: 560 });
-  const lf = avaLineChart(labels, [{ name: "Load factor", color: AVA_BLUE, vals: AVA_TRAFFIC.map(t => t.lf) }], { unit: " %", dec: 1, h: 220, w: 560 });
+  const lf = avaLineChart(labels, [{ name: "Load factor", color: AVA_RED, vals: AVA_TRAFFIC.map(t => t.lf) }], { unit: " %", dec: 1, h: 220, w: 560 });
   const mad = { 2026: avaMadWeekly(2026), 2025: avaMadWeekly(2025) };
   const alloc = avaLineChart(AVA_MONTHS, [
     { name: "Allocation 2026", color: AVA_RED, vals: AVA_ALLOC[2026].kg },
     { name: "We moved via MAD 2026", color: AVA_RED, vals: mad[2026], dash: true },
-    { name: "Allocation 2025", color: AVA_GREY, vals: AVA_ALLOC[2025].kg },
-    { name: "We moved via MAD 2025", color: AVA_GREY, vals: mad[2025], dash: true },
+    { name: "Allocation 2025", color: AVA_LT, vals: AVA_ALLOC[2025].kg },
+    { name: "We moved via MAD 2025", color: AVA_LT, vals: mad[2025], dash: true },
   ].map(s => ({ ...s, vals: s.vals.map(v => (v == null ? null : v / 1000)) })), { unit: " t/week", dec: 0, h: 300, w: 560 });
   const rate = avaLineChart(AVA_MONTHS, [
     { name: "Rate 2026", color: AVA_RED, vals: AVA_ALLOC[2026].rate },
-    { name: "Rate 2025", color: AVA_GREY, vals: AVA_ALLOC[2025].rate },
+    { name: "Rate 2025", color: AVA_LT, vals: AVA_ALLOC[2025].rate },
   ], { unit: " USD/kg", dec: 2, h: 220, w: 560 });
   const n = AVA_ALLOC[2026].kg.length - 1, a26 = AVA_ALLOC[2026].kg[n], a25 = AVA_ALLOC[2025].kg[n], m26 = mad[2026][n];
   const allocTxt = `${AVA_MONTHS[n]}: ${avaN(a26 / 1000, 0)} t per week vs ${avaN(a25 / 1000, 0)} t in 2025 (${avaN((a26 / a25 - 1) * 100, 0)} %), rate ${avaN(AVA_ALLOC[2026].rate[n], 2)} vs ${avaN(AVA_ALLOC[2025].rate[n], 2)} USD/kg.`
