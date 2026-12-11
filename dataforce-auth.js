@@ -46,6 +46,7 @@
     "industry_monitor",
     "quote",
     "vvi_charters",
+    "elal_panel",
     "upload",
     "customers",
     "admin"

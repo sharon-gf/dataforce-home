@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATAFORCE — El Al Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#e8eaee; --surface:#ffffff; --surface2:#f4f5f8; --border:#dde0e8;
+  --navy:#0d1f3c; --navy-hdr:#1a3360; --text1:#0d1f3c; --text2:#3d4f68; --text3:#8896aa;
+  --blue:#1a56db; --grid:#e7e7e7;
+  --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d;
+  --good-text:#006c10;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { min-height:100%; font-family:'Inter',sans-serif; background:var(--bg); color:var(--text1); font-size:12px; }
+header { background:var(--navy); padding:8px 16px; display:flex; align-items:center; gap:10px; border-radius:6px; margin:8px; }
+.logo-img { height:28px; }
+.hdr-mid { flex:1; text-align:center; }
+.hdr-module-name { font-size:18px; font-weight:500; color:#7aaed5; letter-spacing:.05em; }
+.hdr-module-sub { font-size:11px; font-weight:300; color:#7aaed5; letter-spacing:.05em; }
+.header-right { text-align:right; color:#7aaed5; font-size:10px; }
+.header-right b { display:block; color:#fff; font-size:12px; font-weight:500; }
+main { padding:0 8px 24px; display:flex; flex-direction:column; gap:8px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:12px 14px; }
+.card-hdr { display:flex; align-items:baseline; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+.card-title { font-size:13px; font-weight:600; color:var(--navy); }
+.card-sub { font-size:11px; color:var(--text3); }
+.spacer { flex:1; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+@media (max-width:1100px){ .row2 { grid-template-columns:1fr; } }
+
+/* calculator */
+.calc-form { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+.fld { display:flex; flex-direction:column; gap:3px; }
+.fld label { font-size:10px; color:var(--text2); font-weight:500; text-transform:uppercase; letter-spacing:.05em; }
+.fld input, .fld select { font:inherit; padding:6px 8px; border:1px solid var(--border); border-radius:5px; min-width:120px; background:#fff; }
+.btn { font:inherit; font-weight:600; padding:7px 14px; border-radius:5px; border:1px solid var(--blue); background:var(--blue); color:#fff; cursor:pointer; }
+.btn.ghost { background:#fff; color:var(--blue); }
+.btn:disabled { opacity:.5; cursor:default; }
+.verdict { margin-top:12px; padding:10px 12px; border-radius:6px; background:var(--surface2); border-left:4px solid var(--text3); font-size:13px; line-height:1.5; }
+.verdict.ok { border-left-color:var(--good); }
+.verdict.no { border-left-color:var(--critical); }
+.options { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+.opt { border:1px solid var(--border); border-radius:6px; padding:10px; }
+.opt.best { border-color:var(--good); box-shadow:0 0 0 1px var(--good) inset; }
+.opt h4 { font-size:12px; margin-bottom:6px; display:flex; gap:6px; align-items:center; }
+.opt .kv { display:flex; justify-content:space-between; padding:2px 0; color:var(--text2); }
+.opt .kv b { color:var(--text1); font-weight:500; }
+.opt .days { margin-top:6px; display:flex; gap:4px; flex-wrap:wrap; }
+.chip { font-size:10px; padding:2px 6px; border-radius:10px; background:var(--surface2); color:var(--text2); border:1px solid var(--border); }
+.chip.fit { background:#e7f6ea; border-color:#a9dcb2; color:var(--good-text); }
+.chip.full { background:#fbe9e9; border-color:#efb7b7; color:#9b1c1c; }
+
+/* occupancy board */
+.board-wrap { overflow-x:auto; }
+table.board { border-collapse:separate; border-spacing:2px; }
+table.board th { font-size:10px; font-weight:500; color:var(--text2); padding:2px 4px; white-space:nowrap; text-align:center; }
+table.board th.st { text-align:left; font-size:12px; color:var(--navy); font-weight:600; padding-right:8px; }
+td.cell { width:88px; min-width:88px; padding:5px 6px; border-radius:5px; background:var(--surface2); cursor:pointer; border:1px solid transparent; vertical-align:top; }
+td.cell:hover, td.cell.sel { border-color:var(--blue); }
+td.cell.nofly { background:repeating-linear-gradient(45deg,#f4f5f8,#f4f5f8 4px,#e9ecf1 4px,#e9ecf1 8px); cursor:default; color:var(--text3); text-align:center; }
+td.cell.nofly.warn { cursor:pointer; outline:2px solid var(--critical); }
+.cell .num { font-size:12px; font-weight:600; white-space:nowrap; }
+.cell .cap { font-size:10px; color:var(--text3); }
+.meter { height:6px; background:#e3e6ec; border-radius:3px; margin:4px 0 3px; overflow:hidden; position:relative; }
+.meter span { position:absolute; left:0; top:0; bottom:0; border-radius:3px; }
+.st-label { font-size:9.5px; color:var(--text2); white-space:nowrap; }
+.legend { display:flex; gap:12px; flex-wrap:wrap; font-size:10.5px; color:var(--text2); }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+
+/* tables */
+.tbl-wrap { overflow:auto; max-height:420px; }
+table.dt { width:100%; border-collapse:collapse; }
+table.dt th { position:sticky; top:0; background:var(--navy-hdr); color:#fff; font-weight:500; font-size:10.5px; padding:6px 7px; text-align:left; white-space:nowrap; }
+table.dt td { padding:5px 7px; border-bottom:1px solid var(--grid); white-space:nowrap; }
+table.dt tr:nth-child(even) td { background:#f6f7f9; }
+table.dt td.n, table.dt th.n { text-align:right; font-variant-numeric:tabular-nums; }
+table.dt tr.total td { font-weight:600; background:#eef1f6; }
+.badge { font-size:10px; padding:1px 6px; border-radius:9px; background:var(--surface2); border:1px solid var(--border); }
+.badge.best { background:#e7f6ea; border-color:#a9dcb2; color:var(--good-text); }
+.alert-list { display:flex; flex-direction:column; gap:6px; }
+.alert { padding:8px 10px; border-radius:5px; background:var(--surface2); border-left:4px solid var(--warning); line-height:1.45; }
+.alert.crit { border-left-color:var(--critical); }
+.alert b { font-weight:600; }
+.muted { color:var(--text3); }
+.cfg-grid { display:flex; gap:18px; flex-wrap:wrap; align-items:flex-end; }
+.cfg-grid .fld input { width:90px; min-width:90px; }
+.wd { display:flex; gap:6px; flex-wrap:wrap; }
+.wd label { font-size:11px; display:flex; gap:3px; align-items:center; text-transform:none; letter-spacing:0; font-weight:400; color:var(--text1); }
+#msg { font-size:11px; color:var(--text2); }
+details summary { cursor:pointer; font-weight:600; color:var(--navy); font-size:13px; }
+#loadOverlay { position:fixed; inset:0; background:rgba(232,234,238,.85); display:flex; align-items:center; justify-content:center; z-index:50; font-weight:600; color:var(--navy); letter-spacing:.08em; }
+</style>
+<link rel="stylesheet" href="../dataforce-shell.css">
+<script>window.DATAFORCE_SHELL = {"title":"El Al Panel","meta":[".hdr-meta-label","#hdrToday"],"statusText":"Ready"};</script>
+<script src="../dataforce-auth.js?v=session-compat-20261110"></script>
+<script src="../dataforce-shell.js"></script>
+</head>
+<body>
+<div id="loadOverlay">EL AL · CARGANDO…</div>
+
+<header>
+  <a href="/" aria-label="Volver a DATAFORCE"><img class="logo-img" src="../dataforce-logo.png" alt="DATAFORCE"></a>
+  <div class="hdr-mid">
+    <div class="hdr-module-name">EL AL · PANEL DE CONTROL</div>
+    <div class="hdr-module-sub">ESPACIO, RUTAS Y DECISIONES · MIA / JFK → TLV</div>
+  </div>
+  <div class="header-right"><span class="hdr-meta-label">Datos de CargoSystem al</span><b id="hdrToday">—</b></div>
+</header>
+
+<main>
+
+  <!-- 1. CALCULADORA -->
+  <section class="card">
+    <div class="card-hdr">
+      <span class="card-title">¿Cabe esta reserva?</span>
+      <span class="card-sub">Busca el primer vuelo con espacio por Miami y por Nueva York y dice cuál conviene.</span>
+    </div>
+    <div class="calc-form">
+      <div class="fld"><label for="cOrigin">Origen</label><select id="cOrigin"></select></div>
+      <div class="fld"><label for="cProduct">Producto</label>
+        <select id="cProduct">
+          <option value="berries">Berries</option>
+          <option value="carne">Carne</option>
+          <option value="salmon">Salmón</option>
+          <option value="otros">Otros</option>
+        </select></div>
+      <div class="fld"><label for="cKg">Kilos (CHW)</label><input id="cKg" type="number" min="1" step="1" value="5000"></div>
+      <div class="fld"><label for="cReady">Carga lista en origen</label><input id="cReady" type="date"></div>
+      <button class="btn" id="cGo">Revisar espacio</button>
+    </div>
+    <div id="calcOut"></div>
+  </section>
+
+  <!-- 2. OCUPACIÓN -->
+  <section class="card">
+    <div class="card-hdr">
+      <span class="card-title">Ocupación de los próximos vuelos</span>
+      <span class="card-sub" id="occSub"></span>
+      <span class="spacer"></span>
+      <div class="legend">
+        <span><i style="background:var(--good)"></i>Hay espacio (&lt; 75 %)</span>
+        <span><i style="background:var(--warning)"></i>Casi lleno (75–99 %)</span>
+        <span><i style="background:var(--serious)"></i>Lleno (100 %)</span>
+        <span><i style="background:var(--critical)"></i>Sobrevendido</span>
+      </div>
+    </div>
+    <div class="board-wrap"><table class="board" id="board"></table></div>
+    <div id="dayDetail" style="margin-top:10px"></div>
+  </section>
+
+  <div class="row2">
+    <!-- 3. VOLADAS VS RESERVADAS -->
+    <section class="card">
+      <div class="card-hdr">
+        <span class="card-title">Voladas vs. reservadas por semana</span>
+        <span class="card-sub">Semana actual a la izquierda. Uso = PMC volados ÷ capacidad de la semana.</span>
+      </div>
+      <div class="tbl-wrap" id="weekly"></div>
+    </section>
+
+    <!-- 4. ALERTAS -->
+    <section class="card">
+      <div class="card-hdr">
+        <span class="card-title">Alertas</span>
+        <span class="card-sub">Lo que hay que mirar hoy.</span>
+      </div>
+      <div class="alert-list" id="alerts"></div>
+    </section>
+  </div>
+
+  <!-- 5. RUTAS -->
+  <section class="card">
+    <div class="card-hdr">
+      <span class="card-title">¿Por dónde conviene mandar?</span>
+      <span class="card-sub">Guías voladas, rutas con más kilos primero. ★ = la salida (MIA o JFK) que deja más a El Al por kilo para ese origen.</span>
+      <span class="spacer"></span>
+      <div class="fld"><label for="rProduct">Producto</label>
+        <select id="rProduct">
+          <option value="">Todos</option>
+          <option value="berries">Berries</option>
+          <option value="carne">Carne</option>
+          <option value="salmon">Salmón</option>
+          <option value="otros">Otros</option>
+        </select></div>
+      <div class="fld"><label for="rDays">Período</label>
+        <select id="rDays">
+          <option value="30">Últimos 30 días</option>
+          <option value="90" selected>Últimos 90 días</option>
+          <option value="120">Últimos 120 días</option>
+        </select></div>
+    </div>
+    <div class="tbl-wrap" id="routes"></div>
+  </section>
+
+  <!-- 6. CONFIGURACIÓN -->
+  <section class="card">
+    <details id="cfgBox">
+      <summary>Configuración: capacidad, kilos por PMC y días sin vuelo</summary>
+      <div style="margin-top:10px" class="cfg-grid">
+        <div class="fld"><label for="capMIA">PMC por día MIA</label><input id="capMIA" type="number" min="0" step="0.5"></div>
+        <div class="fld"><label for="capJFK">PMC por día JFK</label><input id="capJFK" type="number" min="0" step="0.5"></div>
+        <div class="fld"><label for="kgBerries">Kg/PMC berries</label><input id="kgBerries" type="number" min="100" step="50"></div>
+        <div class="fld"><label for="kgCarne">Kg/PMC carne</label><input id="kgCarne" type="number" min="100" step="50"></div>
+        <div class="fld"><label for="kgSalmon">Kg/PMC salmón</label><input id="kgSalmon" type="number" min="100" step="50"></div>
+        <div class="fld"><label for="kgOtros">Kg/PMC otros</label><input id="kgOtros" type="number" min="100" step="50"></div>
+        <div class="fld"><label>Días sin vuelo</label><div class="wd" id="wdBox"></div></div>
+        <button class="btn" id="cfgSave">Guardar</button>
+        <span id="msg"></span>
+      </div>
+      <p class="muted" style="margin-top:8px">CargoSystem no trae el número de vuelo, así que la capacidad es por día y por estación de salida. Los kilos por PMC son los de la hoja USA DEPARTURES. Carne = perecible que sale de Argentina.</p>
+    </details>
+  </section>
+
+</main>
+
+<script src="../permission-guard.js"></script>
+<script>
+const API = "https://dataforce-api-test-911713216717.us-east1.run.app";
+const STATIONS = ["MIA", "JFK"];
+const PRODUCT_LABEL = { berries: "Berries", carne: "Carne", salmon: "Salmón", otros: "Otros" };
+const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]; // índice = weekday de Python
+const STATUS_LABEL = { FLOWN: "Volada", BOOKED: "Reservada", WHR: "En bodega", "ON-HOLD": "En espera" };
+
+let DATA = null, CFG = null, TODAY = null, selectedCell = null;
+
+function getUserEmail() {
+  try { const u = JSON.parse(DataforceAuth.getItem('df_user') || 'null'); return (u && u.email) || ''; } catch (e) { return ''; }
+}
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function parseISO(s) { const [y, m, d] = s.slice(0,10).split('-').map(Number); return new Date(y, m - 1, d); }
+function iso(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function pyWeekday(d) { return (d.getDay() + 6) % 7; }
+function fmtDay(d) { return `${WEEKDAYS[pyWeekday(d)]} ${d.getDate()} ${d.toLocaleDateString('es-CL',{month:'short'}).replace('.','')}`; }
+function nf(v, dec = 0) { return Number(v || 0).toLocaleString('es-CL', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+function money(v) { return v == null || !isFinite(v) ? '—' : '$' + nf(v, 2); }
+function isoWeek(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return { year: t.getUTCFullYear(), week: Math.ceil(((t - y0) / 86400000 + 1) / 7) };
+}
+function mondayOf(d) { return addDays(d, -pyWeekday(d)); }
+
+function kgPerPmc(product) { return Number(CFG.kg_per_pmc[product] || CFG.kg_per_pmc.otros || 3000); }
+function pmcOf(a) { return a.kg / kgPerPmc(a.product); }
+function isNoFly(d) { return (CFG.no_flight_weekdays || []).map(Number).includes(pyWeekday(d)); }
+function cap(st) { return Number(CFG.capacity_pmc[st] || 0); }
+
+function occStatus(used, capacity) {
+  if (capacity <= 0) return used > 0 ? { key: 'critical', label: 'Sin capacidad' } : { key: 'good', label: 'Sin carga' };
+  const r = used / capacity;
+  if (r > 1.0001) return { key: 'critical', label: '▲ Sobrevendido' };
+  if (r >= 0.9999) return { key: 'serious', label: '■ Lleno' };
+  if (r >= 0.75) return { key: 'warning', label: '● Casi lleno' };
+  return { key: 'good', label: '✓ Hay espacio' };
+}
+
+// ── usage per departure day and station ─────────────────────────────────────
+function usageMap() {
+  const map = {};
+  DATA.awbs.forEach(a => {
+    const k = a.flight_date + '|' + a.exit;
+    const u = map[k] || (map[k] = { pmc: 0, kg: 0, awbs: [], byProduct: {} });
+    const p = pmcOf(a);
+    u.pmc += p; u.kg += a.kg; u.awbs.push(a);
+    u.byProduct[a.product] = (u.byProduct[a.product] || 0) + p;
+  });
+  return map;
+}
+
+// ── route statistics (flown AWBs) ───────────────────────────────────────────
+function routeStats(days, product) {
+  const from = addDays(TODAY, -days);
+  const stats = {};
+  DATA.awbs.forEach(a => {
+    if (a.status !== 'FLOWN' || a.kg <= 0) return;
+    const fd = parseISO(a.flight_date);
+    if (fd < from || fd > TODAY) return;
+    if (product && a.product !== product) return;
+    const k = a.origin + '|' + a.exit;
+    const s = stats[k] || (stats[k] = { origin: a.origin, exit: a.exit, awbs: 0, kg: 0, sales: 0, elal: 0, conn: 0, gsa: 0, transitKg: 0, connections: {} });
+    s.awbs++; s.kg += a.kg; s.sales += a.sales; s.elal += a.elal; s.conn += a.connection_cost; s.gsa += a.gsa_profit;
+    s.transitKg += a.transit_days * a.kg;
+    s.connections[a.connection] = (s.connections[a.connection] || 0) + 1;
+  });
+  Object.values(stats).forEach(s => {
+    s.transit = s.kg ? s.transitKg / s.kg : 0;
+    s.mainConnection = Object.entries(s.connections).sort((x, y) => y[1] - x[1])[0][0];
+    s.elalKg = s.elal / s.kg; s.salesKg = s.sales / s.kg; s.connKg = s.conn / s.kg; s.gsaKg = s.gsa / s.kg;
+  });
+  return stats;
+}
+
+// ── 1. calculator ───────────────────────────────────────────────────────────
+function fillOrigins() {
+  const count = {};
+  DATA.awbs.forEach(a => { count[a.origin] = (count[a.origin] || 0) + 1; });
+  const sel = document.getElementById('cOrigin');
+  sel.innerHTML = Object.entries(count).sort((a, b) => b[1] - a[1])
+    .map(([o]) => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+}
+
+function runCalc() {
+  const origin = document.getElementById('cOrigin').value;
+  const product = document.getElementById('cProduct').value;
+  const kg = Number(document.getElementById('cKg').value || 0);
+  const readyVal = document.getElementById('cReady').value;
+  const out = document.getElementById('calcOut');
+  if (!origin || kg <= 0 || !readyVal) { out.innerHTML = '<div class="verdict">Completa origen, kilos y fecha.</div>'; return; }
+  const ready = parseISO(readyVal);
+  const need = kg / kgPerPmc(product);
+  const usage = usageMap();
+  const statsAll = routeStats(120, '');
+  const statsProd = routeStats(120, product);
+
+  const options = STATIONS.map(st => {
+    const s = statsProd[origin + '|' + st] || statsAll[origin + '|' + st];
+    const transit = origin === st ? 0 : (s ? Math.round(s.transit) : null);
+    const earliest = addDays(ready, transit == null ? 2 : transit);
+    const tomorrow = addDays(TODAY, 1); // una reserva nueva ya no alcanza el vuelo de hoy
+    const start = earliest < tomorrow ? tomorrow : earliest;
+    const days = [];
+    let first = null;
+    for (let i = 0; i < 30 && days.length < 6; i++) {
+      const d = addDays(start, i);
+      if (isNoFly(d)) continue;
+      const u = usage[iso(d) + '|' + st];
+      const used = u ? u.pmc : 0;
+      const free = cap(st) - used;
+      const fits = free + 1e-9 >= need;
+      days.push({ d, used, free, fits });
+      if (fits && !first) first = { d, used, free };
+    }
+    return { st, s, transit, earliest, days, first };
+  });
+
+  const viable = options.filter(o => o.first);
+  viable.sort((a, b) => (a.first.d - b.first.d) || ((b.s ? b.s.elalKg : 0) - (a.s ? a.s.elalKg : 0)));
+  const best = viable[0];
+
+  let verdict;
+  if (!best) {
+    verdict = `<div class="verdict no"><b>No cabe</b> en los próximos vuelos de MIA ni de JFK: esta carga ocupa <b>${nf(need,2)} PMC</b> y ningún día de las próximas semanas tiene ese espacio libre. Hay que pedir más espacio a El Al o dividir la carga.</div>`;
+  } else {
+    const route = best.st === origin ? `${origin} → TLV` : `${origin} → ${best.st} → TLV`;
+    const other = options.find(o => o !== best);
+    let why = '';
+    if (other && other.first && other.first.d.getTime() === best.first.d.getTime()) why = ' Las dos salidas tienen espacio el mismo día; se elige la que deja más a El Al por kilo.';
+    else if (other && !other.first) why = ` Por ${other.st} no hay espacio en las próximas semanas.`;
+    else if (other && other.first) why = ` Por ${other.st} el primer espacio es el ${fmtDay(other.first.d)}.`;
+    verdict = `<div class="verdict ok"><b>Sí cabe.</b> Conviene <b>${route}</b>, vuelo del <b>${fmtDay(best.first.d)}</b>: esta carga ocupa <b>${nf(need,2)} PMC</b> y ese día quedan <b>${nf(best.first.free,2)} PMC</b> libres de ${nf(cap(best.st),1)}.${why}</div>`;
+  }
+
+  const cards = options.map(o => {
+    const s = o.s;
+    const chips = o.days.map(x => `<span class="chip ${x.fits ? 'fit' : 'full'}" title="Usados ${nf(x.used,2)} de ${nf(cap(o.st),1)} PMC">${fmtDay(x.d)} · ${x.fits ? 'libre ' + nf(x.free,1) : (x.free > 0.05 ? 'solo ' + nf(x.free,1) + ' libre' : 'lleno')}</span>`).join('');
+    return `<div class="opt ${best && o === best ? 'best' : ''}">
+      <h4>${o.st === origin ? origin + ' → TLV' : origin + ' → ' + o.st + ' → TLV'} ${best && o === best ? '<span class="badge best">✓ Recomendado</span>' : ''}</h4>
+      <div class="kv"><span>Primer vuelo con espacio</span><b>${o.first ? fmtDay(o.first.d) : 'Ninguno en 30 días'}</b></div>
+      <div class="kv"><span>Días de tránsito hasta El Al</span><b>${o.transit == null ? '≈2 (sin historial)' : nf(o.transit)}</b></div>
+      <div class="kv"><span>Conexión habitual</span><b>${s ? esc(s.mainConnection) : '—'}</b></div>
+      <div class="kv"><span>Venta por kilo</span><b>${s ? money(s.salesKg) : '—'}</b></div>
+      <div class="kv"><span>Le queda a El Al por kilo</span><b>${s ? money(s.elalKg) : '—'}</b></div>
+      <div class="kv"><span>Guías voladas por esta ruta (120 días)</span><b>${s ? nf(s.awbs) : 0}</b></div>
+      <div class="days">${chips}</div>
+    </div>`;
+  }).join('');
+  out.innerHTML = verdict + `<div class="options">${cards}</div>`;
+}
+
+// ── 2. occupancy board ──────────────────────────────────────────────────────
+function boardDays() {
+  const usage = usageMap();
+  const days = [];
+  for (let i = 0; i < 21; i++) {
+    const d = addDays(TODAY, i);
+    const hasCargo = STATIONS.some(st => usage[iso(d) + '|' + st]);
+    if (isNoFly(d) && !hasCargo) { days.push({ d, nofly: true }); continue; }
+    days.push({ d, nofly: isNoFly(d) });
+  }
+  return { usage, days };
+}
+
+function renderBoard() {
+  const { usage, days } = boardDays();
+  document.getElementById('occSub').textContent =
+    `Capacidad: MIA ${nf(cap('MIA'),1)} PMC y JFK ${nf(cap('JFK'),1)} PMC por día · sin vuelo: ${(CFG.no_flight_weekdays||[]).map(i => WEEKDAYS[i]).join(', ') || 'ninguno'}`;
+  let html = '<tr><th></th>' + days.map(x => `<th>${fmtDay(x.d)}</th>`).join('') + '</tr>';
+  STATIONS.forEach(st => {
+    html += `<tr><th class="st">${st}</th>`;
+    days.forEach(x => {
+      const key = iso(x.d) + '|' + st;
+      const u = usage[key];
+      if (x.nofly) {
+        html += u ? `<td class="cell nofly warn" data-key="${key}" title="Hay guías en un día sin vuelo">⚠ ${nf(u.pmc,1)} PMC<br><span class="st-label">día sin vuelo</span></td>`
+                  : `<td class="cell nofly" title="Día sin vuelo">—</td>`;
+        return;
+      }
+      const used = u ? u.pmc : 0, c = cap(st);
+      const status = occStatus(used, c);
+      const pct = c > 0 ? Math.min(used / c, 1) * 100 : (used > 0 ? 100 : 0);
+      const tip = u ? Object.entries(u.byProduct).map(([p, v]) => `${PRODUCT_LABEL[p]}: ${nf(v,2)} PMC`).join('\n') + `\n${nf(u.kg)} kg · ${u.awbs.length} guías` : 'Sin carga';
+      html += `<td class="cell ${selectedCell === key ? 'sel' : ''}" data-key="${key}" title="${esc(tip)}">
+        <div class="num">${nf(used,1)} <span class="cap">/ ${nf(c,1)} PMC</span></div>
+        <div class="meter"><span style="width:${pct}%;background:var(--${status.key})"></span></div>
+        <div class="st-label">${status.label}</div></td>`;
+    });
+    html += '</tr>';
+  });
+  const board = document.getElementById('board');
+  board.innerHTML = html;
+  board.querySelectorAll('td.cell[data-key]').forEach(td => td.addEventListener('click', () => {
+    selectedCell = td.dataset.key; renderBoard(); renderDayDetail(usage[selectedCell], selectedCell);
+  }));
+}
+
+function renderDayDetail(u, key) {
+  const box = document.getElementById('dayDetail');
+  const [day, st] = key.split('|');
+  if (!u) { box.innerHTML = `<p class="muted">${st} ${fmtDay(parseISO(day))}: sin guías.</p>`; return; }
+  const rows = u.awbs.slice().sort((a, b) => b.kg - a.kg).map(a => `<tr>
+    <td>${a.pfx}-${esc(a.awb)}</td><td>${esc(a.customer)}</td><td>${esc(a.origin)}</td><td>${esc(a.connection)}</td>
+    <td>${PRODUCT_LABEL[a.product]}</td><td class="n">${nf(a.kg)}</td><td class="n">${nf(pmcOf(a),2)}</td>
+    <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
+  box.innerHTML = `<div class="card-hdr"><span class="card-title">${st} · ${fmtDay(parseISO(day))}</span>
+    <span class="card-sub">${u.awbs.length} guías · ${nf(u.kg)} kg · ${nf(u.pmc,2)} PMC</span><span class="spacer"></span>
+    <button class="btn ghost" id="dlDay">Descargar Excel (CSV)</button></div>
+    <div class="tbl-wrap"><table class="dt"><thead><tr><th>Guía</th><th>Cliente</th><th>Origen</th><th>Conexión</th><th>Producto</th><th class="n">Kg</th><th class="n">PMC</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  document.getElementById('dlDay').onclick = () => downloadCsv(u.awbs, `ElAl_${st}_${day}.csv`);
+}
+
+function downloadCsv(list, name) {
+  const head = ['Guia','Cliente','Origen','Salida','Fecha vuelo El Al','Conexion','Producto','Kg','PMC','Estado','Venta USD','El Al USD','Conexion USD','Profit GSA USD'];
+  const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const lines = [head.join(';')].concat(list.map(a => [
+    `${a.pfx}-${a.awb}`, a.customer, a.origin, a.exit, a.flight_date, a.connection, PRODUCT_LABEL[a.product],
+    a.kg, pmcOf(a).toFixed(2), STATUS_LABEL[a.status] || a.status, a.sales, a.elal, a.connection_cost, a.gsa_profit
+  ].map(q).join(';')));
+  const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob); link.download = name; document.body.appendChild(link); link.click(); link.remove();
+}
+
+// ── 3. weekly flown vs booked ───────────────────────────────────────────────
+function renderWeekly() {
+  const weeks = [];
+  for (let i = 0; i < 10; i++) weeks.push(addDays(mondayOf(TODAY), -7 * i)); // actual a la izquierda
+  const flyingDays = (monday) => {
+    let n = 0;
+    for (let i = 0; i < 7; i++) { const d = addDays(monday, i); if (!isNoFly(d)) n++; }
+    return n;
+  };
+  const agg = {};
+  DATA.awbs.forEach(a => {
+    const m = iso(mondayOf(parseISO(a.flight_date)));
+    const k = m + '|' + a.exit;
+    const g = agg[k] || (agg[k] = { flownKg: 0, flownPmc: 0, pendKg: 0, missedKg: 0 });
+    if (a.status === 'FLOWN') { g.flownKg += a.kg; g.flownPmc += pmcOf(a); }
+    else if (parseISO(a.flight_date) < TODAY) g.missedKg += a.kg;
+    else g.pendKg += a.kg;
+  });
+  const head = weeks.map(m => { const w = isoWeek(m); return `<th class="n">S${w.week}<br><span style="font-weight:300">${m.getDate()}/${m.getMonth()+1}</span></th>`; }).join('');
+  let body = '';
+  const rowsFor = (label, fn, fmt) => `<tr><td>${label}</td>` + weeks.map(m => `<td class="n">${fmt(fn(iso(m), m))}</td>`).join('') + '</tr>';
+  const sum = (mk, field, st) => (st ? [st] : STATIONS).reduce((t, s) => t + ((agg[mk + '|' + s] || {})[field] || 0), 0);
+  [...STATIONS, null].forEach(st => {
+    const name = st || 'Total';
+    const capWeek = m => (st ? cap(st) : STATIONS.reduce((t, s) => t + cap(s), 0)) * flyingDays(m);
+    body += `<tr class="total"><td colspan="${weeks.length + 1}">${name}</td></tr>`;
+    body += rowsFor('Kg volados', mk => sum(mk, 'flownKg', st), v => nf(v));
+    body += rowsFor('PMC volados', mk => sum(mk, 'flownPmc', st), v => nf(v, 1));
+    body += rowsFor('Uso de capacidad', (mk, m) => { const c = capWeek(m); return c ? sum(mk, 'flownPmc', st) / c : 0; }, v => nf(v * 100) + ' %');
+    body += rowsFor('Kg reservados por volar', mk => sum(mk, 'pendKg', st), v => v ? nf(v) : '—');
+    body += rowsFor('Kg reservados que no volaron', mk => sum(mk, 'missedKg', st), v => v ? nf(v) : '—');
+  });
+  document.getElementById('weekly').innerHTML = `<table class="dt"><thead><tr><th>Semana</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+// ── 4. alerts ───────────────────────────────────────────────────────────────
+function renderAlerts() {
+  const usage = usageMap();
+  const out = [];
+  for (let i = 0; i < 30; i++) {
+    const d = addDays(TODAY, i);
+    STATIONS.forEach(st => {
+      const u = usage[iso(d) + '|' + st];
+      if (!u) return;
+      if (isNoFly(d)) out.push({ crit: true, html: `<b>${st} ${fmtDay(d)}:</b> ${u.awbs.length} guías (${nf(u.kg)} kg) reservadas en un día sin vuelo. Revisar la fecha.` });
+      else if (u.pmc > cap(st) + 1e-9) out.push({ crit: true, html: `<b>${st} ${fmtDay(d)}: sobrevendido.</b> ${nf(u.pmc,2)} PMC reservados para ${nf(cap(st),1)} disponibles (${nf(u.pmc - cap(st),2)} de más).` });
+    });
+  }
+  const from = addDays(TODAY, -21);
+  const missed = DATA.awbs.filter(a => a.status !== 'FLOWN' && parseISO(a.flight_date) < TODAY && parseISO(a.flight_date) >= from);
+  if (missed.length) {
+    const kg = missed.reduce((t, a) => t + a.kg, 0);
+    out.push({ crit: false, html: `<b>${missed.length} guías con vuelo ya pasado que no figuran voladas</b> (${nf(kg)} kg, últimas 3 semanas): ` +
+      missed.slice(0, 8).map(a => `${a.pfx}-${esc(a.awb)} ${a.exit} ${fmtDay(parseISO(a.flight_date))} (${STATUS_LABEL[a.status] || esc(a.status)})`).join(', ') + (missed.length > 8 ? '…' : '') });
+  }
+  const whr = DATA.awbs.filter(a => a.status === 'WHR' && parseISO(a.flight_date) >= TODAY);
+  if (whr.length) out.push({ crit: false, html: `<b>${whr.length} guías ya en bodega</b> esperando vuelo (${nf(whr.reduce((t, a) => t + a.kg, 0))} kg).` });
+  document.getElementById('alerts').innerHTML = out.length
+    ? out.map(x => `<div class="alert ${x.crit ? 'crit' : ''}">${x.html}</div>`).join('')
+    : '<div class="alert" style="border-left-color:var(--good)">✓ Sin alertas: ningún vuelo sobrevendido ni guías pendientes.</div>';
+}
+
+// ── 5. routes ───────────────────────────────────────────────────────────────
+function renderRoutes() {
+  const days = Number(document.getElementById('rDays').value);
+  const product = document.getElementById('rProduct').value;
+  const stats = Object.values(routeStats(days, product)).filter(s => s.kg > 0);
+  const bestByOrigin = {};
+  stats.forEach(s => {
+    if (s.origin === s.exit) return;
+    const b = bestByOrigin[s.origin];
+    if (!b || s.elalKg > b.elalKg) bestByOrigin[s.origin] = s;
+  });
+  const hasAlt = o => stats.filter(s => s.origin === o && s.origin !== s.exit).length > 1;
+  stats.sort((a, b) => b.kg - a.kg);
+  const tot = stats.reduce((t, s) => ({ awbs: t.awbs + s.awbs, kg: t.kg + s.kg, sales: t.sales + s.sales, elal: t.elal + s.elal, conn: t.conn + s.conn, gsa: t.gsa + s.gsa }), { awbs: 0, kg: 0, sales: 0, elal: 0, conn: 0, gsa: 0 });
+  const rows = stats.map(s => `<tr>
+    <td>${s.origin === s.exit ? esc(s.origin) + ' → TLV' : esc(s.origin) + ' → ' + s.exit + ' → TLV'} ${bestByOrigin[s.origin] === s && hasAlt(s.origin) ? '<span class="badge best">★ Mejor para ' + esc(s.origin) + '</span>' : ''}</td>
+    <td>${esc(s.mainConnection)}</td><td class="n">${nf(s.awbs)}</td><td class="n">${nf(s.kg)}</td><td class="n">${nf(s.transit,1)}</td>
+    <td class="n">${money(s.salesKg)}</td><td class="n">${money(s.connKg)}</td><td class="n"><b>${money(s.elalKg)}</b></td><td class="n">${money(s.gsaKg)}</td></tr>`).join('');
+  document.getElementById('routes').innerHTML = stats.length ? `<table class="dt"><thead><tr>
+    <th>Ruta</th><th>Conexión habitual</th><th class="n">Guías</th><th class="n">Kg</th><th class="n">Días tránsito</th>
+    <th class="n">Venta $/kg</th><th class="n">Conexión $/kg</th><th class="n">El Al $/kg</th><th class="n">Profit GSA $/kg</th></tr></thead>
+    <tbody>${rows}<tr class="total"><td>Total</td><td></td><td class="n">${nf(tot.awbs)}</td><td class="n">${nf(tot.kg)}</td><td></td>
+    <td class="n">${money(tot.sales / tot.kg)}</td><td class="n">${money(tot.conn / tot.kg)}</td><td class="n">${money(tot.elal / tot.kg)}</td><td class="n">${money(tot.gsa / tot.kg)}</td></tr></tbody></table>`
+    : '<p class="muted">Sin guías voladas en el período.</p>';
+}
+
+// ── 6. settings ─────────────────────────────────────────────────────────────
+function fillConfig() {
+  document.getElementById('capMIA').value = cap('MIA');
+  document.getElementById('capJFK').value = cap('JFK');
+  document.getElementById('kgBerries').value = kgPerPmc('berries');
+  document.getElementById('kgCarne').value = kgPerPmc('carne');
+  document.getElementById('kgSalmon').value = kgPerPmc('salmon');
+  document.getElementById('kgOtros').value = kgPerPmc('otros');
+  const off = (CFG.no_flight_weekdays || []).map(Number);
+  document.getElementById('wdBox').innerHTML = WEEKDAYS.map((w, i) =>
+    `<label><input type="checkbox" value="${i}" ${off.includes(i) ? 'checked' : ''}>${w}</label>`).join('');
+  document.getElementById('msg').textContent = CFG.updated_by ? `Último cambio: ${CFG.updated_by} · ${String(CFG.updated_at || '').slice(0, 16).replace('T', ' ')} UTC` : 'Valores iniciales.';
+}
+
+async function saveConfig() {
+  const btn = document.getElementById('cfgSave');
+  const payload = {
+    capacity_pmc: { MIA: Number(document.getElementById('capMIA').value), JFK: Number(document.getElementById('capJFK').value) },
+    kg_per_pmc: {
+      berries: Number(document.getElementById('kgBerries').value), carne: Number(document.getElementById('kgCarne').value),
+      salmon: Number(document.getElementById('kgSalmon').value), otros: Number(document.getElementById('kgOtros').value)
+    },
+    no_flight_weekdays: [...document.querySelectorAll('#wdBox input:checked')].map(x => Number(x.value)),
+  };
+  btn.disabled = true; document.getElementById('msg').textContent = 'Guardando…';
+  try {
+    const res = await fetch(`${API}/api/elal_panel/config?email=${encodeURIComponent(getUserEmail())}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'No se pudo guardar');
+    CFG = data.config; fillConfig(); renderAll();
+    document.getElementById('msg').textContent = '✓ Guardado. ' + document.getElementById('msg').textContent;
+  } catch (e) {
+    document.getElementById('msg').textContent = 'Error: ' + e.message;
+  } finally { btn.disabled = false; }
+}
+
+function renderAll() {
+  renderBoard(); renderWeekly(); renderAlerts(); renderRoutes();
+  if (selectedCell) { const u = usageMap()[selectedCell]; renderDayDetail(u, selectedCell); }
+  if (document.getElementById('calcOut').innerHTML) runCalc();
+}
+
+async function init() {
+  try {
+    const res = await fetch(`${API}/api/elal_panel?email=${encodeURIComponent(getUserEmail())}&_=${Date.now()}`, { cache: 'no-store' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Error al cargar');
+    DATA = data; CFG = data.config; TODAY = parseISO(data.today);
+    const hdrToday = document.getElementById('hdrToday'); if (hdrToday) hdrToday.textContent = fmtDay(TODAY);
+    document.getElementById('cReady').value = data.today;
+    fillOrigins(); fillConfig(); renderAll();
+    document.getElementById('cGo').onclick = runCalc;
+    document.getElementById('rDays').onchange = renderRoutes;
+    document.getElementById('rProduct').onchange = renderRoutes;
+    document.getElementById('cfgSave').onclick = saveConfig;
+  } catch (e) {
+    document.querySelector('main').innerHTML = `<div class="card">No se pudo cargar el panel: ${esc(e.message)}</div>`;
+  } finally {
+    document.getElementById('loadOverlay').style.display = 'none';
+  }
+}
+
+checkModuleAccess('elal_panel', init);
+</script>
+</body>
+</html>
