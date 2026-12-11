@@ -38,6 +38,7 @@
     { key: "industry_monitor", label: "Industry Monitor", href: "https://dataforce.gsaforce.com/industry-monitor/" },
     { key: "quote", label: "Quote", href: "https://prd-pal-connect.lovable.app/", external: true },
     { key: "vvi_charters", label: "VVI Charters", href: "https://dataforce.gsaforce.com/vvi-charters/" },
+    { key: "elal_panel", label: "El Al Panel", href: "https://dataforce.gsaforce.com/elal-panel/" },
     { key: "upload", label: "Upload Data", href: "https://dataforce.gsaforce.com/upload-data/" },
     { key: "customers", label: "Customers", href: "https://dataforce.gsaforce.com/customers/" },
     { key: "admin", label: "Users", href: "https://dataforce.gsaforce.com/users/" },
