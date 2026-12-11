@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" type="image/jpeg" href="../../favicon.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATAFORCE - Facturas de proveedores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#eef1f6; --surface:#fff; --line:#e6eaf0; --line2:#d5dbe5;
+    --text1:#0d1f3c; --text2:#3d4f68; --text3:#64748b;
+    --indigo:#1a56db; --indigo-bg:#e8eefa; --teal:#0f766e; --teal-bg:#e3f2f0;
+    --amber:#a16207; --amber-bg:#f7f1e3; --red:#c2410c; --red-bg:#fbeee8; --grey-bg:#e9edf3;
+    --content-width:1480px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { min-height:100%; background:var(--bg); color:var(--text1); font-family:'Inter',sans-serif; font-size:13px; }
+  button, input, select, textarea { font:inherit; }
+  .app { min-height:100vh; }
+  .header { background:#0d1f3c; padding:8px 16px; display:grid; grid-template-columns:minmax(180px,1fr) minmax(280px,1.4fr) minmax(250px,1fr); align-items:center; gap:10px; }
+  .logo-link { color:#fff; text-decoration:none; display:inline-flex; align-items:center; gap:9px; width:max-content; }
+  .df-mark { width:28px; height:28px; border:1px solid rgba(122,174,213,.7); border-radius:4px; display:grid; place-items:center; color:#7aaed5; font-size:12px; font-weight:700; }
+  .logo-word { display:flex; flex-direction:column; gap:1px; }
+  .logo-main { font-size:18px; letter-spacing:.13em; font-weight:600; line-height:1; }
+  .logo-sub { color:#7aaed5; font-size:9px; letter-spacing:.24em; text-transform:uppercase; }
+  .hdr-mid { text-align:center; min-width:0; }
+  .header-title { color:#7aaed5; letter-spacing:.12em; font-size:17px; font-weight:500; white-space:nowrap; }
+  .header-right { color:#fff; display:flex; align-items:center; justify-content:flex-end; gap:12px; font-size:11px; }
+  .status { color:#8fb5d7; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+  .dot { width:7px; height:7px; border-radius:99px; background:#22c55e; }
+  .logout { border:1px solid #7aaed5; color:#7aaed5; background:transparent; border-radius:3px; padding:4px 10px; cursor:pointer; font-size:10px; }
+
+  .page { width:min(var(--content-width),100%); margin:0 auto; padding:20px 18px 34px; }
+  .page-top { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:14px; flex-wrap:wrap; }
+  h1 { font-size:24px; font-weight:800; letter-spacing:-.4px; }
+  .lead { color:var(--text3); margin-top:3px; font-size:14px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 1px 3px rgba(13,31,60,.06); }
+  .toolbar { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; padding:14px; border-bottom:1px solid var(--line); }
+  .field { display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .field label { color:var(--text3); font-size:11px; font-weight:600; }
+  input, select, textarea { border:1px solid var(--line2); border-radius:6px; padding:7px 9px; background:#fff; color:var(--text1); min-width:0; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--indigo-bg); border-color:var(--indigo); }
+  input[readonly], select:disabled, textarea[readonly] { background:#f6f8fb; color:var(--text2); }
+  .search { width:300px; }
+  .btn { border:1px solid var(--line2); background:#fff; color:var(--text1); border-radius:6px; padding:7px 12px; cursor:pointer; font-weight:600; white-space:nowrap; }
+  .btn:hover { border-color:var(--indigo); }
+  .btn.primary { background:var(--indigo); border-color:var(--indigo); color:#fff; }
+  .btn.small { padding:3px 8px; font-size:12px; font-weight:500; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .error { background:var(--red-bg); color:var(--red); border-radius:6px; padding:9px 12px; margin-bottom:12px; }
+  .table-wrap { overflow:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { color:var(--text3); font-size:11px; font-weight:600; background:#f8fafc; position:sticky; top:0; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr:hover td { background:#fafbfd; }
+  .actions { display:flex; gap:4px; }
+  .pill { display:inline-block; border-radius:99px; padding:2px 8px; font-size:11px; font-weight:600; background:var(--grey-bg); color:var(--text2); }
+  .pill.OPEN { background:var(--indigo-bg); color:var(--indigo); }
+  .pill.SENT_TO_PAY { background:var(--amber-bg); color:var(--amber); }
+  .pill.PAID { background:var(--teal-bg); color:var(--teal); }
+  .pill.NO_PAY { background:var(--red-bg); color:var(--red); }
+  .diff-bad { color:var(--red); font-weight:600; }
+  .diff-ok { color:var(--teal); }
+  .muted { color:var(--text3); }
+  .empty { padding:30px; text-align:center; color:var(--text3); }
+  .footer-note { padding:10px 14px; color:var(--text3); font-size:12px; }
+
+  .modal-back { position:fixed; inset:0; background:rgba(13,31,60,.45); display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow:auto; z-index:50; }
+  .modal-back[hidden] { display:none; }
+  .modal { background:#fff; border-radius:10px; width:min(980px,100%); box-shadow:0 20px 60px rgba(13,31,60,.3); }
+  .modal-head { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); }
+  .modal-head h2 { font-size:17px; }
+  .modal-body { padding:16px 18px; display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:18px; }
+  .modal-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 18px; border-top:1px solid var(--line); }
+  .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+  .grid .wide { grid-column:span 2; }
+  .grid .full { grid-column:1 / -1; }
+  .awb-row { display:flex; gap:6px; }
+  .awb-row input { flex:1; }
+  .side { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:12px; align-self:start; overflow:auto; }
+  .side h3 { font-size:13px; margin-bottom:8px; }
+  .side table th, .side table td { padding:5px 6px; font-size:12px; }
+  .side tr.mine td { background:var(--indigo-bg); font-weight:600; }
+  .kv { display:flex; justify-content:space-between; padding:4px 0; }
+  .kv b { font-variant-numeric:tabular-nums; }
+  .warn { background:var(--amber-bg); color:var(--amber); border-radius:6px; padding:7px 9px; margin-top:8px; font-size:12px; }
+  .meta { color:var(--text3); font-size:11px; margin-top:8px; }
+  .x { border:0; background:transparent; font-size:20px; cursor:pointer; color:var(--text3); }
+  .vendor-form { display:grid; grid-template-columns:2fr 1fr 1fr 1.4fr auto; gap:8px; align-items:end; padding:14px 18px; border-bottom:1px solid var(--line); }
+  @media (max-width:860px) { .modal-body { grid-template-columns:1fr; } .grid { grid-template-columns:1fr 1fr; } .vendor-form { grid-template-columns:1fr 1fr; } }
+</style>
+<link rel="stylesheet" href="../../dataforce-shell.css">
+<script>window.DATAFORCE_SHELL = {"title":"Facturas de proveedores","userNameId":"userLabel"};</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="../../dataforce-auth.js?v=session-compat-20261110"></script>
+<script src="../../dataforce-shell.js"></script>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <a class="logo-link" href="https://dataforce.gsaforce.com/">
+      <span class="df-mark">DF</span>
+      <span class="logo-word"><span class="logo-main">DATAFORCE</span><span class="logo-sub">GSA Force</span></span>
+    </a>
+    <div class="hdr-mid"><div class="header-title">FACTURAS DE PROVEEDORES</div></div>
+    <div class="header-right">
+      <span id="userLabel"></span>
+      <span class="status"><span class="dot"></span><span id="statusText">Cargando</span></span>
+      <button class="logout" type="button" onclick="signOut()">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="page-top">
+      <div><h1>Facturas de proveedores</h1>
+      <p class="lead" id="lead">Cargando facturas…</p></div>
+      <div class="actions">
+        <button class="btn" type="button" id="vendorsBtn">Vendors</button>
+        <button class="btn primary" type="button" id="newBtn">Nueva factura</button>
+      </div>
+    </div>
+    <div class="error" id="errorBox" hidden></div>
+    <div class="card">
+      <div class="toolbar">
+        <div class="field"><label for="q">Buscar guía, factura o vendor</label><input id="q" class="search" placeholder="805-13616665, 3873706, Forward Air"></div>
+        <div class="field"><label for="dateFrom">Recibida desde</label><input id="dateFrom" type="date"></div>
+        <div class="field"><label for="dateTo">Hasta</label><input id="dateTo" type="date"></div>
+        <div class="field"><label for="statusFilter">Estado</label><select id="statusFilter"><option value="">Todos</option></select></div>
+        <button class="btn" type="button" id="searchBtn">Buscar</button>
+        <button class="btn" type="button" id="weekBtn">Últimos 7 días</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>Recibida</th><th>Empresa</th><th>Vendor</th><th>Carrier</th><th>Guía</th><th>N° factura</th>
+            <th class="num">Monto</th><th>Moneda</th><th>Vence</th><th>Estado</th><th class="num">Provisión CS</th><th class="num">Diferencia</th><th>Billing</th><th></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="footer-note" id="footNote"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="invoiceModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+    <div class="modal-head"><h2 id="formTitle">Nueva factura</h2><button class="x" type="button" data-close="invoiceModal" aria-label="Cerrar">×</button></div>
+    <div class="modal-body">
+      <div>
+        <div class="grid">
+          <div class="field wide"><label for="fAwb">Guía (prefijo-número)</label>
+            <div class="awb-row"><input id="fAwb" placeholder="805-13616665"><button class="btn" type="button" id="lookupBtn">Buscar en CS</button></div></div>
+          <div class="field"><label for="fCompany">Empresa</label><select id="fCompany"></select></div>
+          <div class="field wide"><label for="fCarrier">Carrier de Cargo System</label><select id="fCarrier"></select></div>
+          <div class="field"><label for="fType">Tipo</label><select id="fType"><option value="AIRLINE">AIRLINE</option><option value="TRUCK">TRUCK</option></select></div>
+          <div class="field wide"><label for="fVendor">Vendor (como viene en la factura)</label><input id="fVendor" list="vendorList" autocomplete="off"></div>
+          <div class="field"><label for="fNumber">N° factura</label><input id="fNumber"></div>
+          <div class="field"><label for="fAmount">Monto (nota de crédito en negativo)</label><input id="fAmount" type="number" step="0.01"></div>
+          <div class="field"><label for="fCurrency">Moneda</label><input id="fCurrency" maxlength="3" value="USD"></div>
+          <div class="field"><label for="fStatus">Estado</label><select id="fStatus"></select></div>
+          <div class="field"><label for="fInvoiceDate">Fecha factura</label><input id="fInvoiceDate" type="date"></div>
+          <div class="field"><label for="fReceiptDate">Fecha recepción</label><input id="fReceiptDate" type="date"></div>
+          <div class="field"><label for="fDueDate">Vencimiento</label><input id="fDueDate" type="date"></div>
+          <div class="field full"><label for="fRemark">Remark</label><textarea id="fRemark" rows="2"></textarea></div>
+        </div>
+        <p class="meta" id="fMeta"></p>
+      </div>
+      <div class="side" id="side"><h3>Provisión en Cargo System</h3><p class="muted">Escribe la guía y presiona Buscar en CS.</p></div>
+    </div>
+    <div class="modal-foot">
+      <span class="muted" id="formHint"></span>
+      <div class="actions">
+        <button class="btn" type="button" data-close="invoiceModal">Cerrar</button>
+        <button class="btn" type="button" id="editBtn" hidden>Editar</button>
+        <button class="btn primary" type="button" id="saveBtn">Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="vendorModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="vendorTitle">
+    <div class="modal-head"><h2 id="vendorTitle">Vendors</h2><button class="x" type="button" data-close="vendorModal" aria-label="Cerrar">×</button></div>
+    <div class="vendor-form">
+      <div class="field"><label for="vName">Nombre como viene en la factura</label><input id="vName"></div>
+      <div class="field"><label for="vDays">Días de pago</label><input id="vDays" type="number" min="0" max="365"></div>
+      <div class="field"><label for="vCurrency">Moneda</label><input id="vCurrency" maxlength="3" value="USD"></div>
+      <div class="field"><label for="vCarrier">Carrier CS habitual</label><select id="vCarrier"></select></div>
+      <div class="actions"><button class="btn" type="button" id="vCancel" hidden>Cancelar</button><button class="btn primary" type="button" id="vSave">Agregar</button></div>
+    </div>
+    <div class="table-wrap" style="max-height:420px">
+      <table><thead><tr><th>Vendor</th><th class="num">Días de pago</th><th>Moneda</th><th>Carrier CS</th><th>Actualizado</th><th></th></tr></thead><tbody id="vendorRows"></tbody></table>
+    </div>
+  </div>
+</div>
+<datalist id="vendorList"></datalist>
+
+<script src="../../permission-guard.js"></script>
+<script>
+const API_BASE = "https://dataforce-api-test-911713216717.us-east1.run.app";
+const STATUS_LABELS = { OPEN: "Abierta", SENT_TO_PAY: "Enviada a pago", PAID: "Pagada", NO_PAY: "No pagar" };
+const COMPANY_LABELS = { "MERCURY": "Mercury", "GSA FORCE USA": "GSA Force USA", "GSA FORCE MEXICO": "GSA Force México" };
+const FIELDS = ["fAwb", "fCompany", "fCarrier", "fType", "fVendor", "fNumber", "fAmount", "fCurrency", "fStatus", "fInvoiceDate", "fReceiptDate", "fDueDate", "fRemark"];
+const state = { user: null, rows: [], companies: ["MERCURY", "GSA FORCE USA", "GSA FORCE MEXICO"], statuses: ["OPEN", "SENT_TO_PAY", "PAID", "NO_PAY"], locked: ["PAID"],
+  carriers: [], vendors: [], booking: null, mode: "new", current: null, copyBase: null, editingVendor: null };
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const money = n => n == null || n === "" ? "" : Number(n).toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pad = n => String(n).padStart(2, "0");
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const showDate = v => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
+
+function signOut() {
+  if (window.DataforceAuth && DataforceAuth.removeItem) { DataforceAuth.removeItem("df_user"); DataforceAuth.removeItem("df_permissions"); }
+  sessionStorage.removeItem("df_user");
+  sessionStorage.removeItem("df_permissions");
+  window.location.href = "https://dataforce.gsaforce.com/";
+}
+function setStatus(text) { $("statusText").textContent = text; }
+function showError(message) { $("errorBox").textContent = message || ""; $("errorBox").hidden = !message; }
+
+async function api(path, params, options) {
+  const qs = new URLSearchParams(Object.assign({ email: state.user.email }, params || {}));
+  const response = await fetch(`${API_BASE}/api/vendor_invoices${path}?${qs}`, options || {});
+  let data = null;
+  try { data = await response.json(); } catch (e) { data = null; }
+  if (!response.ok) throw new Error((data && typeof data.detail === "string" && data.detail) || `Error ${response.status}`);
+  return data;
+}
+function jsonBody(body, method) {
+  return { method: method || "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
+// ---- Lista ----
+async function load() {
+  setStatus("Cargando");
+  showError("");
+  const params = {};
+  const q = $("q").value.trim();
+  if (q) params.q = q;
+  if ($("dateFrom").value) params.date_from = $("dateFrom").value;
+  if ($("dateTo").value) params.date_to = $("dateTo").value;
+  if ($("statusFilter").value) params.status = $("statusFilter").value;
+  try {
+    const data = await api("", params);
+    state.rows = data.rows || [];
+    state.companies = data.companies || state.companies;
+    state.statuses = data.statuses || state.statuses;
+    state.locked = data.locked_statuses || state.locked;
+    fillStatusFilter();
+    let range = "";
+    if (q) range = `que calzan con “${q}”`;
+    else if (data.date_from || data.date_to) range = `recibidas${data.date_from ? " desde el " + showDate(data.date_from) : ""}${data.date_to ? " hasta el " + showDate(data.date_to) : ""}`;
+    $("lead").textContent = `${data.count} factura${data.count === 1 ? "" : "s"} ${range}`.trim();
+    $("footNote").textContent = data.truncated
+      ? "Se muestran las 500 más recientes: acota la búsqueda para ver el resto."
+      : "Provisión CS: costo en Cargo System de los tramos del carrier de la factura, leído de Dataforce al mostrar. Diferencia: todo lo facturado por ese carrier en la guía menos la provisión.";
+    render();
+    setStatus("Listo");
+  } catch (e) {
+    showError(e.message);
+    setStatus("Error");
+  }
+}
+function fillStatusFilter() {
+  const sel = $("statusFilter"), keep = sel.value;
+  sel.innerHTML = `<option value="">Todos</option>` + state.statuses.map(s => `<option value="${s}">${esc(STATUS_LABELS[s] || s)}</option>`).join("");
+  sel.value = keep;
+}
+function diffCell(r) {
+  if (r.difference == null) return `<td class="num muted">-</td>`;
+  const bad = Math.abs(r.difference) >= 0.01;
+  const tip = `Facturado por ${r.carrier_code} en esta guía: ${money(r.invoiced_total)} (facturas y notas de crédito, sin las No pagar) − provisión ${money(r.provision)}`;
+  return `<td class="num ${bad ? "diff-bad" : "diff-ok"}" title="${esc(tip)}">${money(r.difference)}</td>`;
+}
+function provisionCell(r) {
+  if (r.provision != null) return `<td class="num">${money(r.provision)}</td>`;
+  let why = "Sin datos";
+  if (r.in_booking === false) why = "Guía no está en CS";
+  else if (r.carrier_in_booking === false) why = "Carrier no está en la guía";
+  return `<td class="num muted">${esc(why)}</td>`;
+}
+function render() {
+  if (!state.rows.length) {
+    $("rows").innerHTML = `<tr><td colspan="15" class="empty">No hay facturas en este rango. Usa Nueva factura para ingresar una.</td></tr>`;
+    return;
+  }
+  $("rows").innerHTML = state.rows.map(r => {
+    const locked = state.locked.includes(r.status);
+    return `<tr>
+      <td>${r.id}</td><td>${showDate(r.receipt_date)}</td><td>${esc(COMPANY_LABELS[r.company] || r.company)}</td>
+      <td>${esc(r.vendor)}</td><td title="${esc(r.carrier_name)}">${esc(r.carrier_code)}</td><td>${esc(r.awb_full)}</td>
+      <td>${esc(r.invoice_number)}</td><td class="num">${money(r.amount)}</td><td>${esc(r.currency)}</td>
+      <td>${showDate(r.due_date)}</td><td><span class="pill ${esc(r.status)}">${esc(STATUS_LABELS[r.status] || r.status)}</span></td>
+      ${provisionCell(r)}${diffCell(r)}<td>${esc(r.booking_status || "")}</td>
+      <td><div class="actions">
+        <button class="btn small" type="button" data-act="view" data-id="${r.id}">Ver</button>
+        <button class="btn small" type="button" data-act="copy" data-id="${r.id}">Copiar</button>
+        <button class="btn small" type="button" data-act="edit" data-id="${r.id}" ${locked ? 'disabled title="Pagada: no se edita"' : ""}>Editar</button>
+      </div></td></tr>`;
+  }).join("");
+}
+
+// ---- Catálogos ----
+async function loadCatalogs() {
+  try {
+    const [c, v] = await Promise.all([api("/carriers"), api("/vendors")]);
+    state.carriers = c.carriers || [];
+    state.vendors = v.vendors || [];
+  } catch (e) {
+    showError(e.message);
+  }
+  $("vendorList").innerHTML = state.vendors.filter(v => v.active !== false).map(v => `<option value="${esc(v.name)}"></option>`).join("");
+}
+function carrierOptions(selected) {
+  const inBooking = (state.booking && state.booking.carriers) || [];
+  const codes = new Set(inBooking.map(c => c.carrier_code));
+  let html = `<option value="">Elegir…</option>`;
+  if (inBooking.length) {
+    html += `<optgroup label="En esta guía">` + inBooking.map(c => `<option value="${esc(c.carrier_code)}">${esc(c.carrier_name || c.carrier_code)} (${esc(c.carrier_code)}) · ${money(c.cost)}</option>`).join("") + `</optgroup>`;
+  }
+  html += `<optgroup label="Todos los carriers">` + state.carriers.filter(c => !codes.has(c.carrier_code))
+    .map(c => `<option value="${esc(c.carrier_code)}">${esc(c.carrier_name || c.carrier_code)} (${esc(c.carrier_code)})</option>`).join("") + `</optgroup>`;
+  const sel = $("fCarrier");
+  sel.innerHTML = html;
+  if (selected && ![...sel.options].some(o => o.value === selected)) {
+    sel.insertAdjacentHTML("beforeend", `<option value="${esc(selected)}">${esc(selected)}</option>`);
+  }
+  sel.value = selected || "";
+}
+function carrierInfo(code) {
+  return ((state.booking && state.booking.carriers) || []).find(c => c.carrier_code === code)
+    || state.carriers.find(c => c.carrier_code === code) || null;
+}
+
+// ---- Formulario ----
+function formValues() {
+  const code = $("fCarrier").value;
+  const info = carrierInfo(code);
+  const parts = $("fAwb").value.replace(/[^\d-]/g, " ").trim().split(/[\s-]+/).filter(Boolean);
+  let pfx = "", number = "";
+  if (parts.length === 2) { pfx = parts[0]; number = parts[1]; }
+  else if (parts.length === 1 && parts[0].length === 11) { pfx = parts[0].slice(0, 3); number = parts[0].slice(3); }
+  return {
+    company: $("fCompany").value, carrier_type: $("fType").value, carrier_code: code,
+    carrier_name: info ? (info.carrier_name || "") : ((state.current && state.current.carrier_code === code && state.current.carrier_name) || ""),
+    vendor: $("fVendor").value.trim(), pfx, awb: number, invoice_number: $("fNumber").value.trim(),
+    amount: $("fAmount").value === "" ? null : Number($("fAmount").value), currency: $("fCurrency").value.trim().toUpperCase(),
+    invoice_date: $("fInvoiceDate").value, receipt_date: $("fReceiptDate").value, due_date: $("fDueDate").value,
+    status: $("fStatus").value, remark: $("fRemark").value.trim(), source: "DIRECT"
+  };
+}
+function snapshot() { return JSON.stringify(formValues()); }
+function setReadOnly(ro) {
+  FIELDS.forEach(id => { const el = $(id); if (el.tagName === "SELECT") el.disabled = ro; else el.readOnly = ro; });
+  $("lookupBtn").disabled = ro;
+}
+function fillForm(r) {
+  $("fAwb").value = r ? r.awb_full : "";
+  $("fCompany").innerHTML = `<option value="">Elegir…</option>` + state.companies.map(c => `<option value="${esc(c)}">${esc(COMPANY_LABELS[c] || c)}</option>`).join("");
+  $("fCompany").value = r ? r.company : "";
+  $("fType").value = r ? r.carrier_type : "AIRLINE";
+  $("fVendor").value = r ? r.vendor : "";
+  $("fNumber").value = r ? r.invoice_number : "";
+  $("fAmount").value = r && r.amount != null ? r.amount : "";
+  $("fCurrency").value = r ? r.currency : "USD";
+  $("fStatus").innerHTML = state.statuses.map(s => `<option value="${s}">${esc(STATUS_LABELS[s] || s)}</option>`).join("");
+  $("fStatus").value = r ? r.status : "OPEN";
+  $("fInvoiceDate").value = r ? r.invoice_date || "" : "";
+  $("fReceiptDate").value = r ? r.receipt_date || "" : isoDate(new Date());
+  $("fDueDate").value = r ? r.due_date || "" : "";
+  $("fRemark").value = r ? r.remark || "" : "";
+  state.booking = null;
+  carrierOptions(r ? r.carrier_code : "");
+  $("fMeta").textContent = r && r.id
+    ? `Ingresada por ${r.created_by || "-"} el ${showDate(r.created_at)}${r.updated_by && r.updated_at !== r.created_at ? ` · última edición: ${r.updated_by} el ${showDate(r.updated_at)}` : ""}`
+    : "";
+  renderSide();
+}
+function openForm(mode, r) {
+  state.mode = mode;
+  state.current = r || null;
+  showError("");
+  const titles = { new: "Nueva factura", view: `Factura ${r ? r.id : ""}`, edit: `Editar factura ${r ? r.id : ""}`, copy: `Copia de la factura ${r ? r.id : ""}` };
+  $("formTitle").textContent = titles[mode];
+  fillForm(r);
+  if (mode === "copy") { $("fReceiptDate").value = isoDate(new Date()); $("fStatus").value = "OPEN"; $("fMeta").textContent = ""; }
+  setReadOnly(mode === "view");
+  const locked = !!(r && state.locked.includes(r.status));
+  $("editBtn").hidden = !(mode === "view" && !locked);
+  $("saveBtn").hidden = mode === "view";
+  $("formHint").textContent = mode === "view" && locked ? "Pagada: no se puede editar." : "";
+  state.copyBase = mode === "copy" ? snapshot() : null;
+  updateSaveState();
+  $("invoiceModal").hidden = false;
+  if (r && r.awb_full) lookup(true);
+  if (mode !== "view") $(mode === "copy" ? "fNumber" : "fAwb").focus();
+}
+// Copiar no graba hasta que cambie algún dato (pedido de Luis)
+function updateSaveState() {
+  if (state.mode !== "copy") { $("saveBtn").disabled = false; return; }
+  const same = snapshot() === state.copyBase;
+  $("saveBtn").disabled = same;
+  $("formHint").textContent = same ? "Cambia algún dato de la copia para poder guardarla." : "";
+}
+
+async function lookup(quiet) {
+  const awb = $("fAwb").value.trim();
+  if (!awb) return;
+  $("side").innerHTML = `<h3>Provisión en Cargo System</h3><p class="muted">Buscando ${esc(awb)}…</p>`;
+  const keep = $("fCarrier").value;
+  try {
+    state.booking = await api("/booking", { awb });
+    $("fAwb").value = state.booking.awb;
+    carrierOptions(keep);
+    if (!quiet) {
+      if (!$("fCompany").value && state.booking.suggested_company) $("fCompany").value = state.booking.suggested_company;
+      if (!keep && state.booking.carriers.length === 1) { $("fCarrier").value = state.booking.carriers[0].carrier_code; onCarrier(); }
+    }
+  } catch (e) {
+    state.booking = { error: e.message, carriers: [], segments: [] };
+    carrierOptions(keep);
+  }
+  renderSide();
+  if (state.mode === "copy" && quiet) state.copyBase = snapshot();
+  updateSaveState();
+}
+function renderSide() {
+  const b = state.booking;
+  let html = `<h3>Provisión en Cargo System</h3>`;
+  if (!b) { $("side").innerHTML = html + `<p class="muted">Escribe la guía y presiona Buscar en CS.</p>`; return; }
+  if (b.error) { $("side").innerHTML = html + `<div class="warn">${esc(b.error)}</div>`; return; }
+  if (!b.segments.length) { $("side").innerHTML = html + `<div class="warn">La guía ${esc(b.awb)} no está en Cargo System, o no tienes acceso a su GSA.</div>`; return; }
+  const code = $("fCarrier").value;
+  html += `<table><thead><tr><th>Tramo</th><th>Carrier</th><th>Ruta</th><th>Vuelo</th><th class="num">Costo</th><th>Billing</th></tr></thead><tbody>` +
+    b.segments.map(s => `<tr class="${s.carrier_code === code ? "mine" : ""}"><td>${esc(s.seg)}</td><td title="${esc(s.carrier_name)}">${esc(s.carrier_code)}</td>
+      <td>${esc(s.origin)}-${esc(s.destination)}</td><td>${showDate(s.flight_date)}</td><td class="num">${money(s.cost)}</td><td>${esc(s.bill_status)}</td></tr>`).join("") + `</tbody></table>`;
+  const mine = b.carriers.find(c => c.carrier_code === code);
+  const amount = $("fAmount").value === "" ? null : Number($("fAmount").value);
+  if (code && mine) {
+    html += `<div class="kv" style="margin-top:8px"><span>Provisión ${esc(code)}</span><b>${money(mine.cost)}</b></div>`;
+    if (amount != null) {
+      const diff = Math.round((amount - mine.cost) * 100) / 100;
+      html += `<div class="kv"><span>Diferencia (esta factura − provisión)</span><b class="${Math.abs(diff) >= 0.01 ? "diff-bad" : "diff-ok"}">${money(diff)}</b></div>`;
+    }
+  } else if (code) {
+    html += `<div class="warn">El carrier ${esc(code)} no está en esta guía: no hay provisión con qué comparar.</div>`;
+  }
+  $("side").innerHTML = html;
+}
+function onCarrier() {
+  const info = carrierInfo($("fCarrier").value);
+  if (info && info.carrier_type) $("fType").value = String(info.carrier_type).toUpperCase() === "TRUCK" ? "TRUCK" : "AIRLINE";
+  renderSide();
+}
+// Vencimiento sugerido: fecha de factura + días de pago del vendor
+function suggestDue() {
+  if (state.mode === "view") return;
+  const v = state.vendors.find(x => String(x.name).toUpperCase() === $("fVendor").value.trim().toUpperCase());
+  if (!v) return;
+  if (v.currency && state.mode === "new") $("fCurrency").value = v.currency;
+  if (v.carrier_code && !$("fCarrier").value) { carrierOptions(v.carrier_code); onCarrier(); }
+  const base = $("fInvoiceDate").value;
+  if (v.payment_days != null && base) {
+    const d = new Date(base + "T12:00:00");
+    d.setDate(d.getDate() + Number(v.payment_days));
+    $("fDueDate").value = isoDate(d);
+  }
+  updateSaveState();
+}
+async function save() {
+  const body = formValues();
+  $("saveBtn").disabled = true;
+  $("formHint").textContent = "Guardando…";
+  try {
+    if (state.mode === "edit") await api(`/${state.current.id}`, {}, jsonBody(body, "PUT"));
+    else await api("", {}, jsonBody(body));
+    $("invoiceModal").hidden = true;
+    await load();
+  } catch (e) {
+    $("formHint").textContent = e.message;
+    $("saveBtn").disabled = false;
+  }
+}
+
+// ---- Vendors ----
+function renderVendors() {
+  const keep = $("vCarrier").value;
+  $("vCarrier").innerHTML = `<option value="">-</option>` + state.carriers.map(c => `<option value="${esc(c.carrier_code)}">${esc(c.carrier_name || c.carrier_code)} (${esc(c.carrier_code)})</option>`).join("");
+  $("vCarrier").value = keep;
+  $("vendorRows").innerHTML = state.vendors.length ? state.vendors.map((v, i) => `<tr>
+    <td>${esc(v.name)}</td><td class="num">${v.payment_days ?? ""}</td><td>${esc(v.currency || "")}</td><td>${esc(v.carrier_code || "")}</td>
+    <td class="muted">${esc(String(v.updated_by || "").split("@")[0])} ${showDate(v.updated_at)}</td>
+    <td><button class="btn small" type="button" data-vendor="${i}">Editar</button></td></tr>`).join("")
+    : `<tr><td colspan="6" class="empty">Aún no hay vendors. Agrega el nombre tal como viene en la factura.</td></tr>`;
+}
+function resetVendorForm() {
+  state.editingVendor = null;
+  $("vName").value = ""; $("vDays").value = ""; $("vCurrency").value = "USD"; $("vCarrier").value = "";
+  $("vSave").textContent = "Agregar"; $("vCancel").hidden = true;
+}
+async function saveVendor() {
+  const body = { name: $("vName").value.trim(), payment_days: $("vDays").value === "" ? null : Number($("vDays").value),
+    currency: $("vCurrency").value.trim().toUpperCase() || "USD", carrier_code: $("vCarrier").value, active: true };
+  const params = state.editingVendor ? { old_name: state.editingVendor } : {};
+  $("vSave").disabled = true;
+  try {
+    await api("/vendors", params, jsonBody(body));
+    await loadCatalogs();
+    resetVendorForm();
+    renderVendors();
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    $("vSave").disabled = false;
+  }
+}
+
+function initPage() {
+  state.user = getDataforceUser();
+  if (state.user) $("userLabel").textContent = state.user.name || state.user.email || "";
+  $("searchBtn").addEventListener("click", load);
+  $("q").addEventListener("keydown", e => { if (e.key === "Enter") load(); });
+  $("weekBtn").addEventListener("click", () => { $("q").value = ""; $("dateFrom").value = ""; $("dateTo").value = ""; $("statusFilter").value = ""; load(); });
+  $("newBtn").addEventListener("click", () => openForm("new"));
+  $("vendorsBtn").addEventListener("click", () => { resetVendorForm(); renderVendors(); $("vendorModal").hidden = false; });
+  $("rows").addEventListener("click", e => {
+    const b = e.target.closest("button[data-act]");
+    if (!b || b.disabled) return;
+    const r = state.rows.find(x => String(x.id) === b.dataset.id);
+    if (r) openForm(b.dataset.act, r);
+  });
+  document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => { $(b.dataset.close).hidden = true; }));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { $("invoiceModal").hidden = true; $("vendorModal").hidden = true; } });
+  $("lookupBtn").addEventListener("click", () => lookup(false));
+  $("fAwb").addEventListener("keydown", e => { if (e.key === "Enter") lookup(false); });
+  $("fCarrier").addEventListener("change", onCarrier);
+  $("fAmount").addEventListener("input", renderSide);
+  $("fVendor").addEventListener("change", suggestDue);
+  $("fInvoiceDate").addEventListener("change", suggestDue);
+  FIELDS.forEach(id => { $(id).addEventListener("input", updateSaveState); $(id).addEventListener("change", updateSaveState); });
+  $("editBtn").addEventListener("click", () => openForm("edit", state.current));
+  $("saveBtn").addEventListener("click", save);
+  $("vSave").addEventListener("click", saveVendor);
+  $("vCancel").addEventListener("click", resetVendorForm);
+  $("vendorRows").addEventListener("click", e => {
+    const b = e.target.closest("button[data-vendor]");
+    if (!b) return;
+    const v = state.vendors[Number(b.dataset.vendor)];
+    state.editingVendor = v.name;
+    $("vName").value = v.name; $("vDays").value = v.payment_days ?? ""; $("vCurrency").value = v.currency || "USD"; $("vCarrier").value = v.carrier_code || "";
+    $("vSave").textContent = "Guardar"; $("vCancel").hidden = false;
+  });
+  loadCatalogs();
+  load();
+}
+
+// Se abre con la casilla Finance o con la casilla vendor_invoices (sin entrar a Finance)
+async function openVendorInvoices() {
+  let moduleName = "finance";
+  try {
+    const user = getDataforceUser();
+    const response = await fetch(`${API_BASE}/api/user_modules?email=${encodeURIComponent(user && user.email ? user.email : "")}`);
+    const data = await response.json();
+    const modules = (data.modules || []).map(m => String(m).toLowerCase().replace(/-/g, "_"));
+    if (!modules.includes("finance") && modules.includes("vendor_invoices")) moduleName = "vendor_invoices";
+  } catch (e) {
+    console.error("Error leyendo módulos:", e);
+  }
+  checkModuleAccess(moduleName, initPage);
+}
+openVendorInvoices();
+</script>
+</body>
+</html>
