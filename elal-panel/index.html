@@ -68,7 +68,8 @@ td.cell:hover { border-color:var(--navy); }
 td.cell.sel { border-color:var(--blue); box-shadow:0 0 0 2px #fff inset; }
 td.cell.good { background:var(--good); } td.cell.warning { background:var(--warning); }
 td.cell.serious { background:var(--serious); } td.cell.critical { background:var(--critical); }
-td.cell.empty { background:#cfeed5; }
+td.cell.empty { background:#fff; border-color:#dde0e8; }
+td.cell.empty:hover { border-color:var(--navy); }
 td.cell.nofly { background:repeating-linear-gradient(45deg,#f4f5f8,#f4f5f8 4px,#e3e6ec 4px,#e3e6ec 8px); cursor:default; }
 td.cell.nofly.warn { cursor:pointer; outline:2px solid var(--critical); outline-offset:-2px; }
 
@@ -99,6 +100,17 @@ details.awbs summary { font-size:12px; font-weight:500; color:var(--blue); }
 .cal td.pick { border-color:var(--navy); }
 .cal td.first { box-shadow:0 0 0 2px var(--good) inset; }
 @media (max-width:900px){ .answers, .cals { grid-template-columns:1fr; } }
+.btn.sm { padding:3px 8px; font-size:10.5px; font-weight:500; }
+tr.btnrow td { background:#fff !important; border-bottom:none; padding-top:6px; }
+#pop { position:fixed; inset:0; background:rgba(13,31,60,.45); display:none; align-items:flex-start; justify-content:center; z-index:60; padding:40px 16px; }
+.pop-box { background:#fff; border-radius:8px; width:min(1100px,100%); max-height:calc(100vh - 80px); display:flex; flex-direction:column; box-shadow:0 10px 40px rgba(0,0,0,.25); }
+.pop-hdr { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--border); }
+.pop-hdr .t { font-size:15px; font-weight:600; color:var(--navy); }
+.pop-hdr .s { font-size:12px; color:var(--text2); }
+.pop-x { font-size:20px; line-height:1; background:none; border:none; cursor:pointer; color:var(--text2); padding:0 4px; }
+#popBody { overflow:auto; padding:10px 16px 16px; }
+.pop-h { font-size:12px; margin:10px 0 6px; }
+.pop-h.no { color:#9b1c1c; } .pop-h.yes { color:var(--good-text); }
 .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:10.5px; color:var(--text2); }
 .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
 
@@ -134,6 +146,13 @@ details summary { cursor:pointer; font-weight:600; color:var(--navy); font-size:
 </head>
 <body>
 <div id="loadOverlay">EL AL · CARGANDO…</div>
+<div id="pop" onclick="if (event.target === this) closePopup()">
+  <div class="pop-box" role="dialog" aria-modal="true" aria-labelledby="popTitle">
+    <div class="pop-hdr"><div><div class="t" id="popTitle"></div><div class="s" id="popSub"></div></div><span class="spacer"></span>
+      <button class="btn ghost sm" id="popDl">Descargar Excel (CSV)</button><button class="pop-x" onclick="closePopup()" aria-label="Cerrar">×</button></div>
+    <div id="popBody"></div>
+  </div>
+</div>
 
 <header>
   <a href="/" aria-label="Volver a DATAFORCE"><img class="logo-img" src="../dataforce-logo.png" alt="DATAFORCE"></a>
@@ -174,7 +193,7 @@ details summary { cursor:pointer; font-weight:600; color:var(--navy); font-size:
       <span class="card-sub" id="occSub"></span>
       <span class="spacer"></span>
       <div class="legend">
-        <span><i style="background:#cfeed5"></i>Sin carga</span>
+        <span><i style="background:#fff;border:1px solid #c3c9d4"></i>Sin carga</span>
         <span><i style="background:var(--good)"></i>Hay espacio (&lt; 75 %)</span>
         <span><i style="background:var(--warning)"></i>Casi lleno (75–99 %)</span>
         <span><i style="background:var(--serious)"></i>Lleno (100 %)</span>
@@ -183,7 +202,7 @@ details summary { cursor:pointer; font-weight:600; color:var(--navy); font-size:
       </div>
     </div>
     <div class="board-wrap"><table class="board" id="board"></table></div>
-    <p class="muted" style="margin-top:4px">Haz clic en un día para ver el detalle.</p>
+    <p class="muted" style="margin-top:4px">Haz clic en un día para ver el detalle; otro clic en el mismo día lo cierra.</p>
     <div id="dayDetail" style="margin-top:12px"></div>
   </section>
 
@@ -192,7 +211,7 @@ details summary { cursor:pointer; font-weight:600; color:var(--navy); font-size:
     <section class="card">
       <div class="card-hdr">
         <span class="card-title">Volado</span>
-        <span class="card-sub">Semana actual a la izquierda. Uso = PMC volados ÷ capacidad de la semana.</span>
+        <span class="card-sub">Semana actual a la izquierda. Cumplimiento = guías que volaron ÷ guías con vuelo en esa semana.</span>
       </div>
       <div class="tbl-wrap" id="weeklyFlown"></div>
     </section>
@@ -399,7 +418,7 @@ const BOARD_DAYS = 21;
 function statusOf(st, d, usage) {
   const u = usage[iso(d) + '|' + st];
   if (isNoFly(d)) return u ? { key: 'critical', label: 'Guías en un día sin vuelo', cls: 'nofly warn' } : { key: null, label: 'Sin vuelo', cls: 'nofly' };
-  if (!u) return { key: 'empty', label: 'Sin carga', cls: 'empty', color: '#cfeed5' };
+  if (!u) return { key: 'empty', label: 'Sin carga', cls: 'empty' };
   const s = occStatus(u.pmc, cap(st));
   return { key: s.key, label: s.label.replace(/^[^A-Za-zÁ-ú]+/, ''), cls: s.key };
 }
@@ -424,7 +443,7 @@ function renderBoard() {
   const board = document.getElementById('board');
   board.innerHTML = html;
   board.querySelectorAll('td.cell[data-key]').forEach(td => td.addEventListener('click', () => {
-    selectedCell = td.dataset.key; renderBoard(); renderDayDetail(selectedCell);
+    selectedCell = selectedCell === td.dataset.key ? null : td.dataset.key; renderBoard(); renderDayDetail(selectedCell);
   }));
 }
 
@@ -434,7 +453,7 @@ function weightMark(a) {
   return ' <span class="wsrc" title="Reserva sin peso bruto en CargoSystem: se usa el peso cobrable">CHW</span>';
 }
 
-const STATUS_COLOR = { good: 'var(--good)', warning: 'var(--warning)', serious: 'var(--serious)', critical: 'var(--critical)', empty: '#cfeed5' };
+const STATUS_COLOR = { good: 'var(--good)', warning: 'var(--warning)', serious: 'var(--serious)', critical: 'var(--critical)', empty: '#fff' };
 
 function renderDayDetail(key) {
   const box = document.getElementById('dayDetail');
@@ -444,7 +463,7 @@ function renderDayDetail(key) {
   const [day, st] = key.split('|');
   const d = parseISO(day);
   const s = statusOf(st, d, usage);
-  const title = `<div class="dd-title"><span class="dot" style="background:${STATUS_COLOR[s.key] || '#c3c9d4'}"></span>${st === 'MIA' ? 'Miami' : 'Nueva York'} · ${fmtDay(d)}</div>`;
+  const title = `<div class="dd-title"><span class="dot" style="background:${STATUS_COLOR[s.key] || '#c3c9d4'};border:1px solid #c3c9d4"></span>${st === 'MIA' ? 'Miami' : 'Nueva York'} · ${fmtDay(d)}</div>`;
   if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>de ${nf(cap(st),1)} PMC usados</small><span class="st" style="color:var(--good-text)">Sin carga</span></div>`; return; }
   const groups = {};
   u.awbs.forEach(a => {
@@ -483,7 +502,8 @@ function downloadCsv(list, name) {
 }
 
 // ── 3. weekly: flown (back) and booked (forward) ───────────────────────────
-function weekTable(weeks, rowsDef) {
+const WEEK_SETS = {};
+function weekTable(kind, weeks, rowsDef) {
   const head = weeks.map(w => { const k = isoWeek(w.monday); return `<th class="n">Week ${k.week}<br><span style="font-weight:300">${w.monday.getDate()}/${w.monday.getMonth()+1}</span></th>`; }).join('');
   let body = '';
   [...STATIONS, null].forEach(st => {
@@ -492,44 +512,81 @@ function weekTable(weeks, rowsDef) {
       body += `<tr><td>${label}</td>` + weeks.map(w => `<td class="n">${fmt(fn(w, st))}</td>`).join('') + '</tr>';
     });
   });
+  body += `<tr class="btnrow"><td></td>` + weeks.map((w, i) => `<td class="n"><button class="btn ghost sm" data-kind="${kind}" data-i="${i}">Ver guías</button></td>`).join('') + '</tr>';
+  WEEK_SETS[kind] = weeks;
   return `<table class="dt"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
+function awbsIn(from, to, st) {
+  return DATA.awbs.filter(a => (!st || a.exit === st) && parseISO(a.flight_date) >= from && parseISO(a.flight_date) < to);
+}
+// a guía "no voló" when its El Al date already passed and it is not FLOWN
+function notFlown(a) { return a.status !== 'FLOWN' && parseISO(a.flight_date) < TODAY; }
+
 function renderWeekly() {
   const stations = st => st ? [st] : STATIONS;
-  const capDays = (from, to, st) => { // capacity of flying days in [from, to)
+  const capDays = (from, to, st) => {
     let c = 0;
     for (let d = new Date(from); d < to; d = addDays(d, 1)) if (!isNoFly(d)) c += stations(st).reduce((t, s) => t + cap(s), 0);
     return c;
   };
-  const sumFor = (from, to, st, flown) => {
-    let kg = 0, pmc = 0;
-    DATA.awbs.forEach(a => {
-      if (!stations(st).includes(a.exit)) return;
-      const fd = parseISO(a.flight_date);
-      if (fd < from || fd >= to) return;
-      if (flown ? a.status !== 'FLOWN' : a.status === 'FLOWN') return;
-      kg += a.kg; pmc += pmcOf(a);
-    });
-    return { kg, pmc };
-  };
+  const sumFor = (w, st, pick) => awbsIn(w.from, w.to, st).filter(pick).reduce((t, a) => ({ kg: t.kg + a.kg, pmc: t.pmc + pmcOf(a), n: t.n + 1 }), { kg: 0, pmc: 0, n: 0 });
+  const flown = a => a.status === 'FLOWN', pending = a => a.status !== 'FLOWN' && parseISO(a.flight_date) >= TODAY;
   const thisMonday = mondayOf(TODAY);
   const flownWeeks = [];
   for (let i = 0; i < 8; i++) { const m = addDays(thisMonday, -7 * i); flownWeeks.push({ monday: m, from: m, to: i === 0 ? addDays(TODAY, 1) : addDays(m, 7) }); }
   const bookedWeeks = [];
   for (let i = 0; i < 4; i++) { const m = addDays(thisMonday, 7 * i); bookedWeeks.push({ monday: m, from: i === 0 ? TODAY : m, to: addDays(m, 7) }); }
   const pct = v => v == null ? '—' : nf(v * 100) + ' %';
-  document.getElementById('weeklyFlown').innerHTML = weekTable(flownWeeks, [
-    ['Kg volados', (w, st) => sumFor(w.from, w.to, st, true).kg, v => nf(v)],
-    ['PMC volados', (w, st) => sumFor(w.from, w.to, st, true).pmc, v => nf(v, 1)],
-    ['Uso de capacidad', (w, st) => { const c = capDays(w.from, w.to, st); return c ? sumFor(w.from, w.to, st, true).pmc / c : null; }, pct],
+  document.getElementById('weeklyFlown').innerHTML = weekTable('flown', flownWeeks, [
+    ['Kg volados', (w, st) => sumFor(w, st, flown).kg, v => nf(v)],
+    ['PMC volados', (w, st) => sumFor(w, st, flown).pmc, v => nf(v, 1)],
+    ['Uso de capacidad', (w, st) => { const c = capDays(w.from, w.to, st); return c ? sumFor(w, st, flown).pmc / c : null; }, pct],
+    ['Guías que no volaron', (w, st) => sumFor(w, st, notFlown).n, v => v ? `<span style="color:var(--critical);font-weight:600">${v}</span>` : '—'],
+    ['Cumplimiento', (w, st) => { const f = sumFor(w, st, flown).n, m = sumFor(w, st, notFlown).n; return f + m ? f / (f + m) : null; }, pct],
   ]);
-  document.getElementById('weeklyBooked').innerHTML = weekTable(bookedWeeks, [
-    ['Kg reservados', (w, st) => sumFor(w.from, w.to, st, false).kg, v => nf(v)],
-    ['PMC reservados', (w, st) => sumFor(w.from, w.to, st, false).pmc, v => nf(v, 1)],
-    ['Uso de capacidad', (w, st) => { const c = capDays(w.from, w.to, st); return c ? sumFor(w.from, w.to, st, false).pmc / c : null; }, pct],
+  document.getElementById('weeklyBooked').innerHTML = weekTable('booked', bookedWeeks, [
+    ['Kg reservados', (w, st) => sumFor(w, st, pending).kg, v => nf(v)],
+    ['PMC reservados', (w, st) => sumFor(w, st, pending).pmc, v => nf(v, 1)],
+    ['Uso de capacidad', (w, st) => { const c = capDays(w.from, w.to, st); return c ? sumFor(w, st, pending).pmc / c : null; }, pct],
   ]);
+  document.querySelectorAll('.btnrow button').forEach(b => b.onclick = () => openWeekPopup(b.dataset.kind, WEEK_SETS[b.dataset.kind][Number(b.dataset.i)]));
 }
+
+function awbTable(list, showDate) {
+  if (!list.length) return '<p class="muted" style="padding:6px 0">Ninguna.</p>';
+  const rows = list.slice().sort((a, b) => a.flight_date.localeCompare(b.flight_date) || b.kg - a.kg).map(a => `<tr>
+    <td>${a.pfx}-${esc(a.awb)}</td><td>${esc(a.customer)}</td><td>${PRODUCT_LABEL[a.product]}</td><td>${esc(a.origin)}</td><td>${a.exit}</td>
+    <td>${fmtDay(parseISO(a.flight_date))}</td><td class="n">${nf(a.kg)}${weightMark(a)}</td><td class="n">${nf(pmcOf(a),2)}</td>
+    <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
+  return `<table class="dt"><thead><tr><th>Guía</th><th>Cliente</th><th>Producto</th><th>Origen</th><th>Salida</th><th>Vuelo El Al</th><th class="n">Kilos</th><th class="n">PMC</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function openWeekPopup(kind, w) {
+  const k = isoWeek(w.monday);
+  const end = addDays(w.to, -1);
+  const all = awbsIn(w.from, w.to, null);
+  let body, sub;
+  if (kind === 'flown') {
+    const ok = all.filter(a => a.status === 'FLOWN'), miss = all.filter(notFlown);
+    const comp = ok.length + miss.length ? nf(ok.length / (ok.length + miss.length) * 100) + ' %' : '—';
+    sub = `${ok.length} guías volaron · ${miss.length} no volaron · cumplimiento ${comp}`;
+    body = `<h4 class="pop-h no">✕ Reservadas para esta semana que no volaron (${miss.length})</h4>${awbTable(miss)}
+            <h4 class="pop-h yes">✓ Volaron (${ok.length} · ${nf(ok.reduce((t, a) => t + a.kg, 0))} kg)</h4>${awbTable(ok)}`;
+  } else {
+    const pend = all.filter(a => a.status !== 'FLOWN' && parseISO(a.flight_date) >= TODAY);
+    sub = `${pend.length} guías · ${nf(pend.reduce((t, a) => t + a.kg, 0))} kg · ${nf(pend.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC`;
+    body = awbTable(pend);
+    w._list = pend;
+  }
+  const list = kind === 'flown' ? all : w._list;
+  document.getElementById('popTitle').textContent = `${kind === 'flown' ? 'Volado' : 'Reservado por volar'} · Week ${k.week} (${fmtDay(w.from)} – ${fmtDay(end)})`;
+  document.getElementById('popSub').textContent = sub;
+  document.getElementById('popBody').innerHTML = body;
+  document.getElementById('popDl').onclick = () => downloadCsv(list, `ElAl_${kind === 'flown' ? 'volado' : 'reservado'}_W${k.week}.csv`);
+  document.getElementById('pop').style.display = 'flex';
+}
+function closePopup() { document.getElementById('pop').style.display = 'none'; }
 
 // ── 5. routes ───────────────────────────────────────────────────────────────
 function renderRoutes() {
@@ -608,7 +665,6 @@ async function init() {
     DATA = data; CFG = data.config; TODAY = parseISO(data.today);
     const hdrToday = document.getElementById('hdrToday'); if (hdrToday) hdrToday.textContent = fmtDay(TODAY);
     document.getElementById('cReady').value = iso(addDays(parseISO(data.today), 1));
-    selectedCell = iso(TODAY) + '|MIA';
     fillConfig(); renderAll();
     document.getElementById('cGo').onclick = runCalc;
     document.getElementById('rDays').onchange = renderRoutes;
@@ -621,6 +677,7 @@ async function init() {
   }
 }
 
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
 checkModuleAccess('elal_panel', init);
 </script>
 </body>
