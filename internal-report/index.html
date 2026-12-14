@@ -707,6 +707,7 @@
   .ava-t tfoot td { font-weight:700; border-top:2px solid #8c1016; border-bottom:0; padding-top:8px; }
   .ava-t tr.rest td { color:var(--mut); font-style:italic; }
   .ava-t td.na { color:#c4c4c4; }
+  .ava-t.ava-fix { table-layout:fixed; } .ava-t.ava-fix td:first-child { overflow:hidden; text-overflow:ellipsis; }
   .ava-t td.barc { width:170px; text-align:left; }
   .ava-t th.barh { text-align:left; }
   .ava-t .bar { display:block; height:9px; border-radius:0 4px 4px 0; min-width:2px; }
@@ -766,7 +767,7 @@
       <button class="logout" type="button" onclick="signOut()">Sign out</button>
     </div>
   </div>
-  <div class="report-head"><h1>Avianca · Asia review</h1></div>
+  <div class="report-head"><h1>Avianca Cargo Asia</h1></div>
   <div id="avaView" hidden>
     <section class="panel">
       <div class="m7-bar">
@@ -1046,7 +1047,8 @@ function avaTonsRateTable(all, keyFn, label, nameFn = k => esc(k)) {
     .filter(x => years.some(y => x.s[y].kg)).sort((a, b) => years.reduce((acc, y) => acc || (b.s[y].kg - a.s[y].kg), 0));
   const tons = (s, y) => (s.kg ? `<td>${avaN(s.t, 0)} <small class="ava-pct">${avaN(s.kg / tot[y].kg * 100, 1)} %</small></td>` : `<td class="na">–</td>`);
   const rate = s => (s.kg ? `<td><b>${avaN(s.intk, 2)}</b></td>` : `<td class="na">–</td>`);
-  return `<table class="ava-t"><thead><tr><th>${label}</th>${years.map(y => `<th>Tons ${y}<br><small>t · % of year</small></th>`).join("")}${years.map((y, i) => `<th${i ? "" : ' class="sep"'}>Intl rate ${y}<br><small>USD/kg</small></th>`).join("")}</tr></thead><tbody>
+  const w = (78 / (years.length * 2)).toFixed(2);
+  return `<table class="ava-t ava-fix"><colgroup><col style="width:22%">${years.map(() => `<col style="width:${w}%">`).join("").repeat(2)}</colgroup><thead><tr><th>${label}</th>${years.map(y => `<th>Tons ${y}<br><small>t · % of year</small></th>`).join("")}${years.map((y, i) => `<th${i ? "" : ' class="sep"'}>Intl rate ${y}<br><small>USD/kg</small></th>`).join("")}</tr></thead><tbody>
     ${keys.map(x => `<tr><td>${nameFn(x.k)}</td>${years.map(y => tons(x.s[y], y)).join("")}${years.map(y => rate(x.s[y])).join("").replace("<td", '<td class="sep"')}</tr>`).join("")}
     </tbody><tfoot><tr><td>Total</td>${years.map(y => `<td>${avaN(tot[y].t, 0)}</td>`).join("")}${years.map(y => `<td>${avaN(tot[y].intk, 2)}</td>`).join("").replace("<td", '<td class="sep"')}</tr></tfoot></table>`;
 }
@@ -1143,7 +1145,7 @@ function renderAva() {
   avaMsSync();
   const all = avaRows(), cur = avaCur(all), prev = avaPrev(all);
   const head = `<div class="ava-head">
-      <div class="ava-title"><h1>Avianca review · Cargo from Asia</h1><p>${esc(avaPeriodTxt())} · ${esc(avaCountriesTxt())} · vs the same months of ${esc(avaYearsLbl(-1))} · internal use</p></div>
+      <div class="ava-title"><h1>Avianca Cargo Asia</h1><p>${esc(avaPeriodTxt())} · ${esc(avaCountriesTxt())} · vs the same months of ${esc(avaYearsLbl(-1))} · internal use</p></div>
       <div class="ava-logos"><img src="../airline-reports/img/avianca-cargo.png" alt="Avianca Cargo"><span></span><img src="../airline-reports/img/gsa-force.png" alt="GSA Force"></div></div>`;
   if (!cur.length) { avaEls.report.innerHTML = `<div class="ava-page">${head}<div class="ava-body"><div class="ava-card">No AWBs for this year, period and country.</div></div></div>`; return; }
   const cn = avaChina(), bg = avaBeforeGsa(), cap = avaCapacity(), per = esc(avaPeriodTxt());
@@ -1165,12 +1167,6 @@ function renderAva() {
     <div class="ava-card"><h2>8. Allocation MAD → BOG <small>tons per week: allocation (GoCargo presentation, Oct 2026) vs what we moved via MAD</small></h2>
       <div class="ava-two"><div>${cap.alloc}</div><div>${cap.rate}<div class="ava-sub">${cap.allocTxt} Avianca's total capacity grows, but the Madrid allocation goes down. "We moved" = our Asia cargo connecting in MAD, per week of each closed month.</div></div></div>
       <div style="margin-top:12px">${cap.table}</div></div>
-    <div class="ava-card ava-miss"><h2>Still missing for the review</h2><ul>
-      <li><b>Allocation of the other routes</b> (BCN, LAX, MIA, JFK…) by month: only MAD → BOG for now.</li>
-      <li><b>Allocation Avianca does not deliver:</b> what is committed per week, to compare with what flew.</li>
-      <li><b>Cathay compliance:</b> what was committed (kilos or allocation) and for what period.</li>
-      <li><b>Avianca flights and capacity by route,</b> before and now: Avianca only publishes the total.</li>
-      <li><b>2025 before GSA, Jul–Dec:</b> the rest of the CAP142 files from iCargo.</li></ul></div>
     <div class="ava-notes"><b>Total revenue</b> = AWB sales. <b>Interline cost</b> = cost of the non-Avianca legs. <b>Net revenue Avianca</b> = cost of the QT/AV legs of the AWB (what stays with Avianca). <b>Profit</b> = total revenue − interline cost − net revenue Avianca; <b>GSA Force profit</b> = 50 % of it (shared with Avianca).
       All per chargeable kilo (CHW), weighted by kilos. GSAs GF-AV-* and GF-6R-* in Asia (no Chile or Dominican Republic), no Budget, all statuses, by first flight date.
       Amounts in USD. Source: CargoSystem (GSA Force), Avianca Group Traffic Reports, iCargo CAP142 and GoCargo presentation.</div>
@@ -1290,7 +1286,7 @@ async function loadAva() {
 }
 function avaFileName(ext) {
   const c = avaSel.countries.size === avaAllCountries().length ? "" : ` ${avaAllCountries().filter(x => avaSel.countries.has(x)).join("+")}`;
-  return `Avianca Asia review ${avaYearsDesc().join("+")} ${avaMonthsTxt(avaSel.months).replace(/[,–]/g, "-").replace(/\s+/g, " ")}${c}.${ext}`;
+  return `Avianca Cargo Asia ${avaYearsDesc().join("+")} ${avaMonthsTxt(avaSel.months).replace(/[,–]/g, "-").replace(/\s+/g, " ")}${c}.${ext}`;
 }
 async function exportAvaPdf() {
   if (!ava || !window.jspdf || !window.html2canvas) return;
