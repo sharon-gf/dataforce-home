@@ -57,13 +57,22 @@ main { padding:0 8px 24px; display:flex; flex-direction:column; gap:8px; }
 
 /* occupancy board: colors only */
 .board-wrap { overflow-x:auto; }
-table.board { border-collapse:separate; border-spacing:3px; width:100%; table-layout:fixed; }
+table.board { border-collapse:separate; border-spacing:3px; width:100%; min-width:1120px; table-layout:fixed; }
 table.board th { font-size:10px; font-weight:500; color:var(--text2); padding:2px 0; white-space:nowrap; text-align:center; line-height:1.25; }
 table.board th b { display:block; font-size:12px; color:var(--text1); font-weight:600; }
 table.board th.today b { color:var(--blue); }
 table.board th.wk { border-left:2px solid var(--border); }
 table.board th.st { text-align:left; font-size:12px; color:var(--navy); font-weight:600; width:42px; }
-td.cell { height:34px; border-radius:5px; cursor:pointer; border:2px solid transparent; }
+td.cell { height:46px; min-width:50px; border-radius:5px; cursor:pointer; border:1px solid #dde0e8; position:relative; }
+td.cell .cn { position:absolute; font-size:9px; font-weight:600; color:var(--navy); background:rgba(255,255,255,.88); border-radius:3px; padding:0 2px; line-height:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+td.cell .cn.tl { top:2px; left:2px; } td.cell .cn.br { bottom:2px; right:2px; }
+.split-key { display:inline-block; width:22px; height:16px; border:1px solid #c3c9d4; border-radius:3px; vertical-align:-4px; margin-right:4px; background:linear-gradient(to bottom right,#fff 50%,#c3c9d4 50.5%); }
+.first-sell { font-size:12px; margin:2px 0 8px; color:var(--text2); }
+.first-sell b { color:var(--navy); }
+#awbSearch { font:inherit; font-size:12px; padding:6px 10px; border:1px solid var(--border); border-radius:5px; width:230px; }
+.awb-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:6px 14px; margin:4px 0 10px; }
+.awb-grid div { font-size:11px; color:var(--text3); } .awb-grid b { display:block; font-size:13px; color:var(--navy); font-weight:600; }
+a.awb-link { color:var(--blue); cursor:pointer; text-decoration:underline; }
 td.cell:hover { border-color:var(--navy); }
 td.cell.sel { border-color:var(--blue); box-shadow:0 0 0 2px #fff inset; }
 td.cell.good { background:var(--good); } td.cell.warning { background:var(--warning); }
@@ -181,6 +190,7 @@ main[hidden] { display:none !important; }
   <button class="tab on" data-view="panelView">Panel</button>
   <button class="tab" data-view="mailView">Correo a vendedores</button>
   <span class="spacer"></span>
+  <input id="awbSearch" type="search" placeholder="Buscar guía (ej. 114-22534864)" aria-label="Buscar guía">
   <button class="btn ghost sm" id="btnResumen">Resumen del día</button>
 </nav>
 
@@ -214,17 +224,31 @@ main[hidden] { display:none !important; }
       <span class="card-sub" id="occSub"></span>
       <span class="spacer"></span>
       <div class="legend">
-        <span><i style="background:#fff;border:1px solid #c3c9d4"></i>Sin carga</span>
-        <span><i style="background:var(--good)"></i>Hay espacio (&lt; 75 %)</span>
-        <span><i style="background:var(--warning)"></i>Casi lleno (75–99 %)</span>
-        <span><i style="background:var(--serious)"></i>Lleno (100 %)</span>
-        <span><i style="background:var(--critical)"></i>Sobrevendido</span>
+        <span><i style="background:#fff;border:1px solid #c3c9d4"></i>Vacío</span>
+        <span><i style="background:var(--warning)"></i>Falta vender (bajo la capacidad)</span>
+        <span><i style="background:var(--good)"></i>Lleno (hasta ½ pallet pasado)</span>
+        <span><i style="background:var(--serious)"></i>Pasado ½ a 1 pallet</span>
+        <span><i style="background:var(--critical)"></i>Pasado más de 1 pallet</span>
         <span><i style="background:#e3e6ec"></i>Sin vuelo</span>
       </div>
     </div>
+    <div class="first-sell" id="firstSell"></div>
     <div class="board-wrap"><table class="board" id="board"></table></div>
-    <p class="muted" style="margin-top:4px">Haz clic en un día para ver el detalle; otro clic en el mismo día lo cierra.</p>
+    <p class="muted" style="margin-top:4px"><span class="split-key"></span>Arriba a la izquierda: <b>acumulado</b>, lo que viene arrastrado de vuelos pasados más lo del día; el número es el acumulado de la semana / la capacidad de la semana.
+      Abajo a la derecha: <b>el día real</b>, PMC ocupados ese día / PMC del vuelo. Haz clic en un día para ver el detalle; otro clic lo cierra.</p>
     <div id="dayDetail" style="margin-top:12px"></div>
+  </section>
+
+  <!-- 2b. PLAN DE REBOOKING -->
+  <section class="card">
+    <div class="card-hdr">
+      <span class="card-title">Plan de rebooking (simulación)</span>
+      <span class="card-sub">Cómo quedarían las guías si lo que no cabe se corre al siguiente vuelo con espacio de la misma salida (Miami con Miami, Nueva York con Nueva York). Vuelan primero las guías con la fecha de vuelo más antigua; si tienen el mismo día, la que se reservó primero. Es solo para planificar: no cambia nada en CargoSystem.</span>
+      <span class="spacer"></span>
+      <button class="btn ghost sm" id="rbDl">Descargar Excel (CSV)</button>
+    </div>
+    <div class="sum-cards" id="rbSum"></div>
+    <div class="tbl-wrap" id="rbTable" style="margin-top:8px"></div>
   </section>
 
   <div class="row2">
@@ -388,8 +412,8 @@ function stationDay(usage, st, d, need) {
   const tomorrow = addDays(TODAY, 1); // una reserva nueva ya no alcanza el vuelo de hoy
   if (d < tomorrow) return { kind: 'past' };
   if (isNoFly(d)) return { kind: 'off' };
-  const u = usage[iso(d) + '|' + st];
-  const used = u ? u.pmc : 0;
+  const r = ROLL && ROLL.map[iso(d) + '|' + st], u = usage[iso(d) + '|' + st];
+  const used = r ? r.load : (u ? u.pmc : 0);   // con lo que viene arrastrado de vuelos sobrevendidos
   const free = cap(st) - used;
   return { kind: free + 1e-9 >= need ? 'fit' : 'nofit', used, free };
 }
@@ -412,10 +436,10 @@ function runCalc() {
       if (stationDay(usage, st, d, need).kind === 'fit') first = d;
     }
     let html;
-    if (x.kind === 'fit') html = `<b class="big">✓ Por ${st}: sí cabe</b> el ${fmtDay(day)}.<br>Quedan ${nf(x.free,2)} de ${nf(cap(st),1)} PMC libres; esta carga ocupa ${nf(need,2)} PMC.`;
+    if (x.kind === 'fit') html = `<b class="big">✓ Por ${st}: sí cabe</b> el ${fmtDay(day)}.<br>Quedan ${nf(x.free,2)} de ${nf(cap(st),1)} PMC libres contando lo arrastrado; esta carga ocupa ${nf(need,2)} PMC.`;
     else if (x.kind === 'off') html = `<b class="big">✕ Por ${st}: no hay vuelo</b> el ${fmtDay(day)}.<br>${first ? 'Primer día con espacio: <b>' + fmtDay(first) + '</b>.' : 'Sin espacio en los próximos 60 días.'}`;
     else if (x.kind === 'past') html = `<b class="big">Ese día ya pasó</b> o es hoy.<br>${first ? 'Primer día con espacio por ' + st + ': <b>' + fmtDay(first) + '</b>.' : ''}`;
-    else html = `<b class="big">✕ Por ${st}: no cabe</b> el ${fmtDay(day)}: usados ${nf(x.used,2)} de ${nf(cap(st),1)} PMC y esta carga ocupa ${nf(need,2)}.<br>${first ? 'Primer día con espacio: <b>' + fmtDay(first) + '</b>.' : 'Sin espacio en los próximos 60 días.'}`;
+    else html = `<b class="big">✕ Por ${st}: no cabe</b> el ${fmtDay(day)}: ocupados ${nf(x.used,2)} de ${nf(cap(st),1)} PMC contando lo arrastrado, y esta carga ocupa ${nf(need,2)}.<br>${first ? 'Primer día con espacio: <b>' + fmtDay(first) + '</b>.' : 'Sin espacio en los próximos 60 días.'}`;
     return { st, ok: x.kind === 'fit', html, first };
   });
 
@@ -448,28 +472,140 @@ function runCalc() {
 
 // ── 2. occupancy board ──────────────────────────────────────────────────────
 const BOARD_DAYS = 21;
+// ── colores de don Renzo (14 dic): según cuánto falta o sobra contra la capacidad ──
+function renzoStatus(load, c) {
+  if (load <= 0.001) return { key: 'empty', label: 'Vacío' };
+  if (c <= 0) return { key: 'crit', label: 'Carga en un día sin vuelo' };
+  const x = load - c;
+  if (x < -0.001) return { key: 'under', label: `Falta vender ${nf(-x, 1)} PMC` };
+  if (x < 0.5) return { key: 'ok', label: x > 0.001 ? `Lleno (pasado ${nf(x, 1)} PMC)` : 'Lleno' };
+  if (x <= 1) return { key: 'over', label: `Pasado ${nf(x, 1)} PMC` };
+  return { key: 'crit', label: `Pasado ${nf(x, 1)} PMC` };
+}
+const RZ_COLOR = { empty: '#fff', under: 'var(--warning)', ok: 'var(--good)', over: 'var(--serious)', crit: 'var(--critical)' };
+
+// ── arrastre (rolling): lo que no cabe en un vuelo pasa al siguiente de la misma salida ──
+const ROLL_DAYS = 60, BACKLOG_LOOKBACK = 14;
+let ROLL = null;
+function isPendingPast(a) {
+  const d = parseISO(a.flight_date);
+  return a.status !== 'FLOWN' && d < TODAY && d >= addDays(TODAY, -BACKLOG_LOOKBACK);
+}
+function rollingMap() {
+  const usage = usageMap(), map = {}, first = {}, gaps = {};
+  STATIONS.forEach(st => {
+    let back = DATA.awbs.filter(a => a.exit === st && isPendingPast(a)).reduce((t, a) => t + pmcOf(a), 0);
+    let wkLoad = 0, wkCap = 0;
+    for (let i = 0; i < ROLL_DAYS; i++) {
+      const d = addDays(TODAY, i), k = iso(d) + '|' + st, u = usage[k];
+      if (i === 0 || pyWeekday(d) === 0) { wkLoad = back; wkCap = 0; }
+      const used = u ? u.pmc : 0, c = isNoFly(d) ? 0 : cap(st), load = back + used;
+      wkLoad += used; wkCap += c;
+      map[k] = { used, c, backIn: back, load, backOut: Math.max(0, load - c), wkLoad, wkCap };
+      back = Math.max(0, load - c);
+    }
+    // Estable = después del último vuelo que todavía arrastra carga; antes de eso solo hay huecos sueltos.
+    const days = []; for (let i = 0; i < ROLL_DAYS; i++) days.push(addDays(TODAY, i));
+    let lastOver = -1;
+    days.forEach((d, i) => { if (map[iso(d) + '|' + st].backOut > 0.001) lastOver = i; });
+    gaps[st] = [];
+    days.forEach((d, i) => {
+      const r = map[iso(d) + '|' + st];
+      if (i < 1 || r.c <= 0 || r.load > r.c - 0.5 + 1e-9) return;
+      if (i > lastOver) { if (!first[st]) first[st] = d; }
+      else gaps[st].push({ d, free: r.c - r.load });
+    });
+  });
+  return { map, first, gaps };
+}
+
+// ── plan de rebooking: guía por guía, misma regla del arrastre ──
+function awbKey(a) { return `${a.pfx}-${a.awb}`; }
+function rebookOrder(x, y) {
+  return x.flight_date.localeCompare(y.flight_date) || String(x.created || '').localeCompare(String(y.created || '')) || awbKey(x).localeCompare(awbKey(y));
+}
+function rebookPlan() {
+  const plan = {};
+  STATIONS.forEach(st => {
+    let queue = DATA.awbs.filter(a => a.exit === st && isPendingPast(a));
+    for (let i = 0; i < ROLL_DAYS; i++) {
+      const d = addDays(TODAY, i), day = iso(d), c = isNoFly(d) ? 0 : cap(st);
+      const today = DATA.awbs.filter(a => a.exit === st && a.flight_date === day);
+      const flown = today.filter(a => a.status === 'FLOWN');
+      flown.forEach(a => { plan[awbKey(a)] = { a, to: d }; });
+      let rem = c - flown.reduce((t, a) => t + pmcOf(a), 0);
+      const cand = queue.concat(today.filter(a => a.status !== 'FLOWN')).sort(rebookOrder);
+      queue = [];
+      cand.forEach(a => {
+        const p = pmcOf(a);
+        // cabe entera, o es más grande que el avión y el vuelo está vacío (se lleva el vuelo completo)
+        if (c > 0 && (p <= rem + 0.05 || (rem >= c - 0.001 && p > c))) { plan[awbKey(a)] = { a, to: d }; rem -= p; }
+        else queue.push(a);
+      });
+    }
+    queue.forEach(a => { plan[awbKey(a)] = { a, to: null }; });
+  });
+  return plan;
+}
+function movedList(plan) {
+  return Object.values(plan).filter(x => x.a.status !== 'FLOWN' && (!x.to || iso(x.to) !== x.a.flight_date))
+    .sort((x, y) => x.a.exit.localeCompare(y.a.exit) || rebookOrder(x.a, y.a));
+}
+function daysMoved(x) { return x.to ? Math.round((x.to - parseISO(x.a.flight_date)) / 86400000) : null; }
+function firstSellText(st) { const f = ROLL.first[st]; return f ? fmtDay(f) : `sin espacio en los próximos ${ROLL_DAYS} días`; }
+function gapsText(st) { const g = ROLL.gaps[st] || []; return g.length ? 'antes hay huecos sueltos: ' + g.map(x => `${fmtDay(x.d)} (${nf(x.free, 1)} PMC)`).join(', ') : ''; }
+
+let REBOOK_MOVED = [];
+function renderRebook() {
+  const plan = rebookPlan();
+  REBOOK_MOVED = movedList(plan);
+  document.getElementById('rbSum').innerHTML = STATIONS.map(st => {
+    const m = REBOOK_MOVED.filter(x => x.a.exit === st);
+    return `<div class="sum-card" style="cursor:default;border-left-color:var(--navy)"><div class="k">${st === 'MIA' ? 'Miami (MIA)' : 'Nueva York (JFK)'}</div>
+      <div class="v">${m.length} <span style="font-size:12px;font-weight:500">guía${m.length === 1 ? '' : 's'} se moverían</span></div>
+      <div class="s">${nf(m.reduce((t, x) => t + pmcOf(x.a), 0), 1)} PMC · se puede vender desde: <b>${firstSellText(st)}</b></div></div>`;
+  }).join('');
+  const rows = REBOOK_MOVED.map(x => { const n = daysMoved(x); return `<tr>
+    <td>${x.a.exit}</td><td><a class="awb-link" onclick="openAwbKey('${awbKey(x.a)}')">${awbKey(x.a)}</a></td><td>${esc(x.a.customer)}</td><td>${PRODUCT_LABEL[x.a.product]}</td><td>${esc(x.a.origin)}</td>
+    <td class="n">${nf(x.a.kg)}</td><td class="n">${nf(pmcOf(x.a), 2)}</td><td>${fmtDay(parseISO(x.a.flight_date))}</td>
+    <td><b>${x.to ? fmtDay(x.to) : 'Sin espacio en ' + ROLL_DAYS + ' días'}</b></td><td class="n">${n == null ? '—' : '+' + n}</td></tr>`; }).join('');
+  document.getElementById('rbTable').innerHTML = REBOOK_MOVED.length
+    ? `<table class="dt"><thead><tr><th>Salida</th><th>Guía</th><th>Cliente</th><th>Producto</th><th>Origen</th><th class="n">Kilos</th><th class="n">PMC</th><th>Reservada para</th><th>Quedaría para</th><th class="n">Días</th></tr></thead><tbody>${rows}</tbody></table>`
+    : '<p class="muted">Todo cabe en su vuelo: no hay que mover guías.</p>';
+  document.getElementById('rbDl').onclick = () => downloadCsv(REBOOK_MOVED.map(x => x.a), `ElAl_plan_rebooking_${iso(TODAY)}.csv`);
+}
+
 function statusOf(st, d, usage) {
   const u = usage[iso(d) + '|' + st];
-  if (isNoFly(d)) return u ? { key: 'critical', label: 'Guías en un día sin vuelo', cls: 'nofly warn' } : { key: null, label: 'Sin vuelo', cls: 'nofly' };
-  if (!u) return { key: 'empty', label: 'Sin carga', cls: 'empty' };
-  const s = occStatus(u.pmc, cap(st));
-  return { key: s.key, label: s.label.replace(/^[^A-Za-zÁ-ú]+/, ''), cls: s.key };
+  if (isNoFly(d)) return u ? { key: 'crit', label: 'Guías en un día sin vuelo', cls: 'nofly warn' } : { key: null, label: 'Sin vuelo', cls: 'nofly' };
+  const s = renzoStatus(u ? u.pmc : 0, cap(st));
+  return { key: s.key, label: s.label, cls: 'split' };
 }
 
 function renderBoard() {
   const usage = usageMap();
   document.getElementById('occSub').textContent =
     `Capacidad: MIA ${nf(cap('MIA'),1)} PMC y JFK ${nf(cap('JFK'),1)} PMC por día · sin vuelo: ${(CFG.no_flight_weekdays||[]).map(i => WEEKDAYS[i]).join(', ') || 'ninguno'}`;
+  document.getElementById('firstSell').innerHTML = '<b>Desde cuándo se puede vender</b> (se terminó el arrastre y queda al menos ½ pallet libre): ' +
+    STATIONS.map(st => `${st} <b>${firstSellText(st)}</b>${gapsText(st) ? ` <span class="muted">(${gapsText(st)})</span>` : ''}`).join(' · ');
   const days = []; for (let i = 0; i < BOARD_DAYS; i++) days.push(addDays(TODAY, i));
   let html = '<tr><th class="st"></th>' + days.map((d, i) => `<th class="${i === 0 ? 'today' : ''} ${i > 0 && pyWeekday(d) === 0 ? 'wk' : ''}">${WEEKDAYS[pyWeekday(d)]}<b>${d.getDate()}</b></th>`).join('') + '</tr>';
   STATIONS.forEach(st => {
     html += `<tr><th class="st">${st}</th>`;
     days.forEach(d => {
       const key = iso(d) + '|' + st;
-      const u = usage[key], s = statusOf(st, d, usage);
-      const tip = `${st} ${fmtDay(d)}: ${s.label}` + (u ? ` · ${nf(u.pmc,1)} de ${nf(cap(st),1)} PMC · ${nf(u.kg)} kg` : '');
+      const u = usage[key], s = statusOf(st, d, usage), r = ROLL.map[key];
       const clickable = !(s.cls === 'nofly');
-      html += `<td class="cell ${s.cls} ${selectedCell === key ? 'sel' : ''}" ${clickable ? `data-key="${key}"` : ''} title="${esc(tip)}"></td>`;
+      let style = '', inner = '', tip = `${st} ${fmtDay(d)}: ${s.label}`;
+      if (s.cls === 'split') {
+        const hi = renzoStatus(r.load, r.c);
+        style = `background:linear-gradient(to bottom right, ${RZ_COLOR[hi.key]} 50%, ${RZ_COLOR[s.key]} 50.5%)`;
+        inner = `<span class="cn tl">${nf(r.wkLoad, 1)}/${nf(r.wkCap, 0)}</span><span class="cn br">${nf(r.used, 1)}/${nf(r.c, 0)}</span>`;
+        tip = `${st} ${fmtDay(d)}\nDía real: ${s.label} (${nf(r.used, 1)} de ${nf(r.c, 0)} PMC${u ? ' · ' + nf(u.kg) + ' kg' : ''})` +
+          `\nAcumulado: ${hi.label} (${nf(r.backIn, 1)} arrastrados + ${nf(r.used, 1)} del día = ${nf(r.load, 1)}; pasan ${nf(r.backOut, 1)} al siguiente vuelo)` +
+          `\nSemana: ${nf(r.wkLoad, 1)} de ${nf(r.wkCap, 0)} PMC`;
+      } else if (r && r.backIn > 0.001) tip += ` · ${nf(r.backIn, 1)} PMC arrastrados pasan al siguiente vuelo`;
+      html += `<td class="cell ${s.cls} ${selectedCell === key ? 'sel' : ''}" ${clickable ? `data-key="${key}"` : ''} style="${style}" title="${esc(tip)}">${inner}</td>`;
     });
     html += '</tr>';
   });
@@ -486,7 +622,7 @@ function weightMark(a) {
   return ' <span class="wsrc" title="Reserva sin peso bruto en CargoSystem: se usa el peso cobrable">CHW</span>';
 }
 
-const STATUS_COLOR = { good: 'var(--good)', warning: 'var(--warning)', serious: 'var(--serious)', critical: 'var(--critical)', empty: '#fff' };
+const STATUS_COLOR = { ...RZ_COLOR, empty: 'var(--good-text)', under: '#a86a00' };
 
 function renderDayDetail(key) {
   const box = document.getElementById('dayDetail');
@@ -496,8 +632,10 @@ function renderDayDetail(key) {
   const [day, st] = key.split('|');
   const d = parseISO(day);
   const s = statusOf(st, d, usage);
-  const title = `<div class="dd-title"><span class="dot" style="background:${STATUS_COLOR[s.key] || '#c3c9d4'};border:1px solid #c3c9d4"></span>${st === 'MIA' ? 'Miami' : 'Nueva York'} · ${fmtDay(d)}</div>`;
-  if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>de ${nf(cap(st),1)} PMC usados</small><span class="st" style="color:var(--good-text)">Sin carga</span></div>`; return; }
+  const title = `<div class="dd-title"><span class="dot" style="background:${RZ_COLOR[s.key] || '#c3c9d4'};border:1px solid #c3c9d4"></span>${st === 'MIA' ? 'Miami' : 'Nueva York'} · ${fmtDay(d)}</div>`;
+  const r = ROLL.map[key];
+  const acc = r ? `<div class="dd-kg">Acumulado: ${nf(r.backIn, 1)} PMC arrastrados + ${nf(r.used, 1)} del día = <b>${nf(r.load, 1)}</b> de ${nf(r.c, 0)} PMC · ${renzoStatus(r.load, r.c).label} · pasan ${nf(r.backOut, 1)} PMC al siguiente vuelo · semana ${nf(r.wkLoad, 1)} de ${nf(r.wkCap, 0)} PMC</div>` : '';
+  if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>de ${nf(cap(st),1)} PMC usados</small><span class="st" style="color:var(--good-text)">Vacío</span></div>` + acc; return; }
   const groups = {};
   u.awbs.forEach(a => {
     const k = a.customer + '|' + a.product;
@@ -513,7 +651,7 @@ function renderDayDetail(key) {
   box.innerHTML = `<div class="card-hdr" style="margin-bottom:0">${title}<span class="spacer"></span>
       <button class="btn ghost" id="dlDay">Descargar Excel (CSV)</button></div>
     <div class="dd-pmc">${nf(u.pmc,1)} <small>de ${nf(cap(st),1)} PMC usados</small><span class="st" style="color:${STATUS_COLOR[s.key]}">${esc(s.label)}</span></div>
-    <div class="dd-kg">${nf(u.kg)} kg · ${u.awbs.length} guías</div>
+    <div class="dd-kg">${nf(u.kg)} kg · ${u.awbs.length} guías</div>${acc}
     <div class="tbl-wrap"><table class="dt"><thead><tr><th>Cliente</th><th>Producto</th><th class="n">Kilos</th><th class="n">PMC</th><th class="n">Guías</th></tr></thead><tbody>${rows}
       <tr class="total"><td>Total</td><td></td><td class="n">${nf(u.kg)}</td><td class="n">${nf(u.pmc,2)}</td><td class="n">${u.awbs.length}</td></tr></tbody></table></div>
     <details class="awbs"><summary>Ver las ${u.awbs.length} guías</summary>
@@ -589,7 +727,7 @@ function renderWeekly() {
 function awbTable(list, showDate) {
   if (!list.length) return '<p class="muted" style="padding:6px 0">Ninguna.</p>';
   const rows = list.slice().sort((a, b) => a.flight_date.localeCompare(b.flight_date) || b.kg - a.kg).map(a => `<tr>
-    <td>${a.pfx}-${esc(a.awb)}</td><td>${esc(a.customer)}</td><td>${PRODUCT_LABEL[a.product]}</td><td>${esc(a.origin)}</td><td>${a.exit}</td>
+    <td><a class="awb-link" onclick="openAwbKey('${awbKey(a)}')">${a.pfx}-${esc(a.awb)}</a></td><td>${esc(a.customer)}</td><td>${PRODUCT_LABEL[a.product]}</td><td>${esc(a.origin)}</td><td>${a.exit}</td>
     <td>${fmtDay(parseISO(a.flight_date))}</td><td class="n">${nf(a.kg)}${weightMark(a)}</td><td class="n">${nf(pmcOf(a),2)}</td>
     <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
   return `<table class="dt"><thead><tr><th>Guía</th><th>Cliente</th><th>Producto</th><th>Origen</th><th>Salida</th><th>Vuelo El Al</th><th class="n">Kilos</th><th class="n">PMC</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -685,7 +823,8 @@ async function saveConfig() {
 }
 
 function renderAll() {
-  renderBoard(); renderWeekly(); renderRoutes();
+  ROLL = rollingMap();
+  renderBoard(); renderRebook(); renderWeekly(); renderRoutes();
   renderDayDetail(selectedCell);
   if (document.getElementById('calcOut').innerHTML) runCalc();
 }
@@ -729,15 +868,51 @@ function openSummary(day) {
   document.getElementById('pop').style.display = 'flex';
 }
 
+// ── Buscador de guías ───────────────────────────────────────────────────────
+const LEG_STATUS = { FLOWN: 'Volado', BOOKED: 'Reservado', WHR: 'En bodega', 'ON-HOLD': 'En espera', IN_ROUTE: 'En ruta' };
+function openAwbKey(k) { const a = DATA.awbs.find(x => awbKey(x) === k); if (a) openAwb(a); }
+function openAwb(a) {
+  const plan = rebookPlan()[awbKey(a)];
+  const moved = plan && a.status !== 'FLOWN' && (!plan.to || iso(plan.to) !== a.flight_date);
+  const legs = (a.legs || []).map(l => `<tr><td>${esc(l.carrier)}</td><td>${esc(l.ori)} → ${esc(l.des)}</td><td>${l.date ? fmtDay(parseISO(l.date)) : '—'}</td><td>${LEG_STATUS[l.status] || esc(l.status)}</td></tr>`).join('');
+  const f = (k, v) => `<div>${k}<b>${v}</b></div>`;
+  document.getElementById('popTitle').textContent = `Guía ${awbKey(a)}`;
+  document.getElementById('popSub').textContent = `${a.customer || ''} · ${STATUS_LABEL[a.status] || a.status}`;
+  document.getElementById('popBody').innerHTML = `<div class="awb-grid">
+      ${f('Estado', STATUS_LABEL[a.status] || esc(a.status))}${f('Vuelo El Al', `${a.exit} → TLV · ${fmtDay(parseISO(a.flight_date))}`)}
+      ${f('Cliente', esc(a.customer))}${f('Vendedor', esc(a.sales_person))}${f('GSA', esc(a.gsa))}
+      ${f('Producto', `${PRODUCT_LABEL[a.product]} <span class="muted" style="font-weight:400">(${esc(a.commodity)})</span>`)}
+      ${f('Origen', esc(a.origin))}${f('Conexión', esc(a.connection))}${f('Kilos', nf(a.kg) + weightMark(a))}${f('PMC', nf(pmcOf(a), 2))}
+      ${f('Reserva creada', a.created ? fmtDay(parseISO(a.created)) : '—')}
+      ${f('Plan de rebooking', a.status === 'FLOWN' ? 'Ya voló' : moved ? (plan.to ? `Se movería al ${fmtDay(plan.to)}` : `Sin espacio en ${ROLL_DAYS} días`) : 'Se queda en su vuelo')}
+    </div>
+    <h4 class="pop-h">Tramos</h4>
+    ${legs ? `<table class="dt"><thead><tr><th>Aerolínea</th><th>Tramo</th><th>Fecha de vuelo</th><th>Estado</th></tr></thead><tbody>${legs}</tbody></table>` : '<p class="muted">Los tramos aparecen con la nueva versión de la API.</p>'}`;
+  document.getElementById('popDl').onclick = () => downloadCsv([a], `ElAl_${awbKey(a)}.csv`);
+  document.getElementById('pop').style.display = 'flex';
+}
+function searchAwb(q) {
+  const digits = String(q || '').replace(/\D/g, '');
+  if (digits.length < 4) return;
+  const hits = DATA.awbs.filter(a => (String(a.pfx) + a.awb).includes(digits) || String(a.awb).includes(digits));
+  if (hits.length === 1) return openAwb(hits[0]);
+  document.getElementById('popTitle').textContent = `Buscar guía: ${q}`;
+  document.getElementById('popSub').textContent = hits.length ? `${hits.length} guías encontradas` : 'No se encontró. El panel tiene las guías de El Al de los últimos 120 días y los próximos 45.';
+  document.getElementById('popBody').innerHTML = hits.length ? awbTable(hits) : '';
+  document.getElementById('popDl').onclick = () => downloadCsv(hits, `ElAl_busqueda.csv`);
+  document.getElementById('pop').style.display = 'flex';
+}
+
 // ── Correo a vendedores (vista) ─────────────────────────────────────────────
 const MAIL_PC = { berries:{bar:'#7b4fc9',bg:'#efe8fb'}, carne:{bar:'#c8323c',bg:'#fbe4e6'}, salmon:{bar:'#ef7d4f',bg:'#fdebe2'}, otros:{bar:'#3f7fbf',bg:'#e4eef8'} };
 function nextThursday(d) { return addDays(d, (3 - pyWeekday(d) + 7) % 7); }
 function mailHtml(send) {
   const DAYS = 10, last = addDays(send, DAYS - 1);
+  const moved = {}; movedList(rebookPlan()).forEach(x => { moved[awbKey(x.a)] = x; });
   const use = {};
   DATA.awbs.forEach(a => { (use[a.flight_date + '|' + a.exit] = use[a.flight_date + '|' + a.exit] || []).push(a); });
   const chip = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
-    return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg</div>`; };
+    return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg${moved[awbKey(a)] ? `<br><span style="color:#9b1c1c">↻ ${moved[awbKey(a)].to ? 'pasaría al ' + moved[awbKey(a)].to.getDate() : 'sin espacio'}</span>` : ''}</div>`; };
   function cal(st, name) {
     const start = mondayOf(send), end = addDays(mondayOf(last), 6);
     let rows = '';
@@ -769,12 +944,19 @@ function mailHtml(send) {
   const table = g ? `<div style="margin:22px 0 6px;font:700 15px Arial,sans-serif;color:#0d1f3c">Guías reservadas</div>
     <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Día')}${th('Salida')}${th('Guía')}${th('Origen')}${th('Producto')}${th('Kilos', 1)}</tr></thead><tbody>${g}</tbody></table>`
     : '<p style="font:13px Arial,sans-serif;color:#5b6577;margin-top:16px">No hay guías reservadas en estos días.</p>';
+  const bl = Object.values(moved).filter(x => parseISO(x.a.flight_date) <= last);
+  const backlog = bl.length ? `<div style="margin:22px 0 4px;font:700 15px Arial,sans-serif;color:#0d1f3c">Backlog: guías que probablemente se muevan</div>
+    <div style="font:12px Arial,sans-serif;color:#5b6577;margin-bottom:6px">Están reservadas en vuelos que van pasados; si se corren al siguiente vuelo con espacio, quedarían así.</div>
+    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Salida')}${th('Guía')}${th('Producto')}${th('Kilos', 1)}${th('Reservada para')}${th('Quedaría para')}</tr></thead><tbody>${bl.map(x => `<tr>
+      <td style="${td}">${x.a.exit}</td><td style="${td};white-space:nowrap">${awbKey(x.a)}</td><td style="${td}">${PRODUCT_LABEL[x.a.product] || ''}</td><td style="${td};text-align:right">${nf(x.a.kg)}</td>
+      <td style="${td}">${fmtDay(parseISO(x.a.flight_date))}</td><td style="${td}"><b>${x.to ? fmtDay(x.to) : 'Sin espacio en ' + ROLL_DAYS + ' días'}</b></td></tr>`).join('')}</tbody></table>` : '';
   return `<div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #dde0e8;border-radius:8px;overflow:hidden">
     <div style="background:#0d1f3c;padding:16px 22px"><div style="font:700 18px Arial,sans-serif;color:#fff">El Al · Guías por volar</div>
       <div style="font:13px Arial,sans-serif;color:#c9d3e6;margin-top:3px">${fmtDay(send)} al ${fmtDay(last)}</div></div>
     <div style="padding:14px 22px 22px">
       <div style="font:13px Arial,sans-serif;color:#334155">Hola equipo, estas son las guías reservadas en El Al para los próximos 10 días, por salida desde Miami y Nueva York.</div>
-      ${legend}${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'Nueva York (JFK)')}${table}
+      <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Se puede vender desde: <b>Miami ${firstSellText('MIA')}</b> · <b>Nueva York ${firstSellText('JFK')}</b></div>
+      ${legend}${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'Nueva York (JFK)')}${table}${backlog}
       <div style="font:11px Arial,sans-serif;color:#8a93a3;margin-top:18px;border-top:1px solid #eef0f4;padding-top:10px">Reporte automático de DATAFORCE, se envía todos los jueves. Para reservar o hacer consultas, hablar con el equipo El Al.</div>
     </div></div>`;
 }
@@ -804,6 +986,7 @@ async function init() {
     document.querySelectorAll('.tabs .tab').forEach(b => b.onclick = () => showView(b.dataset.view));
     document.getElementById('mailDay').value = iso(nextThursday(TODAY));
     document.getElementById('mailDay').onchange = renderMail;
+    document.getElementById('awbSearch').addEventListener('keydown', e => { if (e.key === 'Enter') searchAwb(e.target.value); });
     document.getElementById('btnResumen').onclick = () => { SUM_SEL = 'flown'; openSummary(TODAY); };
     // El resumen se abre solo la primera vez que se entra cada día
     const seenKey = 'elal_resumen_visto';
