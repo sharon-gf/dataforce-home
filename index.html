@@ -135,6 +135,17 @@ main { display:flex; flex-direction:column; align-items:center; justify-content:
 .hub-footer { margin-top:28px; font-size:9px; color:var(--text3); letter-spacing:0.06em; text-transform:uppercase; display:flex; align-items:center; gap:8px; }
 .hub-footer span { width:16px; height:1px; background:var(--border); display:inline-block; }
 
+/* 15 dic, pedido de Sharon: modulos agrupados por fila, con flechas si no caben */
+.cards.agrupadas { display:flex; flex-direction:column; gap:22px; }
+.grupo-titulo { font-size:11px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:var(--text3); margin:0 0 8px 2px; }
+.grupo-cuerpo { position:relative; }
+.grupo-fila { display:flex; gap:12px; overflow-x:auto; scroll-behavior:smooth; scrollbar-width:none; padding:4px 2px 6px; }
+.grupo-fila::-webkit-scrollbar { display:none; }
+.grupo-fila > .card { flex:0 0 200px; }
+.grupo-flecha { position:absolute; top:50%; transform:translateY(-50%); z-index:2; width:30px; height:30px; border-radius:50%; border:1px solid var(--border); background:var(--surface); color:var(--navy); font-size:16px; line-height:1; cursor:pointer; box-shadow:0 2px 8px rgba(13,31,60,.15); display:none; }
+.grupo-flecha.izq { left:-14px; } .grupo-flecha.der { right:-14px; }
+.grupo-flecha.visible { display:block; }
+
 /* Hide cards until permissions are checked */
 .cards {
   opacity: 0;
@@ -595,6 +606,7 @@ async function applyModulePermissions() {
       }
     }
     
+    agruparTarjetas();
     document.querySelector('.cards').classList.add('ready');
     
   } catch(e) {
@@ -602,8 +614,72 @@ async function applyModulePermissions() {
     document.querySelectorAll('.card').forEach(card => {
       card.style.display = 'block';
     });
+    agruparTarjetas();
     document.querySelector('.cards').classList.add('ready');
   }
+}
+
+// 15 dic, pedido de Sharon: las tarjetas se ordenan en filas por grupo. Cada
+// grupo muestra solo los modulos que la persona tiene; si no tiene ninguno,
+// la fila no aparece. Las flechas salen solo cuando la fila no cabe.
+const GRUPOS_INICIO = [
+  ['Dashboards', ['.card-dashboard', '.card-dashboard-v2', '.card-my-bookings']],
+  ['Ventas', ['.card-sales-performance', '.card-sales-goals', '.card-sales-tasks', '.card-customers', '.card-quote']],
+  ['Bookings', ['.card-booked', '.card-summary', '.card-bookings-table', '.card-booking-details', '.card-pending-spots', '.card-spot-opportunities']],
+  ['Mercado y reportes', ['.card-market-data', '.card-mkt-data-review', '.card-airline-reports', '.card-internal-report', '.card-industry-monitor']],
+  ['Finanzas', ['.card-finance', '.card-awb-recovery', '.card-check-rates', '.card-cod', '.card-jet-fuel']],
+  ['Operaciones', ['.card-elal-panel', '.card-vvi', '.card-forwarding-automatico']],
+  ['Administración', ['.card-upload', '#users-admin-card', '#gsa-catalog-card']],
+];
+
+function agruparTarjetas() {
+  const cont = document.querySelector('.cards');
+  if (!cont || cont.classList.contains('agrupadas')) return;
+  const usadas = new Set();
+  const secciones = [];
+  for (const [titulo, selectores] of GRUPOS_INICIO) {
+    const tarjetas = [];
+    for (const sel of selectores) {
+      cont.querySelectorAll(sel).forEach(el => { if (!usadas.has(el)) { usadas.add(el); tarjetas.push(el); } });
+    }
+    if (tarjetas.length) secciones.push([titulo, tarjetas]);
+  }
+  // Cualquier tarjeta nueva que todavia no tenga grupo queda en "Otros".
+  const sueltas = [...cont.querySelectorAll(':scope > .card')].filter(el => !usadas.has(el));
+  if (sueltas.length) secciones.push(['Otros', sueltas]);
+
+  cont.classList.add('agrupadas');
+  for (const [titulo, tarjetas] of secciones) {
+    const sec = document.createElement('section');
+    sec.className = 'grupo';
+    sec.innerHTML = '<div class="grupo-titulo"></div><div class="grupo-cuerpo">' +
+      '<button type="button" class="grupo-flecha izq" aria-label="Anterior">&#8249;</button>' +
+      '<div class="grupo-fila"></div>' +
+      '<button type="button" class="grupo-flecha der" aria-label="Siguiente">&#8250;</button></div>';
+    sec.querySelector('.grupo-titulo').textContent = titulo;
+    const fila = sec.querySelector('.grupo-fila');
+    tarjetas.forEach(t => fila.appendChild(t));
+    sec.querySelector('.izq').addEventListener('click', () => fila.scrollBy({ left: -fila.clientWidth * 0.8 }));
+    sec.querySelector('.der').addEventListener('click', () => fila.scrollBy({ left: fila.clientWidth * 0.8 }));
+    fila.addEventListener('scroll', () => actualizarFlechas(sec));
+    cont.appendChild(sec);
+  }
+  actualizarGrupos();
+  window.addEventListener('resize', actualizarGrupos);
+}
+
+function actualizarFlechas(sec) {
+  const fila = sec.querySelector('.grupo-fila');
+  sec.querySelector('.izq').classList.toggle('visible', fila.scrollLeft > 2);
+  sec.querySelector('.der').classList.toggle('visible', fila.scrollLeft + fila.clientWidth < fila.scrollWidth - 2);
+}
+
+function actualizarGrupos() {
+  document.querySelectorAll('.cards .grupo').forEach(sec => {
+    const visibles = [...sec.querySelectorAll('.grupo-fila > .card')].some(el => el.style.display !== 'none');
+    sec.style.display = visibles ? '' : 'none';
+    if (visibles) actualizarFlechas(sec);
+  });
 }
 
 function signOut() {
