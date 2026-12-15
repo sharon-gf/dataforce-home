@@ -295,13 +295,21 @@ main[hidden] { display:none !important; }
     <details id="cfgBox">
       <summary>Configuración: capacidad, kilos por PMC y días sin vuelo</summary>
       <div style="margin-top:10px" class="cfg-grid">
-        <div class="fld"><label for="capMIA">PMC por día MIA</label><input id="capMIA" type="number" min="0" step="0.5"></div>
-        <div class="fld"><label for="capJFK">PMC por día JFK</label><input id="capJFK" type="number" min="0" step="0.5"></div>
         <div class="fld"><label for="kgBerries">Kg/PMC berries</label><input id="kgBerries" type="number" min="100" step="50"></div>
         <div class="fld"><label for="kgCarne">Kg/PMC carne</label><input id="kgCarne" type="number" min="100" step="50"></div>
         <div class="fld"><label for="kgSalmon">Kg/PMC salmón</label><input id="kgSalmon" type="number" min="100" step="50"></div>
         <div class="fld"><label for="kgOtros">Kg/PMC otros</label><input id="kgOtros" type="number" min="100" step="50"></div>
         <div class="fld"><label>Días sin vuelo</label><div class="wd" id="wdBox"></div></div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="card-title" style="font-size:12px">Capacidad por producto (con vigencia)</div>
+        <p class="muted" style="margin:3px 0 6px">PMC por vuelo. Filas de la misma salida y días son mezclas alternativas: el vuelo puede ir con cualquiera de ellas. Other = berries o carga general; el salmón usa sus posiciones y, si no hay, las de other.</p>
+        <div class="fld" style="margin-bottom:6px"><label for="ruleFrom">Vigente desde</label><input id="ruleFrom" type="date"></div>
+        <div class="muted" id="rulesHist" style="margin-bottom:4px"></div>
+        <div class="tbl-wrap"><table class="dt" id="rulesTbl"></table></div>
+        <button class="btn ghost sm" id="ruleAdd" style="margin-top:6px">+ Agregar fila</button>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:10px; align-items:center">
         <button class="btn" id="cfgSave">Guardar</button>
         <span id="msg"></span>
       </div>
@@ -357,6 +365,72 @@ function pmcOf(a) { return a.kg / kgPerPmc(a.product); }
 function isNoFly(d) { return (CFG.no_flight_weekdays || []).map(Number).includes(pyWeekday(d)); }
 function cap(st) { return Number(CFG.capacity_pmc[st] || 0); }
 
+// ── capacidad por producto con vigencia (equipo El Al, 15 dic) ──────────────
+// carne / salmón / other (berries o carga general). Filas de la misma salida, fechas y días
+// son alternativas. El salmón usa sus posiciones y, si no hay, las de other.
+const CATS = ['carne', 'salmon', 'other'];
+const CAT_LABEL = { carne: 'Carne', salmon: 'Salmón', other: 'Other' };
+function catOf(product) { return product === 'carne' ? 'carne' : product === 'salmon' ? 'salmon' : 'other'; }
+function zeroCat() { return { carne: 0, salmon: 0, other: 0 }; }
+function addCat(x, y) { return { carne: x.carne + y.carne, salmon: x.salmon + y.salmon, other: x.other + y.other }; }
+function sumCat(x) { return x.carne + x.salmon + x.other; }
+function catFromUsage(u) {
+  const c = zeroCat(); if (!u) return c;
+  Object.entries(u.byProduct || {}).forEach(([p, v]) => { c[catOf(p)] += v; });
+  return c;
+}
+function capOptions(st, d) {
+  if (isNoFly(d)) return [];
+  const day = iso(d), wd = pyWeekday(d);
+  const rules = (CFG.capacity_rules || []).filter(r => r.station === st && r.from <= day && (!r.to || r.to >= day)
+    && (r.weekdays || []).map(Number).includes(wd));
+  if (rules.length) return rules.map(r => ({ byCat: true, carne: +r.carne || 0, salmon: +r.salmon || 0, other: +r.other || 0 }));
+  return [{ byCat: false, total: cap(st) }];
+}
+function optTotal(o) { return o.byCat ? o.carne + o.salmon + o.other : o.total; }
+function capOn(st, d) { const o = capOptions(st, d); return o.length ? Math.max(...o.map(optTotal)) : 0; }
+function fitOption(dem, o) {
+  const tot = sumCat(dem);
+  if (!o.byCat) {
+    const ex = Math.max(0, tot - o.total), f = tot > 0 ? ex / tot : 0;
+    return { opt: o, cap: o.total, excess: ex, free: Math.max(0, o.total - tot), over: { carne: dem.carne * f, salmon: dem.salmon * f, other: dem.other * f } };
+  }
+  const carneOver = Math.max(0, dem.carne - o.carne);
+  const salLeft = Math.max(0, dem.salmon - o.salmon);
+  const otherOver = Math.max(0, dem.other - o.other);
+  const salOver = Math.max(0, salLeft - Math.max(0, o.other - dem.other));
+  return { opt: o, cap: optTotal(o), excess: carneOver + salOver + otherOver, free: Math.max(0, optTotal(o) - tot),
+           over: { carne: carneOver, salmon: salOver, other: otherOver } };
+}
+function evalDay(st, d, dem) {
+  const opts = capOptions(st, d);
+  if (!opts.length) return { opt: null, cap: 0, excess: sumCat(dem), free: 0, over: { ...dem } };
+  return opts.map(o => fitOption(dem, o)).sort((a, b) => a.excess - b.excess || b.free - a.free)[0];
+}
+// Cuántos PMC más de ese producto caben ese día, con la mejor mezcla posible
+function roomFor(st, d, dem, cat) {
+  let best = 0;
+  capOptions(st, d).forEach(o => {
+    if (fitOption(dem, o).excess > 0.001) return;
+    if (!o.byCat) { best = Math.max(best, o.total - sumCat(dem)); return; }
+    const otherFree = Math.max(0, o.other - dem.other - Math.max(0, dem.salmon - o.salmon));
+    const room = cat === 'carne' ? o.carne - dem.carne
+      : cat === 'salmon' ? Math.max(0, o.salmon - dem.salmon) + otherFree : otherFree;
+    best = Math.max(best, room);
+  });
+  return Math.max(0, best);
+}
+function catLine(dem, ev) {
+  if (!ev || !ev.opt || !ev.opt.byCat) return '';
+  return CATS.filter(k => ev.opt[k] > 0 || dem[k] > 0.001).map(k => `${CAT_LABEL[k]} ${nf(dem[k], 1)}/${nf(ev.opt[k], 0)}`).join(' · ');
+}
+function capText(st, d) {
+  const o = capOptions(st, d);
+  if (!o.length) return 'sin vuelo';
+  if (!o[0].byCat) return `${nf(o[0].total, 1)} PMC`;
+  return o.map(x => CATS.filter(k => x[k] > 0).map(k => `${nf(x[k], 0)} ${CAT_LABEL[k].toLowerCase()}`).join(' + ')).join(' ó ');
+}
+
 function occStatus(used, capacity) {
   if (capacity <= 0) return used > 0 ? { key: 'critical', label: 'Sin capacidad' } : { key: 'good', label: 'Sin carga' };
   const r = used / capacity;
@@ -403,14 +477,14 @@ function routeStats(days, product) {
 }
 
 // ── 1. calculator ───────────────────────────────────────────────────────────
-function stationDay(usage, st, d, need) {
+function stationDay(usage, st, d, need, product) {
   const tomorrow = addDays(TODAY, 1); // una reserva nueva ya no alcanza el vuelo de hoy
   if (d < tomorrow) return { kind: 'past' };
   if (isNoFly(d)) return { kind: 'off' };
-  const r = ROLL && ROLL.map[iso(d) + '|' + st], u = usage[iso(d) + '|' + st];
-  const used = r ? r.load : (u ? u.pmc : 0);   // con lo que viene arrastrado de vuelos sobrevendidos
-  const free = cap(st) - used;
-  return { kind: free + 1e-9 >= need ? 'fit' : 'nofit', used, free };
+  const r = ROLL && ROLL.map[iso(d) + '|' + st];
+  const dem = r ? r.loadCat : catFromUsage(usage[iso(d) + '|' + st]);   // con lo que viene arrastrado
+  const free = roomFor(st, d, dem, catOf(product));
+  return { kind: free + 1e-9 >= need ? 'fit' : 'nofit', used: sumCat(dem), free, cap: capOn(st, d) };
 }
 
 function runCalc() {
@@ -424,17 +498,17 @@ function runCalc() {
   const usage = usageMap();
 
   const answers = STATIONS.map(st => {
-    const x = stationDay(usage, st, day, need);
+    const x = stationDay(usage, st, day, need, product);
     let first = null;
     for (let i = 0; i < 60 && !first; i++) {
       const d = addDays(day < addDays(TODAY, 1) ? addDays(TODAY, 1) : day, i);
-      if (stationDay(usage, st, d, need).kind === 'fit') first = d;
+      if (stationDay(usage, st, d, need, product).kind === 'fit') first = d;
     }
     let html;
-    if (x.kind === 'fit') html = `<b class="big">✓ Por ${st}: sí cabe</b> el ${fmtDay(day)}.<br>Quedan ${nf(x.free,2)} de ${nf(cap(st),1)} PMC libres contando lo arrastrado; esta carga ocupa ${nf(need,2)} PMC.`;
+    if (x.kind === 'fit') html = `<b class="big">✓ Por ${st}: sí cabe</b> el ${fmtDay(day)}.<br>Caben ${nf(x.free,2)} PMC más de ${PRODUCT_LABEL[product].toLowerCase()} contando lo arrastrado; esta carga ocupa ${nf(need,2)} PMC.`;
     else if (x.kind === 'off') html = `<b class="big">✕ Por ${st}: no hay vuelo</b> el ${fmtDay(day)}.<br>${first ? 'Primer día con espacio: <b>' + fmtDay(first) + '</b>.' : 'Sin espacio en los próximos 60 días.'}`;
     else if (x.kind === 'past') html = `<b class="big">Ese día ya pasó</b> o es hoy.<br>${first ? 'Primer día con espacio por ' + st + ': <b>' + fmtDay(first) + '</b>.' : ''}`;
-    else html = `<b class="big">✕ Por ${st}: no cabe</b> el ${fmtDay(day)}: ocupados ${nf(x.used,2)} de ${nf(cap(st),1)} PMC contando lo arrastrado, y esta carga ocupa ${nf(need,2)}.<br>${first ? 'Primer día con espacio: <b>' + fmtDay(first) + '</b>.' : 'Sin espacio en los próximos 60 días.'}`;
+    else html = `<b class="big">✕ Por ${st}: no cabe</b> el ${fmtDay(day)}: caben ${nf(x.free,2)} PMC de ${PRODUCT_LABEL[product].toLowerCase()} contando lo arrastrado, y esta carga ocupa ${nf(need,2)}.<br>${first ? 'Primer día con espacio: <b>' + fmtDay(first) + '</b>.' : 'Sin espacio en los próximos 60 días.'}`;
     return { st, ok: x.kind === 'fit', html, first };
   });
 
@@ -446,9 +520,9 @@ function runCalc() {
       rows += '<tr>';
       for (let i = 0; i < 7; i++) {
         const d = addDays(start, w * 7 + i);
-        const x = stationDay(usage, st, d, need);
+        const x = stationDay(usage, st, d, need, product);
         const cls = [x.kind, iso(d) === dayVal ? 'pick' : '', ans.first && iso(d) === iso(ans.first) && !ans.ok ? 'first' : ''].join(' ');
-        const tip = x.kind === 'fit' || x.kind === 'nofit' ? `${fmtDay(d)}: usados ${nf(x.used,2)} de ${nf(cap(st),1)} PMC` : (x.kind === 'off' ? 'Sin vuelo' : '');
+        const tip = x.kind === 'fit' || x.kind === 'nofit' ? `${fmtDay(d)}: caben ${nf(x.free,2)} PMC de ${PRODUCT_LABEL[product].toLowerCase()} (ocupados ${nf(x.used,2)} de ${nf(x.cap,0)})` : (x.kind === 'off' ? 'Sin vuelo' : '');
         const label = d.getDate() === 1 || (w === 0 && i === 0) ? `${d.getDate()} ${d.toLocaleDateString('es-CL',{month:'short'}).replace('.','')}` : d.getDate();
         rows += `<td class="${cls}" data-day="${iso(d)}" title="${esc(tip)}">${label}</td>`;
       }
@@ -469,14 +543,19 @@ function runCalc() {
 const BOARD_DAYS = 21, BOARD_BACK = 119;
 let BOARD_OFFSET = 0;
 // ── colores de don Renzo (14 dic): según cuánto falta o sobra contra la capacidad ──
-function renzoStatus(load, c) {
+function renzoStatus(load, c, excess, over) {
   if (load <= 0.001) return { key: 'empty', label: 'Vacío' };
   if (c <= 0) return { key: 'crit', label: 'Carga en un día sin vuelo' };
-  const x = load - c;
-  if (x < -0.001) return { key: 'under', label: `Falta vender ${nf(-x, 1)} PMC` };
-  if (x < 0.5) return { key: 'ok', label: x > 0.001 ? `Lleno (pasado ${nf(x, 1)} PMC)` : 'Lleno' };
-  if (x <= 1) return { key: 'over', label: `Pasado ${nf(x, 1)} PMC` };
-  return { key: 'crit', label: `Pasado ${nf(x, 1)} PMC` };
+  const x = excess == null ? Math.max(0, load - c) : excess;
+  const what = over ? CATS.filter(k => over[k] > 0.05).map(k => CAT_LABEL[k].toLowerCase()).join(', ') : '';
+  const tag = what ? ` (${what})` : '';
+  if (x > 0.001) {
+    if (x < 0.5) return { key: 'ok', label: `Lleno, pasado ${nf(x, 1)} PMC${tag}` };
+    if (x <= 1) return { key: 'over', label: `Pasado ${nf(x, 1)} PMC${tag}` };
+    return { key: 'crit', label: `Pasado ${nf(x, 1)} PMC${tag}` };
+  }
+  if (load < c - 0.001) return { key: 'under', label: `Falta vender ${nf(c - load, 1)} PMC` };
+  return { key: 'ok', label: 'Lleno' };
 }
 const RZ_COLOR = { empty: '#fff', under: 'var(--warning)', ok: 'var(--good)', over: 'var(--serious)', crit: 'var(--critical)' };
 
@@ -490,15 +569,15 @@ function isPendingPast(a) {
 function rollingMap() {
   const usage = usageMap(), map = {}, first = {}, gaps = {};
   STATIONS.forEach(st => {
-    let back = DATA.awbs.filter(a => a.exit === st && isPendingPast(a)).reduce((t, a) => t + pmcOf(a), 0);
-    let wkLoad = 0, wkCap = 0;
+    let back = zeroCat();
+    DATA.awbs.filter(a => a.exit === st && isPendingPast(a)).forEach(a => { back[catOf(a.product)] += pmcOf(a); });
     for (let i = 0; i < ROLL_DAYS; i++) {
-      const d = addDays(TODAY, i), k = iso(d) + '|' + st, u = usage[k];
-      if (i === 0 || pyWeekday(d) === 0) { wkLoad = back; wkCap = 0; }
-      const used = u ? u.pmc : 0, c = isNoFly(d) ? 0 : cap(st), load = back + used;
-      wkLoad += used; wkCap += c;
-      map[k] = { used, c, backIn: back, load, backOut: Math.max(0, load - c), wkLoad, wkCap };
-      back = Math.max(0, load - c);
+      const d = addDays(TODAY, i), k = iso(d) + '|' + st;
+      const usedCat = catFromUsage(usage[k]), loadCat = addCat(back, usedCat);
+      const ev = evalDay(st, d, loadCat), evDay = evalDay(st, d, usedCat);
+      map[k] = { used: sumCat(usedCat), usedCat, c: capOn(st, d), backIn: sumCat(back), load: sumCat(loadCat), loadCat,
+                 ev, evDay, backOut: ev.excess };
+      back = ev.over;
     }
     // Estable = después del último vuelo que todavía arrastra carga; antes de eso solo hay huecos sueltos.
     const days = []; for (let i = 0; i < ROLL_DAYS; i++) days.push(addDays(TODAY, i));
@@ -507,7 +586,7 @@ function rollingMap() {
     gaps[st] = [];
     days.forEach((d, i) => {
       const r = map[iso(d) + '|' + st];
-      if (i < 1 || r.c <= 0 || r.load > r.c - 0.5 + 1e-9) return;
+      if (i < 1 || r.c <= 0 || r.ev.excess > 0.001 || r.load > r.c - 0.5 + 1e-9) return;
       if (i > lastOver) { if (!first[st]) first[st] = d; }
       else gaps[st].push({ d, free: r.c - r.load });
     });
@@ -525,7 +604,7 @@ function rebookPlan() {
   STATIONS.forEach(st => {
     let queue = DATA.awbs.filter(a => a.exit === st && isPendingPast(a));
     for (let i = 0; i < ROLL_DAYS; i++) {
-      const d = addDays(TODAY, i), day = iso(d), c = isNoFly(d) ? 0 : cap(st);
+      const d = addDays(TODAY, i), day = iso(d), c = capOn(st, d);
       const today = DATA.awbs.filter(a => a.exit === st && a.flight_date === day);
       const flown = today.filter(a => a.status === 'FLOWN');
       flown.forEach(a => { plan[awbKey(a)] = { a, to: d }; });
@@ -574,14 +653,16 @@ function renderRebook() {
 function statusOf(st, d, usage) {
   const u = usage[iso(d) + '|' + st];
   if (isNoFly(d)) return u ? { key: 'crit', label: 'Guías en un día sin vuelo', cls: 'nofly warn' } : { key: null, label: 'Sin vuelo', cls: 'nofly' };
-  const s = renzoStatus(u ? u.pmc : 0, cap(st));
-  return { key: s.key, label: s.label, cls: 'split' };
+  const dem = catFromUsage(u), ev = evalDay(st, d, dem);
+  const s = renzoStatus(sumCat(dem), capOn(st, d), ev.excess, ev.over);
+  return { key: s.key, label: s.label, cls: 'split', dem, ev };
 }
 
 function renderBoard() {
   const usage = usageMap();
   document.getElementById('occSub').textContent =
-    `Capacidad: MIA ${nf(cap('MIA'),1)} PMC y JFK ${nf(cap('JFK'),1)} PMC por día · sin vuelo: ${(CFG.no_flight_weekdays||[]).map(i => WEEKDAYS[i]).join(', ') || 'ninguno'}`;
+    'Capacidad hoy: ' + STATIONS.map(st => { let d = addDays(TODAY, 1); while (isNoFly(d)) d = addDays(d, 1); return `${st} ${capText(st, d)}`; }).join(' · ') +
+    ` · sin vuelo: ${(CFG.no_flight_weekdays||[]).map(i => WEEKDAYS[i]).join(', ') || 'ninguno'}`;
   document.getElementById('firstSell').innerHTML = '<b>Desde cuándo se puede vender</b> (se terminó el arrastre y queda al menos ½ pallet libre): ' +
     STATIONS.map(st => `${st} <b>${firstSellText(st)}</b>${gapsText(st) ? ` <span class="muted">(${gapsText(st)})</span>` : ''}`).join(' · ');
   const days = []; for (let i = 0; i < BOARD_DAYS; i++) days.push(addDays(TODAY, BOARD_OFFSET + i));
@@ -600,14 +681,17 @@ function renderBoard() {
       if (s.cls === 'split' && !r) {   // día pasado: solo lo real
         const used = u ? u.pmc : 0;
         style = `background:${RZ_COLOR[s.key]}`;
-        inner = `<span class="cn br">${nf(used, 1)}/${nf(cap(st), 0)}</span>`;
-        tip = `${st} ${fmtDay(d)}\nDía real: ${s.label} (${nf(used, 1)} de ${nf(cap(st), 0)} PMC${u ? ' · ' + nf(u.kg) + ' kg' : ''})`;
+        inner = `<span class="cn br">${nf(used, 1)}/${nf(capOn(st, d), 0)}</span>`;
+        tip = `${st} ${fmtDay(d)}\nDía real: ${s.label} (${nf(used, 1)} de ${nf(capOn(st, d), 0)} PMC${u ? ' · ' + nf(u.kg) + ' kg' : ''})` +
+          (catLine(s.dem, s.ev) ? `\n${catLine(s.dem, s.ev)}` : '');
       } else if (s.cls === 'split') {
-        const hi = renzoStatus(r.load, r.c);
+        const hi = renzoStatus(r.load, r.c, r.ev.excess, r.ev.over);
         style = `background:linear-gradient(to bottom right, ${RZ_COLOR[hi.key]} 50%, ${RZ_COLOR[s.key]} 50.5%)`;
         inner = `<span class="cn tl">${nf(r.load, 1)}</span><span class="cn br">${nf(r.used, 1)}/${nf(r.c, 0)}</span>`;
         tip = `${st} ${fmtDay(d)}\nDía real: ${s.label} (${nf(r.used, 1)} de ${nf(r.c, 0)} PMC${u ? ' · ' + nf(u.kg) + ' kg' : ''})` +
-          `\nAcumulado: ${nf(r.load, 1)} PMC (${nf(r.backIn, 1)} que sobran de antes + ${nf(r.used, 1)} del día) · ${hi.label}`;
+          (catLine(r.usedCat, r.evDay) ? `\n${catLine(r.usedCat, r.evDay)}` : '') +
+          `\nAcumulado: ${nf(r.load, 1)} PMC (${nf(r.backIn, 1)} que sobran de antes + ${nf(r.used, 1)} del día) · ${hi.label}` +
+          (catLine(r.loadCat, r.ev) ? `\n${catLine(r.loadCat, r.ev)}` : '');
       } else if (r && r.backIn > 0.001) tip += ` · ${nf(r.backIn, 1)} PMC arrastrados pasan al siguiente vuelo`;
       html += `<td class="cell ${s.cls} ${selectedCell === key ? 'sel' : ''}" ${clickable ? `data-key="${key}"` : ''} style="${style}" title="${esc(tip)}">${inner}</td>`;
     });
@@ -638,8 +722,10 @@ function renderDayDetail(key) {
   const s = statusOf(st, d, usage);
   const title = `<div class="dd-title"><span class="dot" style="background:${RZ_COLOR[s.key] || '#c3c9d4'};border:1px solid #c3c9d4"></span>${st === 'MIA' ? 'Miami' : 'Nueva York'} · ${fmtDay(d)}</div>`;
   const r = ROLL.map[key];
-  const acc = r ? `<div class="dd-kg">Acumulado: <b>${nf(r.load, 1)} PMC</b> (${nf(r.backIn, 1)} que sobran de antes + ${nf(r.used, 1)} del día) · pasan ${nf(r.backOut, 1)} al siguiente vuelo</div>` : '';
-  if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>de ${nf(cap(st),1)} PMC usados</small><span class="st" style="color:var(--good-text)">Vacío</span></div>` + acc; return; }
+  const cl = catLine(s.dem, s.ev);
+  const acc = (cl ? `<div class="dd-kg">Por producto: ${cl} <span class="muted">(capacidad ${capText(st, d)})</span></div>` : '') +
+    (r ? `<div class="dd-kg">Acumulado: <b>${nf(r.load, 1)} PMC</b> (${nf(r.backIn, 1)} que sobran de antes + ${nf(r.used, 1)} del día)${catLine(r.loadCat, r.ev) ? ' · ' + catLine(r.loadCat, r.ev) : ''} · pasan ${nf(r.backOut, 1)} al siguiente vuelo</div>` : '');
+  if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>de ${nf(capOn(st, d),1)} PMC usados</small><span class="st" style="color:var(--good-text)">Vacío</span></div>` + acc; return; }
   const groups = {};
   u.awbs.forEach(a => {
     const k = a.customer + '|' + a.product;
@@ -654,7 +740,7 @@ function renderDayDetail(key) {
     <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
   box.innerHTML = `<div class="card-hdr" style="margin-bottom:0">${title}<span class="spacer"></span>
       <button class="btn ghost" id="dlDay">Descargar Excel (CSV)</button></div>
-    <div class="dd-pmc">${nf(u.pmc,1)} <small>de ${nf(cap(st),1)} PMC usados</small><span class="st" style="color:${STATUS_COLOR[s.key]}">${esc(s.label)}</span></div>
+    <div class="dd-pmc">${nf(u.pmc,1)} <small>de ${nf(capOn(st, d),1)} PMC usados</small><span class="st" style="color:${STATUS_COLOR[s.key]}">${esc(s.label)}</span></div>
     <div class="dd-kg">${nf(u.kg)} kg · ${u.awbs.length} guías</div>${acc}
     <div class="tbl-wrap"><table class="dt"><thead><tr><th>Cliente</th><th>Producto</th><th class="n">Kilos</th><th class="n">PMC</th><th class="n">Guías</th></tr></thead><tbody>${rows}
       <tr class="total"><td>Total</td><td></td><td class="n">${nf(u.kg)}</td><td class="n">${nf(u.pmc,2)}</td><td class="n">${u.awbs.length}</td></tr></tbody></table></div>
@@ -702,7 +788,7 @@ function renderWeekly() {
   const stations = st => st ? [st] : STATIONS;
   const capDays = (from, to, st) => {
     let c = 0;
-    for (let d = new Date(from); d < to; d = addDays(d, 1)) if (!isNoFly(d)) c += stations(st).reduce((t, s) => t + cap(s), 0);
+    for (let d = new Date(from); d < to; d = addDays(d, 1)) if (!isNoFly(d)) c += stations(st).reduce((t, s) => t + capOn(s, d), 0);
     return c;
   };
   const sumFor = (w, st, pick) => awbsIn(w.from, w.to, st).filter(pick).reduce((t, a) => ({ kg: t.kg + a.kg, pmc: t.pmc + pmcOf(a), n: t.n + 1 }), { kg: 0, pmc: 0, n: 0 });
@@ -791,8 +877,6 @@ function renderRoutes() {
 
 // ── 6. settings ─────────────────────────────────────────────────────────────
 function fillConfig() {
-  document.getElementById('capMIA').value = cap('MIA');
-  document.getElementById('capJFK').value = cap('JFK');
   document.getElementById('kgBerries').value = kgPerPmc('berries');
   document.getElementById('kgCarne').value = kgPerPmc('carne');
   document.getElementById('kgSalmon').value = kgPerPmc('salmon');
@@ -800,18 +884,56 @@ function fillConfig() {
   const off = (CFG.no_flight_weekdays || []).map(Number);
   document.getElementById('wdBox').innerHTML = WEEKDAYS.map((w, i) =>
     `<label><input type="checkbox" value="${i}" ${off.includes(i) ? 'checked' : ''}>${w}</label>`).join('');
+  const allRules = CFG.capacity_rules || [];
+  const current = allRules.filter(r => !r.to);
+  RULES_EDIT = JSON.parse(JSON.stringify(current));
+  document.getElementById('ruleFrom').value = current.length ? current.map(r => r.from).sort()[0] : iso(TODAY);
+  const older = [...new Set(allRules.filter(r => r.to).map(r => `${fmtDay(parseISO(r.from))} – ${fmtDay(parseISO(r.to))}`))];
+  document.getElementById('rulesHist').textContent = older.length ? `Versiones anteriores guardadas (para los días pasados): ${older.join(' · ')}` : '';
+  renderRules();
   document.getElementById('msg').textContent = CFG.updated_by ? `Último cambio: ${CFG.updated_by} · ${String(CFG.updated_at || '').slice(0, 16).replace('T', ' ')} UTC` : 'Valores iniciales.';
+}
+
+let RULES_EDIT = [];
+function renderRules() {
+  const inp = (i, f, v, type = 'number') => `<input type="${type}" data-i="${i}" data-f="${f}" value="${v == null ? '' : v}" ${type === 'number' ? 'min="0" step="0.5" style="width:60px"' : ''}>`;
+  const rows = RULES_EDIT.map((r, i) => `<tr>
+    <td><select data-i="${i}" data-f="station">${STATIONS.map(st => `<option ${r.station === st ? 'selected' : ''}>${st}</option>`).join('')}</select></td>
+    <td>${WEEKDAYS.map((w, j) => `<label style="font-size:10.5px;margin-right:3px"><input type="checkbox" data-i="${i}" data-f="wd" value="${j}" ${(r.weekdays || []).map(Number).includes(j) ? 'checked' : ''}>${w}</label>`).join('')}</td>
+    <td>${inp(i, 'carne', r.carne)}</td><td>${inp(i, 'salmon', r.salmon)}</td><td>${inp(i, 'other', r.other)}</td>
+    <td><button class="btn ghost sm" data-del="${i}" title="Borrar fila">✕</button></td></tr>`).join('');
+  const t = document.getElementById('rulesTbl');
+  t.innerHTML = `<thead><tr><th>Salida</th><th>Días</th><th>Carne</th><th>Salmón</th><th>Other</th><th></th></tr></thead><tbody>${rows ||
+    '<tr><td colspan="6" class="muted">Sin filas.</td></tr>'}</tbody>`;
+  t.querySelectorAll('[data-f]').forEach(el => el.onchange = () => {
+    const r = RULES_EDIT[+el.dataset.i], f = el.dataset.f;
+    if (f === 'wd') r.weekdays = [...t.querySelectorAll(`input[data-f="wd"][data-i="${el.dataset.i}"]:checked`)].map(x => +x.value);
+    else if (f === 'station') r[f] = el.value;
+    else r[f] = Number(el.value || 0);
+  });
+  t.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { RULES_EDIT.splice(+b.dataset.del, 1); renderRules(); });
+}
+
+// Una sola fecha global: la versión nueva rige desde esa fecha; la anterior queda guardada hasta el día antes.
+function buildRules() {
+  const from = document.getElementById('ruleFrom').value || iso(TODAY);
+  const prevDay = iso(addDays(parseISO(from), -1));
+  const kept = (CFG.capacity_rules || []).filter(r => r.from < from)
+    .map(r => ({ ...r, to: !r.to || r.to >= from ? prevDay : r.to }));
+  return kept.concat(RULES_EDIT.map(r => ({ station: r.station, from, to: null, weekdays: r.weekdays,
+    carne: r.carne || 0, salmon: r.salmon || 0, other: r.other || 0 })));
 }
 
 async function saveConfig() {
   const btn = document.getElementById('cfgSave');
   const payload = {
-    capacity_pmc: { MIA: Number(document.getElementById('capMIA').value), JFK: Number(document.getElementById('capJFK').value) },
+    capacity_pmc: { MIA: cap('MIA'), JFK: cap('JFK') },   // capacidad antigua: solo para días antes de la primera regla
     kg_per_pmc: {
       berries: Number(document.getElementById('kgBerries').value), carne: Number(document.getElementById('kgCarne').value),
       salmon: Number(document.getElementById('kgSalmon').value), otros: Number(document.getElementById('kgOtros').value)
     },
     no_flight_weekdays: [...document.querySelectorAll('#wdBox input:checked')].map(x => Number(x.value)),
+    capacity_rules: buildRules(),
   };
   btn.disabled = true; document.getElementById('msg').textContent = 'Guardando…';
   try {
@@ -984,6 +1106,7 @@ async function init() {
     document.getElementById('rDays').onchange = renderRoutes;
     document.getElementById('rProduct').onchange = renderRoutes;
     document.getElementById('cfgSave').onclick = saveConfig;
+    document.getElementById('ruleAdd').onclick = () => { RULES_EDIT.push({ station: 'MIA', weekdays: [0, 1, 2, 3, 5, 6], carne: 0, salmon: 0, other: 0 }); renderRules(); };
     document.querySelectorAll('.tabs .tab').forEach(b => b.onclick = () => showView(b.dataset.view));
     document.getElementById('mailDay').value = iso(nextThursday(TODAY));
     document.getElementById('mailDay').onchange = renderMail;
