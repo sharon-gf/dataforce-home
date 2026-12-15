@@ -67,6 +67,8 @@ td.cell { height:46px; min-width:50px; border-radius:5px; cursor:pointer; border
 td.cell .cn { position:absolute; font-size:9px; font-weight:600; color:var(--navy); background:rgba(255,255,255,.88); border-radius:3px; padding:0 2px; line-height:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 td.cell .cn.tl { top:2px; left:2px; } td.cell .cn.br { bottom:2px; right:2px; }
 .split-key { display:inline-block; width:22px; height:16px; border:1px solid #c3c9d4; border-radius:3px; vertical-align:-4px; margin-right:4px; background:linear-gradient(to bottom right,#fff 50%,#c3c9d4 50.5%); }
+.board-nav { display:flex; align-items:center; gap:6px; margin:0 0 6px; }
+.board-nav .rng { font-size:11px; color:var(--text2); margin-left:4px; }
 .first-sell { font-size:12px; margin:2px 0 8px; color:var(--text2); }
 .first-sell b { color:var(--navy); }
 #awbSearch { font:inherit; font-size:12px; padding:6px 10px; border:1px solid var(--border); border-radius:5px; width:230px; }
@@ -233,22 +235,15 @@ main[hidden] { display:none !important; }
       </div>
     </div>
     <div class="first-sell" id="firstSell"></div>
-    <div class="board-wrap"><table class="board" id="board"></table></div>
-    <p class="muted" style="margin-top:4px"><span class="split-key"></span>Arriba a la izquierda: <b>acumulado</b>, lo que viene arrastrado de vuelos pasados más lo del día; el número es el acumulado de la semana / la capacidad de la semana.
-      Abajo a la derecha: <b>el día real</b>, PMC ocupados ese día / PMC del vuelo. Haz clic en un día para ver el detalle; otro clic lo cierra.</p>
-    <div id="dayDetail" style="margin-top:12px"></div>
-  </section>
-
-  <!-- 2b. PLAN DE REBOOKING -->
-  <section class="card">
-    <div class="card-hdr">
-      <span class="card-title">Plan de rebooking (simulación)</span>
-      <span class="card-sub">Cómo quedarían las guías si lo que no cabe se corre al siguiente vuelo con espacio de la misma salida (Miami con Miami, Nueva York con Nueva York). Vuelan primero las guías con la fecha de vuelo más antigua; si tienen el mismo día, la que se reservó primero. Es solo para planificar: no cambia nada en CargoSystem.</span>
-      <span class="spacer"></span>
-      <button class="btn ghost sm" id="rbDl">Descargar Excel (CSV)</button>
+    <div class="board-nav">
+      <button class="btn ghost sm" id="bPrev" title="Ver los 7 días anteriores">◀ 7 días</button>
+      <button class="btn ghost sm" id="bToday">Hoy</button>
+      <button class="btn ghost sm" id="bNext" title="Ver los 7 días siguientes">7 días ▶</button>
+      <span class="rng" id="bRange"></span>
     </div>
-    <div class="sum-cards" id="rbSum"></div>
-    <div class="tbl-wrap" id="rbTable" style="margin-top:8px"></div>
+    <div class="board-wrap"><table class="board" id="board"></table></div>
+    <p class="muted" style="margin-top:4px"><span class="split-key"></span><b>Arriba: acumulado</b>, PMC que el vuelo tendría que llevar sumando lo que sobra de vuelos anteriores. <b>Abajo: el día real</b>, PMC ocupados / PMC del vuelo. Los días pasados muestran solo lo real. Clic en un día para ver el detalle.</p>
+    <div id="dayDetail" style="margin-top:12px"></div>
   </section>
 
   <div class="row2">
@@ -471,7 +466,8 @@ function runCalc() {
 }
 
 // ── 2. occupancy board ──────────────────────────────────────────────────────
-const BOARD_DAYS = 21;
+const BOARD_DAYS = 21, BOARD_BACK = 119;
+let BOARD_OFFSET = 0;
 // ── colores de don Renzo (14 dic): según cuánto falta o sobra contra la capacidad ──
 function renzoStatus(load, c) {
   if (load <= 0.001) return { key: 'empty', label: 'Vacío' };
@@ -588,8 +584,12 @@ function renderBoard() {
     `Capacidad: MIA ${nf(cap('MIA'),1)} PMC y JFK ${nf(cap('JFK'),1)} PMC por día · sin vuelo: ${(CFG.no_flight_weekdays||[]).map(i => WEEKDAYS[i]).join(', ') || 'ninguno'}`;
   document.getElementById('firstSell').innerHTML = '<b>Desde cuándo se puede vender</b> (se terminó el arrastre y queda al menos ½ pallet libre): ' +
     STATIONS.map(st => `${st} <b>${firstSellText(st)}</b>${gapsText(st) ? ` <span class="muted">(${gapsText(st)})</span>` : ''}`).join(' · ');
-  const days = []; for (let i = 0; i < BOARD_DAYS; i++) days.push(addDays(TODAY, i));
-  let html = '<tr><th class="st"></th>' + days.map((d, i) => `<th class="${i === 0 ? 'today' : ''} ${i > 0 && pyWeekday(d) === 0 ? 'wk' : ''}">${WEEKDAYS[pyWeekday(d)]}<b>${d.getDate()}</b></th>`).join('') + '</tr>';
+  const days = []; for (let i = 0; i < BOARD_DAYS; i++) days.push(addDays(TODAY, BOARD_OFFSET + i));
+  document.getElementById('bRange').textContent = `${fmtDay(days[0])} – ${fmtDay(days[days.length - 1])}`;
+  document.getElementById('bPrev').disabled = BOARD_OFFSET - 7 < -BOARD_BACK;
+  document.getElementById('bNext').disabled = BOARD_OFFSET + 7 + BOARD_DAYS > ROLL_DAYS;
+  document.getElementById('bToday').disabled = BOARD_OFFSET === 0;
+  let html = '<tr><th class="st"></th>' + days.map((d, i) => `<th class="${iso(d) === iso(TODAY) ? 'today' : ''} ${i > 0 && pyWeekday(d) === 0 ? 'wk' : ''}">${WEEKDAYS[pyWeekday(d)]}<b>${d.getDate()}</b></th>`).join('') + '</tr>';
   STATIONS.forEach(st => {
     html += `<tr><th class="st">${st}</th>`;
     days.forEach(d => {
@@ -597,13 +597,17 @@ function renderBoard() {
       const u = usage[key], s = statusOf(st, d, usage), r = ROLL.map[key];
       const clickable = !(s.cls === 'nofly');
       let style = '', inner = '', tip = `${st} ${fmtDay(d)}: ${s.label}`;
-      if (s.cls === 'split') {
+      if (s.cls === 'split' && !r) {   // día pasado: solo lo real
+        const used = u ? u.pmc : 0;
+        style = `background:${RZ_COLOR[s.key]}`;
+        inner = `<span class="cn br">${nf(used, 1)}/${nf(cap(st), 0)}</span>`;
+        tip = `${st} ${fmtDay(d)}\nDía real: ${s.label} (${nf(used, 1)} de ${nf(cap(st), 0)} PMC${u ? ' · ' + nf(u.kg) + ' kg' : ''})`;
+      } else if (s.cls === 'split') {
         const hi = renzoStatus(r.load, r.c);
         style = `background:linear-gradient(to bottom right, ${RZ_COLOR[hi.key]} 50%, ${RZ_COLOR[s.key]} 50.5%)`;
-        inner = `<span class="cn tl">${nf(r.wkLoad, 1)}/${nf(r.wkCap, 0)}</span><span class="cn br">${nf(r.used, 1)}/${nf(r.c, 0)}</span>`;
+        inner = `<span class="cn tl">${nf(r.load, 1)}</span><span class="cn br">${nf(r.used, 1)}/${nf(r.c, 0)}</span>`;
         tip = `${st} ${fmtDay(d)}\nDía real: ${s.label} (${nf(r.used, 1)} de ${nf(r.c, 0)} PMC${u ? ' · ' + nf(u.kg) + ' kg' : ''})` +
-          `\nAcumulado: ${hi.label} (${nf(r.backIn, 1)} arrastrados + ${nf(r.used, 1)} del día = ${nf(r.load, 1)}; pasan ${nf(r.backOut, 1)} al siguiente vuelo)` +
-          `\nSemana: ${nf(r.wkLoad, 1)} de ${nf(r.wkCap, 0)} PMC`;
+          `\nAcumulado: ${nf(r.load, 1)} PMC (${nf(r.backIn, 1)} que sobran de antes + ${nf(r.used, 1)} del día) · ${hi.label}`;
       } else if (r && r.backIn > 0.001) tip += ` · ${nf(r.backIn, 1)} PMC arrastrados pasan al siguiente vuelo`;
       html += `<td class="cell ${s.cls} ${selectedCell === key ? 'sel' : ''}" ${clickable ? `data-key="${key}"` : ''} style="${style}" title="${esc(tip)}">${inner}</td>`;
     });
@@ -634,7 +638,7 @@ function renderDayDetail(key) {
   const s = statusOf(st, d, usage);
   const title = `<div class="dd-title"><span class="dot" style="background:${RZ_COLOR[s.key] || '#c3c9d4'};border:1px solid #c3c9d4"></span>${st === 'MIA' ? 'Miami' : 'Nueva York'} · ${fmtDay(d)}</div>`;
   const r = ROLL.map[key];
-  const acc = r ? `<div class="dd-kg">Acumulado: ${nf(r.backIn, 1)} PMC arrastrados + ${nf(r.used, 1)} del día = <b>${nf(r.load, 1)}</b> de ${nf(r.c, 0)} PMC · ${renzoStatus(r.load, r.c).label} · pasan ${nf(r.backOut, 1)} PMC al siguiente vuelo · semana ${nf(r.wkLoad, 1)} de ${nf(r.wkCap, 0)} PMC</div>` : '';
+  const acc = r ? `<div class="dd-kg">Acumulado: <b>${nf(r.load, 1)} PMC</b> (${nf(r.backIn, 1)} que sobran de antes + ${nf(r.used, 1)} del día) · pasan ${nf(r.backOut, 1)} al siguiente vuelo</div>` : '';
   if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>de ${nf(cap(st),1)} PMC usados</small><span class="st" style="color:var(--good-text)">Vacío</span></div>` + acc; return; }
   const groups = {};
   u.awbs.forEach(a => {
@@ -824,7 +828,7 @@ async function saveConfig() {
 
 function renderAll() {
   ROLL = rollingMap();
-  renderBoard(); renderRebook(); renderWeekly(); renderRoutes();
+  renderBoard(); renderWeekly(); renderRoutes();
   renderDayDetail(selectedCell);
   if (document.getElementById('calcOut').innerHTML) runCalc();
 }
@@ -872,8 +876,6 @@ function openSummary(day) {
 const LEG_STATUS = { FLOWN: 'Volado', BOOKED: 'Reservado', WHR: 'En bodega', 'ON-HOLD': 'En espera', IN_ROUTE: 'En ruta' };
 function openAwbKey(k) { const a = DATA.awbs.find(x => awbKey(x) === k); if (a) openAwb(a); }
 function openAwb(a) {
-  const plan = rebookPlan()[awbKey(a)];
-  const moved = plan && a.status !== 'FLOWN' && (!plan.to || iso(plan.to) !== a.flight_date);
   const legs = (a.legs || []).map(l => `<tr><td>${esc(l.carrier)}</td><td>${esc(l.ori)} → ${esc(l.des)}</td><td>${l.date ? fmtDay(parseISO(l.date)) : '—'}</td><td>${LEG_STATUS[l.status] || esc(l.status)}</td></tr>`).join('');
   const f = (k, v) => `<div>${k}<b>${v}</b></div>`;
   document.getElementById('popTitle').textContent = `Guía ${awbKey(a)}`;
@@ -884,7 +886,6 @@ function openAwb(a) {
       ${f('Producto', `${PRODUCT_LABEL[a.product]} <span class="muted" style="font-weight:400">(${esc(a.commodity)})</span>`)}
       ${f('Origen', esc(a.origin))}${f('Conexión', esc(a.connection))}${f('Kilos', nf(a.kg) + weightMark(a))}${f('PMC', nf(pmcOf(a), 2))}
       ${f('Reserva creada', a.created ? fmtDay(parseISO(a.created)) : '—')}
-      ${f('Plan de rebooking', a.status === 'FLOWN' ? 'Ya voló' : moved ? (plan.to ? `Se movería al ${fmtDay(plan.to)}` : `Sin espacio en ${ROLL_DAYS} días`) : 'Se queda en su vuelo')}
     </div>
     <h4 class="pop-h">Tramos</h4>
     ${legs ? `<table class="dt"><thead><tr><th>Aerolínea</th><th>Tramo</th><th>Fecha de vuelo</th><th>Estado</th></tr></thead><tbody>${legs}</tbody></table>` : '<p class="muted">Los tramos aparecen con la nueva versión de la API.</p>'}`;
@@ -986,6 +987,10 @@ async function init() {
     document.querySelectorAll('.tabs .tab').forEach(b => b.onclick = () => showView(b.dataset.view));
     document.getElementById('mailDay').value = iso(nextThursday(TODAY));
     document.getElementById('mailDay').onchange = renderMail;
+    const moveBoard = n => { BOARD_OFFSET = n === 0 ? 0 : BOARD_OFFSET + n; selectedCell = null; renderBoard(); renderDayDetail(null); };
+    document.getElementById('bPrev').onclick = () => moveBoard(-7);
+    document.getElementById('bNext').onclick = () => moveBoard(7);
+    document.getElementById('bToday').onclick = () => moveBoard(0);
     document.getElementById('awbSearch').addEventListener('keydown', e => { if (e.key === 'Enter') searchAwb(e.target.value); });
     document.getElementById('btnResumen').onclick = () => { SUM_SEL = 'flown'; openSummary(TODAY); };
     // El resumen se abre solo la primera vez que se entra cada día
