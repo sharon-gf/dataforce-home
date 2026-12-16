@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -178,30 +178,30 @@ main[hidden] { display:none !important; }
 <script src="../dataforce-shell.js"></script>
 </head>
 <body>
-<div id="loadOverlay">EL AL · CARGANDO…</div>
+<div id="loadOverlay">EL AL · LOADING…</div>
 <div id="pop" onclick="if (event.target === this) closePopup()">
   <div class="pop-box" role="dialog" aria-modal="true" aria-labelledby="popTitle">
     <div class="pop-hdr"><div><div class="t" id="popTitle"></div><div class="s" id="popSub"></div></div><span class="spacer"></span>
-      <button class="btn ghost sm" id="popDl">Descargar Excel (CSV)</button><button class="pop-x" onclick="closePopup()" aria-label="Cerrar">×</button></div>
+      <button class="btn ghost sm" id="popDl">Download Excel (CSV)</button><button class="pop-x" onclick="closePopup()" aria-label="Close">×</button></div>
     <div id="popBody"></div>
   </div>
 </div>
 
 <header>
-  <a href="/" aria-label="Volver a DATAFORCE"><img class="logo-img" src="../dataforce-logo.png" alt="DATAFORCE"></a>
+  <a href="/" aria-label="Back to DATAFORCE"><img class="logo-img" src="../dataforce-logo.png" alt="DATAFORCE"></a>
   <div class="hdr-mid">
-    <div class="hdr-module-name">EL AL · PANEL DE CONTROL</div>
-    <div class="hdr-module-sub">ESPACIO, RUTAS Y DECISIONES · MIA / JFK → TLV</div>
+    <div class="hdr-module-name">EL AL · CONTROL PANEL</div>
+    <div class="hdr-module-sub">SPACE, ROUTES AND DECISIONS · MIA / JFK → TLV</div>
   </div>
-  <div class="header-right"><span class="hdr-meta-label">Datos de CargoSystem al</span><b id="hdrToday">—</b></div>
+  <div class="header-right"><span class="hdr-meta-label">CargoSystem data as of</span><b id="hdrToday">—</b></div>
 </header>
 
-<nav class="tabs" aria-label="Vistas">
+<nav class="tabs" aria-label="Views">
   <button class="tab on" data-view="panelView">Panel</button>
-  <button class="tab" data-view="mailView">Correo a vendedores</button>
+  <button class="tab" data-view="mailView">Sales team email</button>
   <span class="spacer"></span>
-  <input id="awbSearch" type="search" placeholder="Buscar guía (ej. 114-22534864)" aria-label="Buscar guía">
-  <button class="btn ghost sm" id="btnResumen">Resumen del día</button>
+  <input id="awbSearch" type="search" placeholder="Search AWB (e.g. 114-22534864)" aria-label="Search AWB">
+  <button class="btn ghost sm" id="btnResumen">Daily summary</button>
 </nav>
 
 <main id="panelView">
@@ -209,20 +209,20 @@ main[hidden] { display:none !important; }
   <!-- 1. CALCULADORA -->
   <section class="card">
     <div class="card-hdr">
-      <span class="card-title">¿Cabe esta reserva?</span>
-      <span class="card-sub">Dice si cabe por Miami y por Nueva York el día que buscas y, si no, el primer día con espacio.</span>
+      <span class="card-title">Does this booking fit?</span>
+      <span class="card-sub">Checks whether it fits via Miami and New York on the day you pick and, if not, the first day with space.</span>
     </div>
     <div class="calc-form">
-      <div class="fld"><label for="cProduct">Producto</label>
+      <div class="fld"><label for="cProduct">Product</label>
         <select id="cProduct">
           <option value="berries">Berries</option>
-          <option value="carne">Carne</option>
-          <option value="salmon">Salmón</option>
-          <option value="otros">Otros</option>
+          <option value="carne">Meat</option>
+          <option value="salmon">Salmon</option>
+          <option value="otros">Other</option>
         </select></div>
-      <div class="fld"><label for="cKg">Kilos brutos</label><input id="cKg" type="number" min="1" step="1" value="5000"></div>
-      <div class="fld"><label for="cReady">Día de vuelo El Al</label><input id="cReady" type="date"></div>
-      <button class="btn" id="cGo">Revisar espacio</button>
+      <div class="fld"><label for="cKg">Gross kg</label><input id="cKg" type="number" min="1" step="1" value="5000"></div>
+      <div class="fld"><label for="cReady">El Al flight date</label><input id="cReady" type="date"></div>
+      <button class="btn" id="cGo">Check space</button>
     </div>
     <div id="calcOut"></div>
   </section>
@@ -230,33 +230,33 @@ main[hidden] { display:none !important; }
   <!-- 2. OCUPACIÓN -->
   <section class="card">
     <div class="card-hdr">
-      <span class="card-title">Ocupación de los próximos vuelos</span>
+      <span class="card-title">Upcoming flights occupancy</span>
       <span class="card-sub" id="occSub"></span>
       <span class="spacer"></span>
       <div class="legend">
-        <span><i style="background:#cdeed3;border:1px solid #0aac23"></i>Se puede reservar</span>
-        <span><i style="background:#f6c9c9;border:1px solid #dc3c3d"></i>Lleno o pasado</span>
-        <span><i style="background:#f4f5f8;border:1px solid #c3c9d4"></i>Historia (ya voló)</span>
-        <span><i style="background:#e3e6ec"></i>Sin vuelo</span>
+        <span><i style="background:#cdeed3;border:1px solid #0aac23"></i>Can book</span>
+        <span><i style="background:#f6c9c9;border:1px solid #dc3c3d"></i>Full or overbooked</span>
+        <span><i style="background:#f4f5f8;border:1px solid #c3c9d4"></i>History (already flown)</span>
+        <span><i style="background:#e3e6ec"></i>No flight</span>
       </div>
     </div>
     <div class="board-nav">
-      <span class="muted" style="font-size:11px">Ver espacio para:</span>
-      <button class="btn ghost sm view-btn" data-v="all">Todo</button>
-      <button class="btn ghost sm view-btn" data-v="carne">Carne</button>
-      <button class="btn ghost sm view-btn" data-v="salmon">Salmón</button>
-      <button class="btn ghost sm view-btn" data-v="other">Other (berries / carga general)</button>
+      <span class="muted" style="font-size:11px">Show space for:</span>
+      <button class="btn ghost sm view-btn" data-v="all">All</button>
+      <button class="btn ghost sm view-btn" data-v="carne">Meat</button>
+      <button class="btn ghost sm view-btn" data-v="salmon">Salmon</button>
+      <button class="btn ghost sm view-btn" data-v="other">Other (berries / general cargo)</button>
       <span class="muted" id="viewNote" style="font-size:11px"></span>
     </div>
     <div class="first-sell" id="firstSell"></div>
     <div class="board-nav">
-      <button class="btn ghost sm" id="bPrev" title="Ver los 7 días anteriores">◀ 7 días</button>
-      <button class="btn ghost sm" id="bToday">Hoy</button>
-      <button class="btn ghost sm" id="bNext" title="Ver los 7 días siguientes">7 días ▶</button>
+      <button class="btn ghost sm" id="bPrev" title="Previous 7 days">◀ 7 days</button>
+      <button class="btn ghost sm" id="bToday">Today</button>
+      <button class="btn ghost sm" id="bNext" title="Next 7 days">7 days ▶</button>
       <span class="rng" id="bRange"></span>
     </div>
     <div class="board-wrap"><table class="board" id="board"></table></div>
-    <p class="muted" style="margin-top:4px"><b>R</b> rezago (lo que viene de vuelos anteriores) · <b>N</b> nuevo booking del día · <b>T</b> total que tiene que llevar el vuelo · <b>Cap</b> capacidad del día; en rojo, los PMC overbooked. En pallets enteros. A la izquierda de la raya, la historia: lo que se movió contra la capacidad que regía ese día. Clic en un día para ver el detalle.</p>
+    <p class="muted" style="margin-top:4px"><b>B</b> backlog (carried over from earlier flights) · <b>N</b> new bookings for the day · <b>T</b> total the flight has to carry · <b>Cap</b> capacity of the day; in red, the overbooked PMC. In whole pallets. Left of the line is history: what moved against the capacity in force that day. Click a day for details.</p>
     <div id="dayDetail" style="margin-top:12px"></div>
   </section>
 
@@ -264,8 +264,8 @@ main[hidden] { display:none !important; }
     <!-- 3. VOLADO -->
     <section class="card">
       <div class="card-hdr">
-        <span class="card-title">Volado</span>
-        <span class="card-sub">Semana actual a la izquierda. Cumplimiento = guías que volaron ÷ guías con vuelo en esa semana.</span>
+        <span class="card-title">Flown</span>
+        <span class="card-sub">Current week on the left. Completion = AWBs flown ÷ AWBs booked to fly that week.</span>
       </div>
       <div class="tbl-wrap" id="weeklyFlown"></div>
     </section>
@@ -273,8 +273,8 @@ main[hidden] { display:none !important; }
     <!-- 4. RESERVADO -->
     <section class="card">
       <div class="card-hdr">
-        <span class="card-title">Reservado por volar</span>
-        <span class="card-sub">Desde hoy en adelante. Uso = PMC reservados ÷ capacidad de los días que quedan.</span>
+        <span class="card-title">Booked to fly</span>
+        <span class="card-sub">From today on. Use = booked PMC ÷ capacity of the remaining days.</span>
       </div>
       <div class="tbl-wrap" id="weeklyBooked"></div>
     </section>
@@ -283,22 +283,22 @@ main[hidden] { display:none !important; }
   <!-- 5. RUTAS (oculta por pedido de cony, 14 dic; el código sigue por si Felipe o Renzo la piden) -->
   <section class="card" hidden>
     <div class="card-hdr">
-      <span class="card-title">¿Por dónde conviene mandar?</span>
-      <span class="card-sub">Guías voladas, rutas con más kilos primero. ★ = la salida (MIA o JFK) que deja más a El Al por kilo para ese origen.</span>
+      <span class="card-title">Best route to ship</span>
+      <span class="card-sub">Flown AWBs, routes with most kg first. ★ = the exit (MIA or JFK) that pays El Al the most per kg for that origin.</span>
       <span class="spacer"></span>
-      <div class="fld"><label for="rProduct">Producto</label>
+      <div class="fld"><label for="rProduct">Product</label>
         <select id="rProduct">
-          <option value="">Todos</option>
+          <option value="">All</option>
           <option value="berries">Berries</option>
-          <option value="carne">Carne</option>
-          <option value="salmon">Salmón</option>
-          <option value="otros">Otros</option>
+          <option value="carne">Meat</option>
+          <option value="salmon">Salmon</option>
+          <option value="otros">Other</option>
         </select></div>
-      <div class="fld"><label for="rDays">Período</label>
+      <div class="fld"><label for="rDays">Period</label>
         <select id="rDays">
-          <option value="30">Últimos 30 días</option>
-          <option value="90" selected>Últimos 90 días</option>
-          <option value="120">Últimos 120 días</option>
+          <option value="30">Last 30 days</option>
+          <option value="90" selected>Last 90 days</option>
+          <option value="120">Last 120 days</option>
         </select></div>
     </div>
     <div class="tbl-wrap" id="routes"></div>
@@ -307,27 +307,27 @@ main[hidden] { display:none !important; }
   <!-- 6. CONFIGURACIÓN -->
   <section class="card">
     <details id="cfgBox">
-      <summary>Configuración: capacidad, kilos por PMC y días sin vuelo</summary>
+      <summary>Settings: capacity, kg per PMC and no-flight days</summary>
       <div style="margin-top:10px" class="cfg-grid">
         <div class="fld"><label for="kgBerries">Kg/PMC berries</label><input id="kgBerries" type="number" min="100" step="50"></div>
-        <div class="fld"><label for="kgCarne">Kg/PMC carne</label><input id="kgCarne" type="number" min="100" step="50"></div>
-        <div class="fld"><label for="kgSalmon">Kg/PMC salmón</label><input id="kgSalmon" type="number" min="100" step="50"></div>
-        <div class="fld"><label for="kgOtros">Kg/PMC otros</label><input id="kgOtros" type="number" min="100" step="50"></div>
-        <div class="fld"><label>Días sin vuelo</label><div class="wd" id="wdBox"></div></div>
+        <div class="fld"><label for="kgCarne">Kg/PMC meat</label><input id="kgCarne" type="number" min="100" step="50"></div>
+        <div class="fld"><label for="kgSalmon">Kg/PMC salmon</label><input id="kgSalmon" type="number" min="100" step="50"></div>
+        <div class="fld"><label for="kgOtros">Kg/PMC other</label><input id="kgOtros" type="number" min="100" step="50"></div>
+        <div class="fld"><label>No-flight days</label><div class="wd" id="wdBox"></div></div>
       </div>
       <div style="margin-top:14px">
-        <div class="card-title" style="font-size:12px">Capacidad por día (con vigencia)</div>
-        <p class="muted" style="margin:3px 0 6px">PMC totales por vuelo. Máx. carne / máx. salmón: tope dentro del total (vacío = sin tope, puede ir cualquier producto). Los cambios rigen desde la fecha "Vigente desde" (hoy o después); los días anteriores quedan con la capacidad que tenían.</p>
-        <div class="fld" style="margin-bottom:6px"><label for="ruleFrom">Vigente desde</label><input id="ruleFrom" type="date"></div>
+        <div class="card-title" style="font-size:12px">Capacity per day (with effective dates)</div>
+        <p class="muted" style="margin:3px 0 6px">Total PMC per flight. Max meat / max salmon: limit within the total (empty = no limit, any product can go). Changes apply from the "Effective from" date (today or later); earlier days keep the capacity they had.</p>
+        <div class="fld" style="margin-bottom:6px"><label for="ruleFrom">Effective from</label><input id="ruleFrom" type="date"></div>
         <div class="muted" id="rulesHist" style="margin-bottom:4px"></div>
         <div class="tbl-wrap"><table class="dt" id="rulesTbl"></table></div>
-        <button class="btn ghost sm" id="ruleAdd" style="margin-top:6px">+ Agregar fila</button>
+        <button class="btn ghost sm" id="ruleAdd" style="margin-top:6px">+ Add row</button>
       </div>
       <div style="margin-top:12px; display:flex; gap:10px; align-items:center">
-        <button class="btn" id="cfgSave">Guardar</button>
+        <button class="btn" id="cfgSave">Save</button>
         <span id="msg"></span>
       </div>
-      <p class="muted" style="margin-top:8px">CargoSystem no trae el número de vuelo, así que la capacidad es por día y por estación de salida. Kilos: las guías por volar usan el peso bruto de la reserva en CargoSystem (como la hoja USA DEPARTURES) y las voladas los kilos facturados. Los kilos por PMC son los de la hoja USA DEPARTURES. Carne = perecible que sale de Argentina.</p>
+      <p class="muted" style="margin-top:8px">CargoSystem does not carry the flight number, so capacity is per day and exit station. Kg: AWBs to fly use the gross weight of the booking in CargoSystem (as in the USA DEPARTURES sheet) and flown AWBs the invoiced kg. Kg per PMC come from the USA DEPARTURES sheet. Meat = perishable from Argentina.</p>
     </details>
   </section>
 
@@ -336,10 +336,10 @@ main[hidden] { display:none !important; }
 <main id="mailView" hidden>
   <section class="card">
     <div class="card-hdr">
-      <span class="card-title">Correo a vendedores</span>
-      <span class="card-sub">Así se verá el correo que llega a los vendedores los jueves, con las guías de los próximos 10 días. Por ahora es solo la vista: el envío automático todavía no está activo.</span>
+      <span class="card-title">Sales team email</span>
+      <span class="card-sub">This is how the email the sales team gets on Thursdays will look, with the AWBs for the next 10 days. Preview only: automatic sending is not active yet.</span>
       <span class="spacer"></span>
-      <div class="fld"><label for="mailDay">Día de envío</label><input id="mailDay" type="date"></div>
+      <div class="fld"><label for="mailDay">Send date</label><input id="mailDay" type="date"></div>
     </div>
     <div class="mail-frame" id="mailOut"></div>
   </section>
@@ -349,9 +349,9 @@ main[hidden] { display:none !important; }
 <script>
 const API = "https://dataforce-api-test-911713216717.us-east1.run.app";
 const STATIONS = ["MIA", "JFK"];
-const PRODUCT_LABEL = { berries: "Berries", carne: "Carne", salmon: "Salmón", otros: "Otros" };
-const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]; // índice = weekday de Python
-const STATUS_LABEL = { FLOWN: "Volada", BOOKED: "Reservada", WHR: "En bodega", "ON-HOLD": "En espera" };
+const PRODUCT_LABEL = { berries: "Berries", carne: "Meat", salmon: "Salmon", otros: "Other" };
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]; // índice = weekday de Python
+const STATUS_LABEL = { FLOWN: "Flown", BOOKED: "Booked", WHR: "In warehouse", "ON-HOLD": "On hold" };
 
 let DATA = null, CFG = null, TODAY = null, selectedCell = null;
 
@@ -363,8 +363,8 @@ function parseISO(s) { const [y, m, d] = s.slice(0,10).split('-').map(Number); r
 function iso(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function pyWeekday(d) { return (d.getDay() + 6) % 7; }
-function fmtDay(d) { return `${WEEKDAYS[pyWeekday(d)]} ${d.getDate()} ${d.toLocaleDateString('es-CL',{month:'short'}).replace('.','')}`; }
-function nf(v, dec = 0) { return Number(v || 0).toLocaleString('es-CL', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+function fmtDay(d) { return `${WEEKDAYS[pyWeekday(d)]} ${d.getDate()} ${d.toLocaleDateString('en-US',{month:'short'}).replace('.','')}`; }
+function nf(v, dec = 0) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
 function money(v) { return v == null || !isFinite(v) ? '—' : '$' + nf(v, 2); }
 function isoWeek(d) {
   const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -385,7 +385,7 @@ function cap(st) { return Number(CFG.capacity_pmc[st] || 0); }
 // En la API se guarda así: other = PMC totales, carne = tope de carne, salmon = tope de salmón (50 = sin tope).
 // La fila marcadora (año 2000) dice que las filas ya están en este formato.
 const CATS = ['carne', 'salmon', 'other'];
-const CAT_LABEL = { carne: 'Carne', salmon: 'Salmón', other: 'Other' };
+const CAT_LABEL = { carne: 'Meat', salmon: 'Salmon', other: 'Other' };
 const NO_LIMIT = 50;
 const RULES_MARK = { station: 'MIA', from: '2000-01-01', to: '2000-01-01', weekdays: [0], carne: 0, salmon: 0, other: 0 };
 // Lo que había antes del 15 dic (MIA 2, JFK 3) y lo acordado desde el 15 dic.
@@ -452,20 +452,20 @@ function firstSellCat(st, cat) {
 }
 function catLine(dem, ev) {
   if (!ev || !ev.spec) return '';
-  const t = k => k === 'other' ? '' : isFinite(ev.spec[k]) ? ` (máx. ${nf(ev.spec[k], 0)})` : '';
+  const t = k => k === 'other' ? '' : isFinite(ev.spec[k]) ? ` (max ${nf(ev.spec[k], 0)})` : '';
   return CATS.filter(k => dem[k] > 0.001).map(k => `${CAT_LABEL[k]} ${nf(dem[k], 1)}${t(k)}`).join(' · ');
 }
 function capText(st, d) {
   const c = capSpec(st, d);
-  if (!c) return 'sin vuelo';
-  const tops = ['carne', 'salmon'].filter(k => isFinite(c[k])).map(k => `máx. ${nf(c[k], 0)} ${CAT_LABEL[k].toLowerCase()}`);
+  if (!c) return 'no flight';
+  const tops = ['carne', 'salmon'].filter(k => isFinite(c[k])).map(k => `max ${nf(c[k], 0)} ${CAT_LABEL[k].toLowerCase()}`);
   return `${nf(c.total, 0)} PMC${tops.length ? ' (' + tops.join(', ') + ')' : ''}`;
 }
 // Pallets enteros (Felipe: 9,5 PMC en la práctica son 10)
 function pal(v) { return Math.max(0, Math.ceil(v - 0.05)); }
 
 function occStatus(used, capacity) {
-  if (capacity <= 0) return used > 0 ? { key: 'critical', label: 'Sin capacidad' } : { key: 'good', label: 'Sin carga' };
+  if (capacity <= 0) return used > 0 ? { key: 'critical', label: 'No capacity' } : { key: 'good', label: 'No cargo' };
   const r = used / capacity;
   if (r > 1.0001) return { key: 'critical', label: '▲ Sobrevendido' };
   if (r >= 0.9999) return { key: 'serious', label: '■ Lleno' };
@@ -525,7 +525,7 @@ function runCalc() {
   const kg = Number(document.getElementById('cKg').value || 0);
   const dayVal = document.getElementById('cReady').value;
   const out = document.getElementById('calcOut');
-  if (kg <= 0 || !dayVal) { out.innerHTML = '<div class="answer">Completa kilos y día.</div>'; return; }
+  if (kg <= 0 || !dayVal) { out.innerHTML = '<div class="answer">Enter kg and date.</div>'; return; }
   const day = parseISO(dayVal);
   const need = kg / kgPerPmc(product);
   const usage = usageMap();
@@ -538,10 +538,10 @@ function runCalc() {
       if (stationDay(usage, st, d, need, product).kind === 'fit') first = d;
     }
     let html;
-    if (x.kind === 'fit') html = `<b class="big">✓ Por ${st}: sí cabe</b> el ${fmtDay(day)}.<br>Caben ${nf(x.free,2)} PMC más de ${PRODUCT_LABEL[product].toLowerCase()} contando lo arrastrado; esta carga ocupa ${nf(need,2)} PMC.`;
-    else if (x.kind === 'off') html = `<b class="big">✕ Por ${st}: no hay vuelo</b> el ${fmtDay(day)}.<br>${first ? 'Primer día con espacio: <b>' + fmtDay(first) + '</b>.' : 'Sin espacio en los próximos 60 días.'}`;
-    else if (x.kind === 'past') html = `<b class="big">Ese día ya pasó</b> o es hoy.<br>${first ? 'Primer día con espacio por ' + st + ': <b>' + fmtDay(first) + '</b>.' : ''}`;
-    else html = `<b class="big">✕ Por ${st}: no cabe</b> el ${fmtDay(day)}: caben ${nf(x.free,2)} PMC de ${PRODUCT_LABEL[product].toLowerCase()} contando lo arrastrado, y esta carga ocupa ${nf(need,2)}.<br>${first ? 'Primer día con espacio: <b>' + fmtDay(first) + '</b>.' : 'Sin espacio en los próximos 60 días.'}`;
+    if (x.kind === 'fit') html = `<b class="big">✓ Via ${st}: it fits</b> on ${fmtDay(day)}.<br>${nf(x.free,2)} more PMC of ${PRODUCT_LABEL[product].toLowerCase()} fit, counting the backlog; this shipment takes ${nf(need,2)} PMC.`;
+    else if (x.kind === 'off') html = `<b class="big">✕ Via ${st}: no flight</b> on ${fmtDay(day)}.<br>${first ? 'First day with space: <b>' + fmtDay(first) + '</b>.' : 'No space in the next 60 days.'}`;
+    else if (x.kind === 'past') html = `<b class="big">That day has passed</b> or is today.<br>${first ? 'First day with space via ' + st + ': <b>' + fmtDay(first) + '</b>.' : ''}`;
+    else html = `<b class="big">✕ Via ${st}: it doesn't fit</b> on ${fmtDay(day)}: ${nf(x.free,2)} PMC of ${PRODUCT_LABEL[product].toLowerCase()} fit counting the backlog, and this shipment takes ${nf(need,2)}.<br>${first ? 'First day with space: <b>' + fmtDay(first) + '</b>.' : 'No space in the next 60 days.'}`;
     return { st, ok: x.kind === 'fit', html, first };
   });
 
@@ -555,8 +555,8 @@ function runCalc() {
         const d = addDays(start, w * 7 + i);
         const x = stationDay(usage, st, d, need, product);
         const cls = [x.kind, iso(d) === dayVal ? 'pick' : '', ans.first && iso(d) === iso(ans.first) && !ans.ok ? 'first' : ''].join(' ');
-        const tip = x.kind === 'fit' || x.kind === 'nofit' ? `${fmtDay(d)}: caben ${nf(x.free,2)} PMC de ${PRODUCT_LABEL[product].toLowerCase()} (ocupados ${nf(x.used,2)} de ${nf(x.cap,0)})` : (x.kind === 'off' ? 'Sin vuelo' : '');
-        const label = d.getDate() === 1 || (w === 0 && i === 0) ? `${d.getDate()} ${d.toLocaleDateString('es-CL',{month:'short'}).replace('.','')}` : d.getDate();
+        const tip = x.kind === 'fit' || x.kind === 'nofit' ? `${fmtDay(d)}: ${nf(x.free,2)} PMC of ${PRODUCT_LABEL[product].toLowerCase()} fit (used ${nf(x.used,2)} of ${nf(x.cap,0)})` : (x.kind === 'off' ? 'No flight' : '');
+        const label = d.getDate() === 1 || (w === 0 && i === 0) ? `${d.getDate()} ${d.toLocaleDateString('en-US',{month:'short'}).replace('.','')}` : d.getDate();
         rows += `<td class="${cls}" data-day="${iso(d)}" title="${esc(tip)}">${label}</td>`;
       }
       rows += '</tr>';
@@ -566,7 +566,7 @@ function runCalc() {
 
   out.innerHTML = `<div class="answers">${answers.map(a => `<div class="answer ${a.ok ? 'yes' : 'no'}">${a.html}</div>`).join('')}</div>
     <div class="cals">${cals}</div>
-    <div class="legend" style="margin-top:6px"><span><i style="background:#d9f2de"></i>Cabe</span><span><i style="background:#f9dede"></i>No cabe</span><span><i style="background:#e3e6ec"></i>Sin vuelo</span><span>Haz clic en un día para revisarlo</span></div>`;
+    <div class="legend" style="margin-top:6px"><span><i style="background:#d9f2de"></i>Fits</span><span><i style="background:#f9dede"></i>Doesn't fit</span><span><i style="background:#e3e6ec"></i>No flight</span><span>Click a day to check it</span></div>`;
   out.querySelectorAll('.cal td.fit, .cal td.nofit').forEach(td => td.addEventListener('click', () => {
     document.getElementById('cReady').value = td.dataset.day; runCalc();
   }));
@@ -578,14 +578,14 @@ const BOARD_HOME = -7;
 let BOARD_OFFSET = BOARD_HOME;
 // ── un color por vuelo (Felipe, 15 dic): rojo = lleno o pasado, verde = se puede reservar ──
 function flightStatus(load, c, excess, ev) {
-  if (c <= 0) return load > 0.001 ? { key: 'red', label: 'Carga en un día sin capacidad' } : { key: 'green', label: 'Sin capacidad' };
+  if (c <= 0) return load > 0.001 ? { key: 'red', label: 'Cargo on a day with no capacity' } : { key: 'green', label: 'No capacity' };
   if (pal(load) <= c && excess > 0.05) {
-    const k = ['carne', 'salmon'].filter(x => ev && ev.over[x] > 0.05).map(x => CAT_LABEL[x].toLowerCase()).join(' y ');
-    return { key: 'red', label: `Pasado el tope de ${k || 'producto'} (${nf(excess, 1)} PMC no caben)` };
+    const k = ['carne', 'salmon'].filter(x => ev && ev.over[x] > 0.05).map(x => CAT_LABEL[x].toLowerCase()).join(' and ');
+    return { key: 'red', label: `Over the ${k || 'product'} limit (${nf(excess, 1)} PMC don't fit)` };
   }
   if (pal(load) > c) return { key: 'red', label: `Overbooked ${nf(Math.max(pal(load) - c, 0), 0)} PMC` };
-  if (pal(load) >= c) return { key: 'red', label: 'Lleno' };
-  return { key: 'green', label: `Se puede reservar: ${nf(c - pal(load), 0)} PMC libres` };
+  if (pal(load) >= c) return { key: 'red', label: 'Full' };
+  return { key: 'green', label: `Can book: ${nf(c - pal(load), 0)} PMC free` };
 }
 const FS_COLOR = { green: '#cdeed3', red: '#f6c9c9' };
 const FS_BORDER = { green: '#0aac23', red: '#dc3c3d' };
@@ -658,8 +658,8 @@ function movedList(plan) {
     .sort((x, y) => x.a.exit.localeCompare(y.a.exit) || rebookOrder(x.a, y.a));
 }
 function daysMoved(x) { return x.to ? Math.round((x.to - parseISO(x.a.flight_date)) / 86400000) : null; }
-function firstSellText(st) { const f = ROLL.first[st]; return f ? fmtDay(f) : `sin espacio en los próximos ${ROLL_DAYS} días`; }
-function gapsText(st) { const g = ROLL.gaps[st] || []; return g.length ? 'antes hay huecos sueltos: ' + g.map(x => `${fmtDay(x.d)} (${nf(x.free, 1)} PMC)`).join(', ') : ''; }
+function firstSellText(st) { const f = ROLL.first[st]; return f ? fmtDay(f) : `no space in the next ${ROLL_DAYS} days`; }
+function gapsText(st) { const g = ROLL.gaps[st] || []; return g.length ? 'isolated gaps before: ' + g.map(x => `${fmtDay(x.d)} (${nf(x.free, 1)} PMC)`).join(', ') : ''; }
 
 let REBOOK_MOVED = [];
 function renderRebook() {
@@ -667,7 +667,7 @@ function renderRebook() {
   REBOOK_MOVED = movedList(plan);
   document.getElementById('rbSum').innerHTML = STATIONS.map(st => {
     const m = REBOOK_MOVED.filter(x => x.a.exit === st);
-    return `<div class="sum-card" style="cursor:default;border-left-color:var(--navy)"><div class="k">${st === 'MIA' ? 'Miami (MIA)' : 'Nueva York (JFK)'}</div>
+    return `<div class="sum-card" style="cursor:default;border-left-color:var(--navy)"><div class="k">${st === 'MIA' ? 'Miami (MIA)' : 'New York (JFK)'}</div>
       <div class="v">${m.length} <span style="font-size:12px;font-weight:500">guía${m.length === 1 ? '' : 's'} se moverían</span></div>
       <div class="s">${nf(m.reduce((t, x) => t + pmcOf(x.a), 0), 1)} PMC · se puede vender desde: <b>${firstSellText(st)}</b></div></div>`;
   }).join('');
@@ -683,7 +683,7 @@ function renderRebook() {
 
 function statusOf(st, d, usage) {
   const u = usage[iso(d) + '|' + st];
-  if (isNoFly(d)) return u ? { key: 'crit', label: 'Guías en un día sin vuelo', cls: 'nofly warn' } : { key: null, label: 'Sin vuelo', cls: 'nofly' };
+  if (isNoFly(d)) return u ? { key: 'crit', label: 'AWBs on a no-flight day', cls: 'nofly warn' } : { key: null, label: 'No flight', cls: 'nofly' };
   const dem = catFromUsage(u), ev = evalDay(st, d, dem);
   const s = flightStatus(sumCat(dem), capOn(st, d), ev.excess, ev);
   return { key: s.key, label: s.label, cls: 'day', dem, ev };
@@ -692,19 +692,19 @@ function statusOf(st, d, usage) {
 function renderBoard() {
   const usage = usageMap();
   document.getElementById('occSub').textContent =
-    'Capacidad hoy: ' + STATIONS.map(st => { let d = addDays(TODAY, 1); while (isNoFly(d)) d = addDays(d, 1); return `${st} ${capText(st, d)}`; }).join(' · ') +
-    ` · sin vuelo: ${(CFG.no_flight_weekdays||[]).map(i => WEEKDAYS[i]).join(', ') || 'ninguno'}`;
+    'Capacity today: ' + STATIONS.map(st => { let d = addDays(TODAY, 1); while (isNoFly(d)) d = addDays(d, 1); return `${st} ${capText(st, d)}`; }).join(' · ') +
+    ` · no flight: ${(CFG.no_flight_weekdays||[]).map(i => WEEKDAYS[i]).join(', ') || 'none'}`;
   const V = BOARD_VIEW;
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('on', b.dataset.v === V));
   document.getElementById('viewNote').textContent = V === 'all' ? ''
-    : `Números solo de ${CAT_LABEL[V].toLowerCase()}; verde si cabe al menos ½ pallet más de ${CAT_LABEL[V].toLowerCase()} (respetando el total del vuelo y su tope).`;
+    : `Numbers for ${CAT_LABEL[V].toLowerCase()} only; green if at least ½ more pallet of ${CAT_LABEL[V].toLowerCase()} fits (within the flight total and its limit).`;
   if (V === 'all') {
-    document.getElementById('firstSell').innerHTML = '<b>Desde cuándo se puede vender</b> (se terminó el arrastre y queda al menos ½ pallet libre): ' +
+    document.getElementById('firstSell').innerHTML = '<b>Can sell from</b> (backlog cleared and at least ½ pallet free): ' +
       STATIONS.map(st => `${st} <b>${firstSellText(st)}</b>${gapsText(st) ? ` <span class="muted">(${gapsText(st)})</span>` : ''}`).join(' · ');
   } else {
-    document.getElementById('firstSell').innerHTML = `<b>Desde cuándo se puede vender ${CAT_LABEL[V].toLowerCase()}</b> (se terminó su arrastre y queda al menos ½ pallet libre): ` +
+    document.getElementById('firstSell').innerHTML = `<b>Can sell ${CAT_LABEL[V].toLowerCase()} from</b> (its backlog cleared and at least ½ pallet free): ` +
       STATIONS.map(st => { const x = firstSellCat(st, V);
-        return `${st} <b>${x.f ? fmtDay(x.f) : 'sin espacio en ' + ROLL_DAYS + ' días'}</b>${x.gaps.length ? ` <span class="muted">(antes hay espacio: ${x.gaps.map(fmtDay).join(', ')})</span>` : ''}`; }).join(' · ');
+        return `${st} <b>${x.f ? fmtDay(x.f) : 'no space in ' + ROLL_DAYS + ' days'}</b>${x.gaps.length ? ` <span class="muted">(space before that: ${x.gaps.map(fmtDay).join(', ')})</span>` : ''}`; }).join(' · ');
   }
   const days = []; for (let i = 0; i < BOARD_DAYS; i++) days.push(addDays(TODAY, BOARD_OFFSET + i));
   document.getElementById('bRange').textContent = `${fmtDay(days[0])} – ${fmtDay(days[days.length - 1])}`;
@@ -725,22 +725,22 @@ function renderBoard() {
         const moved = u ? u.awbs.filter(a => a.status === 'FLOWN').reduce((t, a) => t + pmcOf(a), 0) : 0;
         const c = capOn(st, d), diff = moved - c;
         style = 'background:#f4f5f8';
-        inner = `<div class="cl"><span>Movido</span><b>${nf(moved, 1)}</b></div><div class="cl"><span>Cap</span><b>${nf(c, 0)}</b></div>` +
-          `<div class="cl"><span>Dif</span><b style="color:${diff > 0.05 ? '#0b7a1f' : diff < -0.05 ? '#b42318' : 'var(--text2)'}">${diff > 0.05 ? '+' : ''}${nf(diff, 1)}</b></div>`;
-        tip = `${st} ${fmtDay(d)} (historia)\nVoló ${nf(moved, 1)} PMC con capacidad de ${nf(c, 0)} PMC → ${diff >= 0 ? 'se movió ' + nf(diff, 1) + ' más' : 'faltaron ' + nf(-diff, 1)}`;
+        inner = `<div class="cl"><span>Moved</span><b>${nf(moved, 1)}</b></div><div class="cl"><span>Cap</span><b>${nf(c, 0)}</b></div>` +
+          `<div class="cl"><span>Diff</span><b style="color:${diff > 0.05 ? '#0b7a1f' : diff < -0.05 ? '#b42318' : 'var(--text2)'}">${diff > 0.05 ? '+' : ''}${nf(diff, 1)}</b></div>`;
+        tip = `${st} ${fmtDay(d)} (history)\nFlew ${nf(moved, 1)} PMC with capacity of ${nf(c, 0)} PMC → ${diff >= 0 ? 'moved ' + nf(diff, 1) + ' more' : 'short by ' + nf(-diff, 1)}`;
       } else if (s.cls === 'day' && r) {   // hoy y adelante: rezago + nuevo = total
         const vc = V === 'all' ? null : V;
         const R = vc ? r.loadCat[vc] - r.usedCat[vc] : r.backIn, N = vc ? r.usedCat[vc] : r.used, T = R + N;
         const c = vc ? Math.min(r.c, isFinite(r.ev.spec ? r.ev.spec[vc] : Infinity) && vc !== 'other' ? r.ev.spec[vc] : r.c) : r.c;
-        const fs = vc ? (roomFor(st, d, r.loadCat, vc) >= 0.5 - 1e-9 ? { key: 'green', label: `Se puede reservar ${CAT_LABEL[vc].toLowerCase()}: ${nf(roomFor(st, d, r.loadCat, vc), 1)} PMC libres` } : { key: 'red', label: `Sin espacio para ${CAT_LABEL[vc].toLowerCase()}` })
+        const fs = vc ? (roomFor(st, d, r.loadCat, vc) >= 0.5 - 1e-9 ? { key: 'green', label: `Can book ${CAT_LABEL[vc].toLowerCase()}: ${nf(roomFor(st, d, r.loadCat, vc), 1)} PMC free` } : { key: 'red', label: `No space for ${CAT_LABEL[vc].toLowerCase()}` })
           : flightStatus(r.load, r.c, r.ev.excess, r.ev);
         const Ti = pal(T), Ni = Math.min(pal(N), Ti), Ri = Ti - Ni, ob = Ti - c;
         style = `background:${FS_COLOR[fs.key]};border-color:${FS_BORDER[fs.key]}`;
-        inner = `<div class="cl"><span>R</span><b>${Ri}</b><span>N</span><b>${Ni}</b></div><div class="cl tot"><span>T</span><b>${Ti}</b></div>` +
+        inner = `<div class="cl"><span>B</span><b>${Ri}</b><span>N</span><b>${Ni}</b></div><div class="cl tot"><span>T</span><b>${Ti}</b></div>` +
           `<div class="cl"><span>Cap</span><b>${nf(c, 0)}</b>${ob > 0 ? `<span class="ob">+${ob}</span>` : ''}</div>`;
-        tip = `${st} ${fmtDay(d)}${vc ? ' · ' + CAT_LABEL[vc].toLowerCase() : ''}\n${fs.label}\nR rezago: ${nf(R, 1)} PMC · N nuevo booking: ${nf(N, 1)} PMC · T total: ${nf(T, 1)} PMC (${Ti} pallets)` +
-          `\nCapacidad: ${capText(st, d)}${ob > 0 ? `\nOverbooked: ${ob} PMC` : ''}` + (catLine(r.loadCat, r.ev) ? `\nPor producto: ${catLine(r.loadCat, r.ev)}` : '');
-      } else if (r && r.backIn > 0.001) tip += ` · ${nf(r.backIn, 1)} PMC de rezago pasan al siguiente vuelo`;
+        tip = `${st} ${fmtDay(d)}${vc ? ' · ' + CAT_LABEL[vc].toLowerCase() : ''}\n${fs.label}\nB backlog: ${nf(R, 1)} PMC · N new bookings: ${nf(N, 1)} PMC · T total: ${nf(T, 1)} PMC (${Ti} pallets)` +
+          `\nCapacity: ${capText(st, d)}${ob > 0 ? `\nOverbooked: ${ob} PMC` : ''}` + (catLine(r.loadCat, r.ev) ? `\nBy product: ${catLine(r.loadCat, r.ev)}` : '');
+      } else if (r && r.backIn > 0.001) tip += ` · ${nf(r.backIn, 1)} PMC of backlog move to the next flight`;
       html += `<td class="cell ${s.cls} ${tl(d)} ${selectedCell === key ? 'sel' : ''}" ${clickable ? `data-key="${key}"` : ''} style="${style}" title="${esc(tip)}">${inner}</td>`;
     });
     html += '</tr>';
@@ -753,9 +753,9 @@ function renderBoard() {
 }
 
 function weightMark(a) {
-  if (a.weight_source === 'booking') return ' <span class="wsrc" title="Peso bruto de la reserva en CargoSystem">reserva</span>';
-  if (a.weight_source === 'flown') return ' <span class="wsrc flown" title="Guía volada: kilos facturados">volado</span>';
-  return ' <span class="wsrc" title="Reserva sin peso bruto en CargoSystem: se usa el peso cobrable">CHW</span>';
+  if (a.weight_source === 'booking') return ' <span class="wsrc" title="Gross weight of the booking in CargoSystem">booking</span>';
+  if (a.weight_source === 'flown') return ' <span class="wsrc flown" title="Flown AWB: invoiced kg">flown</span>';
+  return ' <span class="wsrc" title="Booking without gross weight in CargoSystem: chargeable weight used">CHW</span>';
 }
 
 
@@ -767,12 +767,12 @@ function renderDayDetail(key) {
   const [day, st] = key.split('|');
   const d = parseISO(day);
   const s = statusOf(st, d, usage);
-  const title = `<div class="dd-title"><span class="dot" style="background:${FS_COLOR[s.key] || '#c3c9d4'};border:1px solid #c3c9d4"></span>${st === 'MIA' ? 'Miami' : 'Nueva York'} · ${fmtDay(d)}</div>`;
+  const title = `<div class="dd-title"><span class="dot" style="background:${FS_COLOR[s.key] || '#c3c9d4'};border:1px solid #c3c9d4"></span>${st === 'MIA' ? 'Miami' : 'New York'} · ${fmtDay(d)}</div>`;
   const r = ROLL.map[key];
   const cl = catLine(s.dem, s.ev);
-  const acc = (cl ? `<div class="dd-kg">Por producto: ${cl} <span class="muted">(capacidad ${capText(st, d)})</span></div>` : '') +
-    (r ? `<div class="dd-kg">Rezago <b>${nf(r.backIn, 1)}</b> + nuevo <b>${nf(r.used, 1)}</b> = total <b>${nf(r.load, 1)} PMC</b> (${pal(r.load)} pallets) · capacidad ${capText(st, d)}${r.backOut > 0.001 ? ` · pasan ${nf(r.backOut, 1)} al siguiente vuelo` : ''}</div>` : '');
-  if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>de ${nf(capOn(st, d),1)} PMC usados</small><span class="st" style="color:#0b7a1f">Vacío</span></div>` + acc; return; }
+  const acc = (cl ? `<div class="dd-kg">By product: ${cl} <span class="muted">(capacity ${capText(st, d)})</span></div>` : '') +
+    (r ? `<div class="dd-kg">Backlog <b>${nf(r.backIn, 1)}</b> + new <b>${nf(r.used, 1)}</b> = total <b>${nf(r.load, 1)} PMC</b> (${pal(r.load)} pallets) · capacity ${capText(st, d)}${r.backOut > 0.001 ? ` · ${nf(r.backOut, 1)} move to the next flight` : ''}</div>` : '');
+  if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>of ${nf(capOn(st, d),1)} PMC used</small><span class="st" style="color:#0b7a1f">Empty</span></div>` + acc; return; }
   const groups = {};
   u.awbs.forEach(a => {
     const k = a.customer + '|' + a.product;
@@ -786,23 +786,23 @@ function renderDayDetail(key) {
     <td>${PRODUCT_LABEL[a.product]}</td><td class="n">${nf(a.kg)}${weightMark(a)}</td><td class="n">${nf(pmcOf(a),2)}</td>
     <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
   box.innerHTML = `<div class="card-hdr" style="margin-bottom:0">${title}<span class="spacer"></span>
-      <button class="btn ghost" id="dlDay">Descargar Excel (CSV)</button></div>
-    <div class="dd-pmc">${nf(u.pmc,1)} <small>de ${nf(capOn(st, d),1)} PMC usados</small><span class="st" style="color:${FS_BORDER[s.key] || 'var(--text2)'}">${esc(s.label)}</span></div>
-    <div class="dd-kg">${nf(u.kg)} kg · ${u.awbs.length} guías</div>${acc}
-    <div class="tbl-wrap"><table class="dt"><thead><tr><th>Cliente</th><th>Producto</th><th class="n">Kilos</th><th class="n">PMC</th><th class="n">Guías</th></tr></thead><tbody>${rows}
+      <button class="btn ghost" id="dlDay">Download Excel (CSV)</button></div>
+    <div class="dd-pmc">${nf(u.pmc,1)} <small>of ${nf(capOn(st, d),1)} PMC used</small><span class="st" style="color:${FS_BORDER[s.key] || 'var(--text2)'}">${esc(s.label)}</span></div>
+    <div class="dd-kg">${nf(u.kg)} kg · ${u.awbs.length} AWBs</div>${acc}
+    <div class="tbl-wrap"><table class="dt"><thead><tr><th>Customer</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th class="n">AWBs</th></tr></thead><tbody>${rows}
       <tr class="total"><td>Total</td><td></td><td class="n">${nf(u.kg)}</td><td class="n">${nf(u.pmc,2)}</td><td class="n">${u.awbs.length}</td></tr></tbody></table></div>
-    <details class="awbs"><summary>Ver las ${u.awbs.length} guías</summary>
-      <div class="tbl-wrap" style="margin-top:6px"><table class="dt"><thead><tr><th>Guía</th><th>Cliente</th><th>Origen</th><th>Conexión</th><th>Producto</th><th class="n">Kilos</th><th class="n">PMC</th><th>Estado</th></tr></thead><tbody>${awbRows}</tbody></table></div>
+    <details class="awbs"><summary>Show the ${u.awbs.length} AWBs</summary>
+      <div class="tbl-wrap" style="margin-top:6px"><table class="dt"><thead><tr><th>AWB</th><th>Customer</th><th>Origin</th><th>Connection</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th>Status</th></tr></thead><tbody>${awbRows}</tbody></table></div>
     </details>`;
   document.getElementById('dlDay').onclick = () => downloadCsv(u.awbs, `ElAl_${st}_${day}.csv`);
 }
 
 function downloadCsv(list, name) {
-  const head = ['Guia','Cliente','Origen','Salida','Fecha vuelo El Al','Conexion','Producto','Kilos','Peso de','Kilos CHW','PMC','Estado','Venta USD','El Al USD','Conexion USD','Profit GSA USD'];
+  const head = ['AWB','Customer','Origin','Exit','El Al flight date','Connection','Product','Kg','Weight from','CHW kg','PMC','Status','Sales USD','El Al USD','Connection USD','GSA profit USD'];
   const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
   const lines = [head.join(';')].concat(list.map(a => [
     `${a.pfx}-${a.awb}`, a.customer, a.origin, a.exit, a.flight_date, a.connection, PRODUCT_LABEL[a.product],
-    a.kg, a.weight_source === 'booking' ? 'Reserva (bruto)' : a.weight_source === 'flown' ? 'Volado (facturado)' : 'CHW', a.chw ?? a.kg, pmcOf(a).toFixed(2), STATUS_LABEL[a.status] || a.status, a.sales, a.elal, a.connection_cost, a.gsa_profit
+    a.kg, a.weight_source === 'booking' ? 'Booking (gross)' : a.weight_source === 'flown' ? 'Flown (invoiced)' : 'CHW', a.chw ?? a.kg, pmcOf(a).toFixed(2), STATUS_LABEL[a.status] || a.status, a.sales, a.elal, a.connection_cost, a.gsa_profit
   ].map(q).join(';')));
   const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -812,7 +812,8 @@ function downloadCsv(list, name) {
 // ── 3. weekly: flown (back) and booked (forward) ───────────────────────────
 const WEEK_SETS = {};
 function weekTable(kind, weeks, rowsDef) {
-  const head = weeks.map(w => { const k = isoWeek(w.monday); return `<th class="n">Week ${k.week}<br><span style="font-weight:300">${w.monday.getDate()}/${w.monday.getMonth()+1}</span></th>`; }).join('');
+  const head = weeks.map(w => { const k = isoWeek(w.monday); const e = addDays(w.monday, 6), mo = x => x.toLocaleDateString('en-US', { month: 'short' });
+    return `<th class="n">Week ${k.week}<br><span style="font-weight:300">${mo(w.monday)} ${w.monday.getDate()} – ${mo(e) !== mo(w.monday) ? mo(e) + ' ' : ''}${e.getDate()}</span></th>`; }).join('');
   let body = '';
   [...STATIONS, null].forEach(st => {
     body += `<tr class="total"><td colspan="${weeks.length + 1}">${st || 'Total'}</td></tr>`;
@@ -820,7 +821,7 @@ function weekTable(kind, weeks, rowsDef) {
       body += `<tr><td>${label}</td>` + weeks.map(w => `<td class="n">${fmt(fn(w, st))}</td>`).join('') + '</tr>';
     });
   });
-  body += `<tr class="btnrow"><td></td>` + weeks.map((w, i) => `<td class="n"><button class="btn ghost sm" data-kind="${kind}" data-i="${i}">Ver guías</button></td>`).join('') + '</tr>';
+  body += `<tr class="btnrow"><td></td>` + weeks.map((w, i) => `<td class="n"><button class="btn ghost sm" data-kind="${kind}" data-i="${i}">Show AWBs</button></td>`).join('') + '</tr>';
   WEEK_SETS[kind] = weeks;
   return `<table class="dt"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
@@ -847,27 +848,27 @@ function renderWeekly() {
   for (let i = 0; i < 4; i++) { const m = addDays(thisMonday, 7 * i); bookedWeeks.push({ monday: m, from: i === 0 ? TODAY : m, to: addDays(m, 7) }); }
   const pct = v => v == null ? '—' : nf(v * 100) + ' %';
   document.getElementById('weeklyFlown').innerHTML = weekTable('flown', flownWeeks, [
-    ['Kg volados', (w, st) => sumFor(w, st, flown).kg, v => nf(v)],
-    ['PMC volados', (w, st) => sumFor(w, st, flown).pmc, v => nf(v, 1)],
-    ['Uso de capacidad', (w, st) => { const c = capDays(w.from, w.to, st); return c ? sumFor(w, st, flown).pmc / c : null; }, pct],
-    ['Guías que no volaron', (w, st) => sumFor(w, st, notFlown).n, v => v ? `<span style="color:var(--critical);font-weight:600">${v}</span>` : '—'],
-    ['Cumplimiento', (w, st) => { const f = sumFor(w, st, flown).n, m = sumFor(w, st, notFlown).n; return f + m ? f / (f + m) : null; }, pct],
+    ['Kg flown', (w, st) => sumFor(w, st, flown).kg, v => nf(v)],
+    ['PMC flown', (w, st) => sumFor(w, st, flown).pmc, v => nf(v, 1)],
+    ['Capacity use', (w, st) => { const c = capDays(w.from, w.to, st); return c ? sumFor(w, st, flown).pmc / c : null; }, pct],
+    ['AWBs not flown', (w, st) => sumFor(w, st, notFlown).n, v => v ? `<span style="color:var(--critical);font-weight:600">${v}</span>` : '—'],
+    ['Completion', (w, st) => { const f = sumFor(w, st, flown).n, m = sumFor(w, st, notFlown).n; return f + m ? f / (f + m) : null; }, pct],
   ]);
   document.getElementById('weeklyBooked').innerHTML = weekTable('booked', bookedWeeks, [
-    ['Kg reservados', (w, st) => sumFor(w, st, pending).kg, v => nf(v)],
-    ['PMC reservados', (w, st) => sumFor(w, st, pending).pmc, v => nf(v, 1)],
-    ['Uso de capacidad', (w, st) => { const c = capDays(w.from, w.to, st); return c ? sumFor(w, st, pending).pmc / c : null; }, pct],
+    ['Kg booked', (w, st) => sumFor(w, st, pending).kg, v => nf(v)],
+    ['PMC booked', (w, st) => sumFor(w, st, pending).pmc, v => nf(v, 1)],
+    ['Capacity use', (w, st) => { const c = capDays(w.from, w.to, st); return c ? sumFor(w, st, pending).pmc / c : null; }, pct],
   ]);
   document.querySelectorAll('.btnrow button').forEach(b => b.onclick = () => openWeekPopup(b.dataset.kind, WEEK_SETS[b.dataset.kind][Number(b.dataset.i)]));
 }
 
 function awbTable(list, showDate) {
-  if (!list.length) return '<p class="muted" style="padding:6px 0">Ninguna.</p>';
+  if (!list.length) return '<p class="muted" style="padding:6px 0">None.</p>';
   const rows = list.slice().sort((a, b) => a.flight_date.localeCompare(b.flight_date) || b.kg - a.kg).map(a => `<tr>
     <td><a class="awb-link" onclick="openAwbKey('${awbKey(a)}')">${a.pfx}-${esc(a.awb)}</a></td><td>${esc(a.customer)}</td><td>${PRODUCT_LABEL[a.product]}</td><td>${esc(a.origin)}</td><td>${a.exit}</td>
     <td>${fmtDay(parseISO(a.flight_date))}</td><td class="n">${nf(a.kg)}${weightMark(a)}</td><td class="n">${nf(pmcOf(a),2)}</td>
     <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
-  return `<table class="dt"><thead><tr><th>Guía</th><th>Cliente</th><th>Producto</th><th>Origen</th><th>Salida</th><th>Vuelo El Al</th><th class="n">Kilos</th><th class="n">PMC</th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="dt"><thead><tr><th>AWB</th><th>Customer</th><th>Product</th><th>Origin</th><th>Exit</th><th>El Al flight</th><th class="n">Kg</th><th class="n">PMC</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function openWeekPopup(kind, w) {
@@ -878,17 +879,17 @@ function openWeekPopup(kind, w) {
   if (kind === 'flown') {
     const ok = all.filter(a => a.status === 'FLOWN'), miss = all.filter(notFlown);
     const comp = ok.length + miss.length ? nf(ok.length / (ok.length + miss.length) * 100) + ' %' : '—';
-    sub = `${ok.length} guías volaron · ${miss.length} no volaron · cumplimiento ${comp}`;
-    body = `<h4 class="pop-h no">✕ Reservadas para esta semana que no volaron (${miss.length})</h4>${awbTable(miss)}
-            <h4 class="pop-h yes">✓ Volaron (${ok.length} · ${nf(ok.reduce((t, a) => t + a.kg, 0))} kg)</h4>${awbTable(ok)}`;
+    sub = `${ok.length} AWBs flown · ${miss.length} not flown · completion ${comp}`;
+    body = `<h4 class="pop-h no">✕ Booked for this week, not flown (${miss.length})</h4>${awbTable(miss)}
+            <h4 class="pop-h yes">✓ Flown (${ok.length} · ${nf(ok.reduce((t, a) => t + a.kg, 0))} kg)</h4>${awbTable(ok)}`;
   } else {
     const pend = all.filter(a => a.status !== 'FLOWN' && parseISO(a.flight_date) >= TODAY);
-    sub = `${pend.length} guías · ${nf(pend.reduce((t, a) => t + a.kg, 0))} kg · ${nf(pend.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC`;
+    sub = `${pend.length} AWBs · ${nf(pend.reduce((t, a) => t + a.kg, 0))} kg · ${nf(pend.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC`;
     body = awbTable(pend);
     w._list = pend;
   }
   const list = kind === 'flown' ? all : w._list;
-  document.getElementById('popTitle').textContent = `${kind === 'flown' ? 'Volado' : 'Reservado por volar'} · Week ${k.week} (${fmtDay(w.from)} – ${fmtDay(end)})`;
+  document.getElementById('popTitle').textContent = `${kind === 'flown' ? 'Flown' : 'Booked to fly'} · Week ${k.week} (${fmtDay(w.from)} – ${fmtDay(end)})`;
   document.getElementById('popSub').textContent = sub;
   document.getElementById('popBody').innerHTML = body;
   document.getElementById('popDl').onclick = () => downloadCsv(list, `ElAl_${kind === 'flown' ? 'volado' : 'reservado'}_W${k.week}.csv`);
@@ -911,15 +912,15 @@ function renderRoutes() {
   stats.sort((a, b) => b.kg - a.kg);
   const tot = stats.reduce((t, s) => ({ awbs: t.awbs + s.awbs, kg: t.kg + s.kg, sales: t.sales + s.sales, elal: t.elal + s.elal, conn: t.conn + s.conn, gsa: t.gsa + s.gsa }), { awbs: 0, kg: 0, sales: 0, elal: 0, conn: 0, gsa: 0 });
   const rows = stats.map(s => `<tr>
-    <td>${s.origin === s.exit ? esc(s.origin) + ' → TLV' : esc(s.origin) + ' → ' + s.exit + ' → TLV'} ${bestByOrigin[s.origin] === s && hasAlt(s.origin) ? '<span class="badge best">★ Mejor para ' + esc(s.origin) + '</span>' : ''}</td>
+    <td>${s.origin === s.exit ? esc(s.origin) + ' → TLV' : esc(s.origin) + ' → ' + s.exit + ' → TLV'} ${bestByOrigin[s.origin] === s && hasAlt(s.origin) ? '<span class="badge best">★ Best for ' + esc(s.origin) + '</span>' : ''}</td>
     <td>${esc(s.mainConnection)}</td><td class="n">${nf(s.awbs)}</td><td class="n">${nf(s.kg)}</td><td class="n">${nf(s.transit,1)}</td>
     <td class="n">${money(s.salesKg)}</td><td class="n">${money(s.connKg)}</td><td class="n"><b>${money(s.elalKg)}</b></td><td class="n">${money(s.gsaKg)}</td></tr>`).join('');
   document.getElementById('routes').innerHTML = stats.length ? `<table class="dt"><thead><tr>
-    <th>Ruta</th><th>Conexión habitual</th><th class="n">Guías</th><th class="n">Kg</th><th class="n">Días tránsito</th>
-    <th class="n">Venta $/kg</th><th class="n">Conexión $/kg</th><th class="n">El Al $/kg</th><th class="n">Profit GSA $/kg</th></tr></thead>
+    <th>Route</th><th>Usual connection</th><th class="n">AWBs</th><th class="n">Kg</th><th class="n">Transit days</th>
+    <th class="n">Sales $/kg</th><th class="n">Connection $/kg</th><th class="n">El Al $/kg</th><th class="n">Profit GSA $/kg</th></tr></thead>
     <tbody>${rows}<tr class="total"><td>Total</td><td></td><td class="n">${nf(tot.awbs)}</td><td class="n">${nf(tot.kg)}</td><td></td>
     <td class="n">${money(tot.sales / tot.kg)}</td><td class="n">${money(tot.conn / tot.kg)}</td><td class="n">${money(tot.elal / tot.kg)}</td><td class="n">${money(tot.gsa / tot.kg)}</td></tr></tbody></table>`
-    : '<p class="muted">Sin guías voladas en el período.</p>';
+    : '<p class="muted">No flown AWBs in the period.</p>';
 }
 
 // ── 6. settings ─────────────────────────────────────────────────────────────
@@ -938,10 +939,10 @@ function fillConfig() {
   RULES_START = JSON.stringify(RULES_EDIT);
   const rf = document.getElementById('ruleFrom'); rf.value = iso(TODAY); rf.min = iso(TODAY);
   const vers = [...new Set(allRules.map(r => r.from + '|' + (r.to || '')))].sort().reverse()
-    .map(v => { const [f, t] = v.split('|'); return f < '2021' ? `hasta ${fmtDay(parseISO(t))}` : `${fmtDay(parseISO(f))}${t ? ' – ' + fmtDay(parseISO(t)) : ' en adelante (actual)'}`; });
-  document.getElementById('rulesHist').textContent = vers.length ? `Versiones guardadas: ${vers.join(' · ')}` : '';
+    .map(v => { const [f, t] = v.split('|'); return f < '2021' ? `until ${fmtDay(parseISO(t))}` : `${fmtDay(parseISO(f))}${t ? ' – ' + fmtDay(parseISO(t)) : ' onward (current)'}`; });
+  document.getElementById('rulesHist').textContent = vers.length ? `Saved versions: ${vers.join(' · ')}` : '';
   renderRules();
-  document.getElementById('msg').textContent = CFG.updated_by ? `Último cambio: ${CFG.updated_by} · ${String(CFG.updated_at || '').slice(0, 16).replace('T', ' ')} UTC` : 'Valores iniciales.';
+  document.getElementById('msg').textContent = CFG.updated_by ? `Last change: ${CFG.updated_by} · ${String(CFG.updated_at || '').slice(0, 16).replace('T', ' ')} UTC` : 'Initial values.';
 }
 
 let RULES_EDIT = [], RULES_START = '[]';
@@ -950,11 +951,11 @@ function renderRules() {
   const rows = RULES_EDIT.map((r, i) => `<tr>
     <td><select data-i="${i}" data-f="station">${STATIONS.map(st => `<option ${r.station === st ? 'selected' : ''}>${st}</option>`).join('')}</select></td>
     <td>${WEEKDAYS.map((w, j) => `<label style="font-size:10.5px;margin-right:3px"><input type="checkbox" data-i="${i}" data-f="wd" value="${j}" ${(r.weekdays || []).map(Number).includes(j) ? 'checked' : ''}>${w}</label>`).join('')}</td>
-    <td>${inp(i, 'total', r.total)}</td><td>${inp(i, 'carne', r.carne, 'sin tope')}</td><td>${inp(i, 'salmon', r.salmon, 'sin tope')}</td>
-    <td><button class="btn ghost sm" data-del="${i}" title="Borrar fila">✕</button></td></tr>`).join('');
+    <td>${inp(i, 'total', r.total)}</td><td>${inp(i, 'carne', r.carne, 'no limit')}</td><td>${inp(i, 'salmon', r.salmon, 'no limit')}</td>
+    <td><button class="btn ghost sm" data-del="${i}" title="Delete row">✕</button></td></tr>`).join('');
   const t = document.getElementById('rulesTbl');
-  t.innerHTML = `<thead><tr><th>Salida</th><th>Días</th><th>PMC totales</th><th>Máx. carne</th><th>Máx. salmón</th><th></th></tr></thead><tbody>${rows ||
-    '<tr><td colspan="6" class="muted">Sin filas.</td></tr>'}</tbody>`;
+  t.innerHTML = `<thead><tr><th>Exit</th><th>Days</th><th>Total PMC</th><th>Max meat</th><th>Max salmon</th><th></th></tr></thead><tbody>${rows ||
+    '<tr><td colspan="6" class="muted">No rows.</td></tr>'}</tbody>`;
   t.querySelectorAll('[data-f]').forEach(el => el.onchange = () => {
     const r = RULES_EDIT[+el.dataset.i], f = el.dataset.f;
     if (f === 'wd') r.weekdays = [...t.querySelectorAll(`input[data-f="wd"][data-i="${el.dataset.i}"]:checked`)].map(x => +x.value);
@@ -991,14 +992,14 @@ async function saveConfig() {
     no_flight_weekdays: [...document.querySelectorAll('#wdBox input:checked')].map(x => Number(x.value)),
     capacity_rules: buildRules(),
   };
-  btn.disabled = true; document.getElementById('msg').textContent = 'Guardando…';
+  btn.disabled = true; document.getElementById('msg').textContent = 'Saving…';
   try {
     const res = await fetch(`${API}/api/elal_panel/config?email=${encodeURIComponent(getUserEmail())}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || 'No se pudo guardar');
+    if (!res.ok) throw new Error(data.detail || 'Could not save');
     CFG = data.config; normalizeRules(CFG); fillConfig(); renderAll();
-    document.getElementById('msg').textContent = '✓ Guardado. ' + document.getElementById('msg').textContent;
+    document.getElementById('msg').textContent = '✓ Saved. ' + document.getElementById('msg').textContent;
   } catch (e) {
     document.getElementById('msg').textContent = 'Error: ' + e.message;
   } finally { btn.disabled = false; }
@@ -1017,18 +1018,18 @@ function summaryGroups(day) {
   const d = iso(day), prev = iso(addDays(day, -1)), past = day < TODAY;
   const hasLegs = DATA.awbs.some(a => a.legs), hasCreated = DATA.awbs.some(a => a.created);
   const g = [];
-  g.push({ key: 'flown', k: 'Volaron a Tel Aviv', color: 'var(--good)',
+  g.push({ key: 'flown', k: 'Flew to Tel Aviv', color: 'var(--good)',
     list: DATA.awbs.filter(a => a.flight_date === d && a.status === 'FLOWN') });
-  g.push({ key: 'pending', k: past ? 'Reservadas ese día que no volaron' : 'Reservadas para hoy, aún no vuelan', color: past ? 'var(--critical)' : 'var(--warning)',
+  g.push({ key: 'pending', k: past ? 'Booked that day, not flown' : 'Booked for today, not flown yet', color: past ? 'var(--critical)' : 'var(--warning)',
     list: DATA.awbs.filter(a => a.flight_date === d && a.status !== 'FLOWN') });
-  g.push({ key: 'arrTlv', k: 'Llegaron a Tel Aviv', color: 'var(--navy)', note: 'volaron el día anterior',
+  g.push({ key: 'arrTlv', k: 'Arrived in Tel Aviv', color: 'var(--navy)', note: 'flew the day before',
     list: DATA.awbs.filter(a => a.flight_date === prev && a.status === 'FLOWN') });
   if (hasLegs) {
-    g.push({ key: 'arrUs', k: 'Llegaron a Miami / Nueva York', color: '#3f7fbf', note: 'vuelo de conexión de ese día',
+    g.push({ key: 'arrUs', k: 'Arrived in Miami / New York', color: '#3f7fbf', note: "that day's connecting flight",
       list: DATA.awbs.filter(a => (a.legs || []).some(l => l.carrier !== 'LY' && l.des === a.exit && l.date === d && ['FLOWN','IN_ROUTE'].includes(l.status))) });
   }
   if (hasCreated) {
-    g.push({ key: 'new', k: 'Reservas nuevas', color: '#7b4fc9', list: DATA.awbs.filter(a => a.created === d) });
+    g.push({ key: 'new', k: 'New bookings', color: '#7b4fc9', list: DATA.awbs.filter(a => a.created === d) });
   }
   return { g, hasLegs };
 }
@@ -1039,34 +1040,34 @@ function openSummary(day) {
   if (!g.find(x => x.key === SUM_SEL)) SUM_SEL = 'flown';
   const sel = g.find(x => x.key === SUM_SEL);
   const cards = g.map(x => `<button class="sum-card${x.key === SUM_SEL ? ' on' : ''}" style="border-left-color:${x.color}" onclick="SUM_SEL='${x.key}';openSummary()">
-      <div class="k">${x.k}</div><div class="v">${x.list.length} <span style="font-size:12px;font-weight:500">guía${x.list.length === 1 ? '' : 's'}</span></div>
+      <div class="k">${x.k}</div><div class="v">${x.list.length} <span style="font-size:12px;font-weight:500">AWB${x.list.length === 1 ? '' : 's'}</span></div>
       <div class="s">${nf(x.list.reduce((t, a) => t + a.kg, 0))} kg${x.note ? ' · ' + x.note : ''}</div></button>`).join('');
-  const note = hasLegs ? '' : '<div class="sum-note">Llegadas a Miami / Nueva York y reservas nuevas aparecen cuando se publique la nueva versión de la API.</div>';
-  document.getElementById('popTitle').textContent = `Resumen del día · ${fmtDay(SUM_DAY)}`;
-  document.getElementById('popSub').innerHTML = `<label class="muted" style="font-size:11px">Ver otro día <input type="date" id="sumDay" value="${iso(SUM_DAY)}" onchange="openSummary(parseISO(this.value))"></label>`;
+  const note = hasLegs ? '' : '<div class="sum-note">Arrivals in Miami / New York and new bookings appear once the new API version is published.</div>';
+  document.getElementById('popTitle').textContent = `Daily summary · ${fmtDay(SUM_DAY)}`;
+  document.getElementById('popSub').innerHTML = `<label class="muted" style="font-size:11px">Show another day <input type="date" id="sumDay" value="${iso(SUM_DAY)}" onchange="openSummary(parseISO(this.value))"></label>`;
   document.getElementById('popBody').innerHTML = `<div class="sum-cards">${cards}</div>${note}
-    <h4 class="pop-h">${sel.k} (${sel.list.length})</h4>${sel.list.length ? awbTable(sel.list) : '<p class="muted">Ninguna.</p>'}`;
+    <h4 class="pop-h">${sel.k} (${sel.list.length})</h4>${sel.list.length ? awbTable(sel.list) : '<p class="muted">None.</p>'}`;
   document.getElementById('popDl').onclick = () => downloadCsv(sel.list, `ElAl_resumen_${iso(SUM_DAY)}_${sel.key}.csv`);
   document.getElementById('pop').style.display = 'flex';
 }
 
 // ── Buscador de guías ───────────────────────────────────────────────────────
-const LEG_STATUS = { FLOWN: 'Volado', BOOKED: 'Reservado', WHR: 'En bodega', 'ON-HOLD': 'En espera', IN_ROUTE: 'En ruta' };
+const LEG_STATUS = { FLOWN: 'Flown', BOOKED: 'Booked', WHR: 'In warehouse', 'ON-HOLD': 'On hold', IN_ROUTE: 'In route' };
 function openAwbKey(k) { const a = DATA.awbs.find(x => awbKey(x) === k); if (a) openAwb(a); }
 function openAwb(a) {
   const legs = (a.legs || []).map(l => `<tr><td>${esc(l.carrier)}</td><td>${esc(l.ori)} → ${esc(l.des)}</td><td>${l.date ? fmtDay(parseISO(l.date)) : '—'}</td><td>${LEG_STATUS[l.status] || esc(l.status)}</td></tr>`).join('');
   const f = (k, v) => `<div>${k}<b>${v}</b></div>`;
-  document.getElementById('popTitle').textContent = `Guía ${awbKey(a)}`;
+  document.getElementById('popTitle').textContent = `AWB ${awbKey(a)}`;
   document.getElementById('popSub').textContent = `${a.customer || ''} · ${STATUS_LABEL[a.status] || a.status}`;
   document.getElementById('popBody').innerHTML = `<div class="awb-grid">
-      ${f('Estado', STATUS_LABEL[a.status] || esc(a.status))}${f('Vuelo El Al', `${a.exit} → TLV · ${fmtDay(parseISO(a.flight_date))}`)}
-      ${f('Cliente', esc(a.customer))}${f('Vendedor', esc(a.sales_person))}${f('GSA', esc(a.gsa))}
-      ${f('Producto', `${PRODUCT_LABEL[a.product]} <span class="muted" style="font-weight:400">(${esc(a.commodity)})</span>`)}
-      ${f('Origen', esc(a.origin))}${f('Conexión', esc(a.connection))}${f('Kilos', nf(a.kg) + weightMark(a))}${f('PMC', nf(pmcOf(a), 2))}
-      ${f('Reserva creada', a.created ? fmtDay(parseISO(a.created)) : '—')}
+      ${f('Status', STATUS_LABEL[a.status] || esc(a.status))}${f('El Al flight', `${a.exit} → TLV · ${fmtDay(parseISO(a.flight_date))}`)}
+      ${f('Customer', esc(a.customer))}${f('Salesperson', esc(a.sales_person))}${f('GSA', esc(a.gsa))}
+      ${f('Product', `${PRODUCT_LABEL[a.product]} <span class="muted" style="font-weight:400">(${esc(a.commodity)})</span>`)}
+      ${f('Origin', esc(a.origin))}${f('Connection', esc(a.connection))}${f('Kg', nf(a.kg) + weightMark(a))}${f('PMC', nf(pmcOf(a), 2))}
+      ${f('Booking created', a.created ? fmtDay(parseISO(a.created)) : '—')}
     </div>
-    <h4 class="pop-h">Tramos</h4>
-    ${legs ? `<table class="dt"><thead><tr><th>Aerolínea</th><th>Tramo</th><th>Fecha de vuelo</th><th>Estado</th></tr></thead><tbody>${legs}</tbody></table>` : '<p class="muted">Los tramos aparecen con la nueva versión de la API.</p>'}`;
+    <h4 class="pop-h">Legs</h4>
+    ${legs ? `<table class="dt"><thead><tr><th>Airline</th><th>Leg</th><th>Flight date</th><th>Status</th></tr></thead><tbody>${legs}</tbody></table>` : '<p class="muted">Legs appear with the new API version.</p>'}`;
   document.getElementById('popDl').onclick = () => downloadCsv([a], `ElAl_${awbKey(a)}.csv`);
   document.getElementById('pop').style.display = 'flex';
 }
@@ -1075,8 +1076,8 @@ function searchAwb(q) {
   if (digits.length < 4) return;
   const hits = DATA.awbs.filter(a => (String(a.pfx) + a.awb).includes(digits) || String(a.awb).includes(digits));
   if (hits.length === 1) return openAwb(hits[0]);
-  document.getElementById('popTitle').textContent = `Buscar guía: ${q}`;
-  document.getElementById('popSub').textContent = hits.length ? `${hits.length} guías encontradas` : 'No se encontró. El panel tiene las guías de El Al de los últimos 120 días y los próximos 45.';
+  document.getElementById('popTitle').textContent = `AWB search: ${q}`;
+  document.getElementById('popSub').textContent = hits.length ? `${hits.length} AWBs found` : 'Not found. The panel has El Al AWBs from the last 120 days and the next 45.';
   document.getElementById('popBody').innerHTML = hits.length ? awbTable(hits) : '';
   document.getElementById('popDl').onclick = () => downloadCsv(hits, `ElAl_busqueda.csv`);
   document.getElementById('pop').style.display = 'flex';
@@ -1087,7 +1088,7 @@ const MAIL_PC = { berries:{bar:'#7b4fc9',bg:'#efe8fb'}, carne:{bar:'#c8323c',bg:
 function nextThursday(d) { return addDays(d, (3 - pyWeekday(d) + 7) % 7); }
 function mailHtml(send) {
   const DAYS = 10, last = addDays(send, DAYS - 1);
-  const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], d0month = send.getMonth();
+  const MESES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], d0month = send.getMonth();
   const moved = {}, arrive = {};
   // rezago: solo guías que ya perdieron su vuelo (fecha pasada y no voladas); se muestran el día que les tocaría
   movedList(rebookPlan()).filter(x => parseISO(x.a.flight_date) < TODAY).forEach(x => { moved[awbKey(x.a)] = x;
@@ -1097,7 +1098,7 @@ function mailHtml(send) {
   const chip = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
     return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg</div>`; };
   const chipIn = x => { const a = x.a, c = MAIL_PC[a.product] || MAIL_PC.otros, f = parseISO(a.flight_date);
-    return `<div style="margin:3px 0 0;padding:2px 4px;background:#fff;border:1px dashed ${c.bar};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg<br><span style="color:#1a56db">↪ viene del ${f.getDate()}${f.getMonth() !== d0month ? ' ' + MESES[f.getMonth()] : ''}</span></div>`; };
+    return `<div style="margin:3px 0 0;padding:2px 4px;background:#fff;border:1px dashed ${c.bar};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg<br><span style="color:#1a56db">↪ backlog from ${MESES[f.getMonth()]} ${f.getDate()}</span></div>`; };
   function cal(st, name) {
     const start = mondayOf(send), end = addDays(mondayOf(last), 6);
     let rows = '';
@@ -1108,11 +1109,11 @@ function mailHtml(send) {
         if (d < send || d > last) { tds += `<td style="width:14.28%;padding:6px 4px;border:1px solid #eef0f4;background:#fafbfc;vertical-align:top;font:12px Arial,sans-serif;color:#c3c8d2">${d.getDate()}</td>`; continue; }
         const off = isNoFly(d), list = (use[iso(d) + '|' + st] || []).slice().sort((a, b) => b.kg - a.kg);
         const ins = (arrive[iso(d) + '|' + st] || []).slice().sort((x, y) => rebookOrder(x.a, y.a));
-        const body = (off ? '<div style="font-size:11px;color:#8a93a3;margin-top:2px">Sin vuelo</div>' : '')
+        const body = (off ? '<div style="font-size:11px;color:#8a93a3;margin-top:2px">No flight</div>' : '')
           + list.map(chip).join('') + ins.map(chipIn).join('')
           || '<div style="font-size:11px;color:#b0b6c2;margin-top:2px">—</div>';
         const rr = ROLL.map[iso(d) + '|' + st], need = rr && !off ? pal(rr.load) : 0, cc = capOn(st, d);
-        const needTxt = !off && rr && (rr.load > 0.001 || cc) ? `<div style="font:10.5px Arial,sans-serif;margin-top:1px;color:${need > cc ? '#9b1c1c' : '#0b7a1f'}">Necesita <b>${need}</b> PMC · cap. ${nf(cc, 0)}</div>` : '';
+        const needTxt = !off && rr && (rr.load > 0.001 || cc) ? `<div style="font:10.5px Arial,sans-serif;margin-top:1px;color:${need > cc ? '#9b1c1c' : '#0b7a1f'}">Needs <b>${need}</b> PMC · cap ${nf(cc, 0)}</div>` : '';
         tds += `<td style="width:14.28%;padding:6px 4px;border:1px solid #e3e6ec;background:${off ? '#f1f2f5' : '#fff'};vertical-align:top;font:12px Arial,sans-serif"><div style="font-size:14px;font-weight:700;color:#0d1f3c">${d.getDate()}</div>${needTxt}${body}</td>`;
       }
       rows += `<tr>${tds}</tr>`;
@@ -1122,7 +1123,7 @@ function mailHtml(send) {
       <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;table-layout:fixed"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
   }
   const pchip = k => `<td style="padding:0 14px 0 0;font:12px Arial,sans-serif;color:#334155;white-space:nowrap"><span style="display:inline-block;width:12px;height:12px;background:${MAIL_PC[k].bg};border-left:4px solid ${MAIL_PC[k].bar};vertical-align:-2px"></span> ${PRODUCT_LABEL[k]}</td>`;
-  const legend = `<table cellspacing="0" cellpadding="0" style="margin:6px 0 2px"><tr>${['berries','carne','salmon','otros'].map(pchip).join('')}<td style="font:12px Arial,sans-serif;color:#334155;white-space:nowrap"><span style="display:inline-block;width:14px;height:12px;background:#f1f2f5;border:1px solid #dde0e8;vertical-align:-2px"></span> Sin vuelo</td></tr></table>`;
+  const legend = `<table cellspacing="0" cellpadding="0" style="margin:6px 0 2px"><tr>${['berries','carne','salmon','otros'].map(pchip).join('')}<td style="font:12px Arial,sans-serif;color:#334155;white-space:nowrap"><span style="display:inline-block;width:14px;height:12px;background:#f1f2f5;border:1px solid #dde0e8;vertical-align:-2px"></span> No flight</td></tr></table>`;
   const td = 'padding:6px 10px;border-bottom:1px solid #eef0f4';
   let g = '';
   for (let i = 0; i < DAYS; i++) { const d = addDays(send, i);
@@ -1130,18 +1131,18 @@ function mailHtml(send) {
       g += `<tr><td style="${td}">${j === 0 ? `<b>${fmtDay(d)}</b>` : ''}</td><td style="${td}">${st}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${esc(a.origin)}</td>
         <td style="${td}"><span style="display:inline-block;width:4px;height:12px;background:${(MAIL_PC[a.product] || MAIL_PC.otros).bar};vertical-align:-2px;margin-right:6px"></span>${PRODUCT_LABEL[a.product] || esc(a.product)}</td><td style="${td};text-align:right">${nf(a.kg)}</td></tr>`; })); }
   const th = (t, r) => `<th style="padding:7px 10px;background:#0d1f3c;color:#fff;text-align:${r ? 'right' : 'left'};font-weight:700">${t}</th>`;
-  const table = g ? `<div style="margin:22px 0 6px;font:700 15px Arial,sans-serif;color:#0d1f3c">Guías reservadas</div>
-    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Día')}${th('Salida')}${th('Guía')}${th('Origen')}${th('Producto')}${th('Kilos', 1)}</tr></thead><tbody>${g}</tbody></table>`
-    : '<p style="font:13px Arial,sans-serif;color:#5b6577;margin-top:16px">No hay guías reservadas en estos días.</p>';
+  const table = g ? `<div style="margin:22px 0 6px;font:700 15px Arial,sans-serif;color:#0d1f3c">Booked AWBs</div>
+    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Day')}${th('Exit')}${th('AWB')}${th('Origin')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${g}</tbody></table>`
+    : '<p style="font:13px Arial,sans-serif;color:#5b6577;margin-top:16px">No AWBs booked for these days.</p>';
   const backlog = '';
   return `<div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #dde0e8;border-radius:8px;overflow:hidden">
-    <div style="background:#0d1f3c;padding:16px 22px"><div style="font:700 18px Arial,sans-serif;color:#fff">El Al · Guías por volar</div>
-      <div style="font:13px Arial,sans-serif;color:#c9d3e6;margin-top:3px">${fmtDay(send)} al ${fmtDay(last)}</div></div>
+    <div style="background:#0d1f3c;padding:16px 22px"><div style="font:700 18px Arial,sans-serif;color:#fff">El Al · AWBs to fly</div>
+      <div style="font:13px Arial,sans-serif;color:#c9d3e6;margin-top:3px">${fmtDay(send)} to ${fmtDay(last)}</div></div>
     <div style="padding:14px 22px 22px">
-      <div style="font:13px Arial,sans-serif;color:#334155">Hola equipo, estas son las guías reservadas en El Al para los próximos 10 días, por salida desde Miami y Nueva York.</div>
-      <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Se puede vender desde: <b>Miami ${firstSellText('MIA')}</b> · <b>Nueva York ${firstSellText('JFK')}</b></div>
-      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px"><b>Necesita X PMC</b>: pallets que tendría que llevar ese vuelo sumando el rezago (en rojo si pasa la capacidad). <span style="color:#1a56db">↪ viene del…</span> (borde punteado): guía que ya perdió su vuelo y llega como rezago.</div>${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'Nueva York (JFK)')}${table}${backlog}
-      <div style="font:11px Arial,sans-serif;color:#8a93a3;margin-top:18px;border-top:1px solid #eef0f4;padding-top:10px">Reporte automático de DATAFORCE, se envía todos los jueves. Para reservar o hacer consultas, hablar con el equipo El Al.</div>
+      <div style="font:13px Arial,sans-serif;color:#334155">Hi team, these are the AWBs booked on El Al for the next 10 days, by exit from Miami and New York.</div>
+      <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Can sell from: <b>Miami ${firstSellText('MIA')}</b> · <b>New York ${firstSellText('JFK')}</b></div>
+      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px"><b>Needs X PMC</b>: pallets that flight would have to carry including the backlog (in red if over capacity). <span style="color:#1a56db">↪ backlog from…</span> (dashed border): AWB that already missed its flight and comes as backlog.</div>${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'New York (JFK)')}${table}${backlog}
+      <div style="font:11px Arial,sans-serif;color:#8a93a3;margin-top:18px;border-top:1px solid #eef0f4;padding-top:10px">Automatic DATAFORCE report, sent every Thursday. To book or ask questions, contact the El Al team.</div>
     </div></div>`;
 }
 function renderMail() {
@@ -1158,7 +1159,7 @@ async function init() {
   try {
     const res = await fetch(`${API}/api/elal_panel?email=${encodeURIComponent(getUserEmail())}&_=${Date.now()}`, { cache: 'no-store' });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || 'Error al cargar');
+    if (!res.ok) throw new Error(data.detail || 'Load error');
     DATA = data; CFG = data.config; normalizeRules(CFG); TODAY = parseISO(data.today);
     const hdrToday = document.getElementById('hdrToday'); if (hdrToday) hdrToday.textContent = fmtDay(TODAY);
     document.getElementById('cReady').value = iso(addDays(parseISO(data.today), 1));
@@ -1182,7 +1183,7 @@ async function init() {
     const seenKey = 'elal_resumen_visto';
     if (localStorage.getItem(seenKey) !== data.today) { localStorage.setItem(seenKey, data.today); openSummary(TODAY); }
   } catch (e) {
-    document.querySelector('main').innerHTML = `<div class="card">No se pudo cargar el panel: ${esc(e.message)}</div>`;
+    document.querySelector('main').innerHTML = `<div class="card">Could not load the panel: ${esc(e.message)}</div>`;
   } finally {
     document.getElementById('loadOverlay').style.display = 'none';
   }
