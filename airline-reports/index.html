@@ -677,17 +677,17 @@
   .gf-bar .spacer { flex:1; }
   #gfReport { width:min(var(--content-width),100%); margin:0 auto; }
   .gf-page { background:#fff; border:1px solid var(--border); border-radius:8px; padding:22px 26px; margin-bottom:10px; }
-  .gf-head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; border-bottom:3px solid var(--navy); padding-bottom:10px; margin-bottom:14px; }
-  .gf-head h1 { font-size:22px; color:var(--navy); } .gf-head p { color:var(--text2); font-size:12px; margin-top:3px; }
-  .gf-head img { height:30px; }
+  .gf-head { display:flex; justify-content:space-between; align-items:center; gap:16px; margin:-22px -26px 16px; padding:18px 28px; border-radius:8px 8px 0 0; background:linear-gradient(100deg,#002a52 0%,#003b71 60%,#0a4f8f 100%); border-bottom:5px solid #7daed3; color:#fff; }
+  .gf-head h1 { font-size:24px; color:#fff; } .gf-head h1 span { color:#7daed3; } .gf-head p { color:rgba(255,255,255,.8); font-size:12px; margin-top:3px; }
+  .gf-head img { height:52px; }
   .gf-kpis { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:14px; }
-  .gf-kpi { border:1px solid var(--border); border-top:4px solid var(--navy); border-radius:8px; padding:10px 12px; }
+  .gf-kpi { border:1px solid var(--border); border-top:4px solid #003b71; border-radius:8px; padding:10px 12px; }
   .gf-kpi span { display:block; font-size:10.5px; font-weight:700; letter-spacing:.05em; color:var(--text3); text-transform:uppercase; }
   .gf-kpi b { display:block; font-size:24px; margin:3px 0 1px; font-variant-numeric:tabular-nums; }
   .gf-kpi small { display:block; color:var(--text2); font-size:11px; } .gf-kpi small.m { color:var(--text3); margin-top:3px; }
   .gf-kpi.neg b { color:#b42318; } .gf-kpi.pos b { color:var(--green); }
   .gf-card { border:1px solid var(--border); border-radius:8px; padding:14px 16px; margin-bottom:12px; break-inside:avoid; }
-  .gf-card h2 { font-size:14.5px; color:var(--navy); margin-bottom:2px; } .gf-card h2 small { font-weight:500; color:var(--text3); font-size:11.5px; }
+  .gf-card h2 { font-size:14.5px; color:#003b71; margin-bottom:2px; } .gf-card h2 small { font-weight:500; color:var(--text3); font-size:11.5px; }
   .gf-card .sub { color:var(--text2); font-size:11.5px; margin-bottom:8px; }
   .gf-two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .gf-legend { display:flex; gap:14px; font-size:11px; color:var(--text2); margin:2px 0 4px; } .gf-legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
@@ -696,11 +696,11 @@
   .gf-chart .grid { stroke:#edf0f5; } .gf-chart .zero { stroke:#9aa6b8; }
   .gf-wrap { overflow-x:auto; }
   .gf-t { width:100%; border-collapse:collapse; font-size:11.5px; font-variant-numeric:tabular-nums; }
-  .gf-t th { background:none !important; text-align:right; font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--text3); padding:0 7px 6px; border-bottom:2px solid var(--navy); white-space:nowrap; }
+  .gf-t th { background:none !important; text-align:right; font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--text3); padding:0 7px 6px; border-bottom:2px solid #003b71; white-space:nowrap; }
   .gf-t th:first-child, .gf-t td:first-child { text-align:left; }
   .gf-t td { text-align:right; padding:5px 7px; border-bottom:1px solid #edf0f5; white-space:nowrap; }
-  .gf-t tr.grp td { background:#f4f6fa; font-weight:700; color:var(--navy); font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; }
-  .gf-t tr.tot td { font-weight:700; border-top:1.5px solid var(--navy); }
+  .gf-t tr.grp td { background:#eef4fa; font-weight:700; color:#003b71; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; }
+  .gf-t tr.tot td { font-weight:700; border-top:1.5px solid #003b71; }
   .gf-t td.neg { color:#b42318; } .gf-t td.cur, .gf-t th.cur { background:#eef3fb; } .gf-t td.mut { color:var(--text3); }
   .gf-t td.up { color:#b42318; font-weight:600; } .gf-t td.down { color:var(--green); font-weight:600; }
   .gf-t tr.alert td:first-child { box-shadow:inset 3px 0 0 #e8590c; }
@@ -4559,9 +4559,9 @@ function renderGf() {
   const inc = gfSum(m.inc, n), pc = v => `${sclN(gfPct(v, inc), 2)} % de los ingresos`;
   const kpi = (label, v, sub, month, cls = "") => `<div class="gf-kpi ${cls}"><span>${label}</span><b>${gfMm(v)}</b><small>${sub}</small><small class="m">${GF_MES[n]}: ${gfMm(month)}</small></div>`;
   const labels = d.months.slice(0, n + 1).map((x, i) => GF_MES[i]);
-  const head = sub => `<header class="gf-head"><div><h1>G-Force México · ${sub}</h1><p>Acumulado a ${GF_MES_L[n].toLowerCase()} ${d.year} · millones de pesos mexicanos (MM MXN), negativos entre paréntesis · ${esc(d.company)}</p></div><img src="img/gsa-force.png" alt="GSA Force"></header>`;
+  const head = sub => `<header class="gf-head"><div><h1>G-Force México <span>· ${sub}</span></h1><p>Acumulado a ${GF_MES_L[n].toLowerCase()} ${d.year} · millones de pesos mexicanos (MM MXN), negativos entre paréntesis · ${esc(d.company)}</p></div><img src="img/gsa-force.png" alt="GSA Force"></header>`;
   const fxNow = d.months.slice(0, n + 1).map(gfFx), fxPrev = d.months.slice(0, n + 1).map(x => gfFx(`${d.year - 1}-${x.slice(5)}`));
-  const NAVY = "#0d1f3c", SKY = "#9db8dd", GREEN = "#548235", ORANGE = "#e8590c";
+  const NAVY = "#003b71", SKY = "#7daed3", GREEN = "#2f6fa8", ORANGE = "#7daed3";
   const page1 = `<section class="gf-page">${head("Resultados")}
     <div class="gf-kpis">
       ${kpi("Ingresos", inc, "100 % de la facturación", m.inc[n])}
@@ -4575,10 +4575,10 @@ function renderGf() {
       <div class="gf-card"><h2>Ingresos y costos <small>· MM MXN por mes</small></h2><div class="sub">Casi iguales: la venta de Mercury y UPS se va entera a Miami con la factura de Luis.</div>
         ${gfBars(labels, [{ name: "Ingresos", values: m.inc.slice(0, n + 1), color: NAVY }, { name: "Costos", values: m.cost.slice(0, n + 1), color: SKY }])}</div>
       <div class="gf-card"><h2>Margen operacional y overhead <small>· MM MXN por mes</small></h2><div class="sub">Lo que queda después de los costos, contra los gastos fijos de la oficina.</div>
-        ${gfBars(labels, [{ name: "Margen operacional", values: m.gross.slice(0, n + 1), color: GREEN }, { name: "Overhead", values: m.opex.slice(0, n + 1), color: ORANGE }])}</div>
+        ${gfBars(labels, [{ name: "Margen operacional", values: m.gross.slice(0, n + 1), color: NAVY }, { name: "Overhead", values: m.opex.slice(0, n + 1), color: ORANGE }])}</div>
     </div>
     <div class="gf-card"><h2>Margen del negocio sin efecto T/C <small>· % de los ingresos de cada mes</small></h2><div class="sub">Las autoridades mexicanas esperan un margen positivo; la meta es ${GF_TARGET}–7 %. Promedio a ${GF_MES_L[n].toLowerCase()}: <b>${sclN(gfPct(gfSum(m.sinTc, n), inc), 2)} %</b>.</div>
-      ${gfBars(labels, [{ name: "Margen sin T/C", values: m.sinTc.slice(0, n + 1).map((v, i) => gfPct(v, m.inc[i]) || 0), color: v => (v < 0 ? "#d9a3a0" : GREEN) }], { w: 1100, h: 200, fmt: v => `${sclN(v, Math.abs(v) < 10 ? 1 : 0)} %`, lines: [{ v: GF_TARGET, color: GREEN, label: `meta ${GF_TARGET} %` }] })}
+      ${gfBars(labels, [{ name: "Margen sin T/C", values: m.sinTc.slice(0, n + 1).map((v, i) => gfPct(v, m.inc[i]) || 0), color: v => (v < 0 ? "#d9a3a0" : GREEN) }], { w: 1100, h: 200, fmt: v => `${sclN(v, Math.abs(v) < 10 ? 1 : 0)} %`, lines: [{ v: GF_TARGET, color: NAVY, label: `meta ${GF_TARGET} %` }] })}
       <div class="gf-wrap"><table class="gf-t"><thead>${gfHeadRow("MM MXN", n)}</thead><tbody>
         ${gfRow("Ingresos", m.inc, n)}${gfRow("Resultado sin efecto T/C", m.sinTc, n)}
         <tr><td>Margen</td><td class="cur"><b>${sclN(gfPct(gfSum(m.sinTc, n), inc), 1)} %</b></td>${gfCols(n).map(i => { const v = gfPct(m.sinTc[i], m.inc[i]); return `<td class="${v < 0 ? "neg" : ""}">${sclN(v, 1)} %</td>`; }).join("")}</tr>
