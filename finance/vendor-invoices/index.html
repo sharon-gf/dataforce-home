@@ -57,7 +57,6 @@
   .error { background:var(--red-bg); color:var(--red); border-radius:6px; padding:9px 12px; margin-bottom:12px; }
 
   .layout { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; }
-  .layout.with-panel { grid-template-columns:minmax(0,1fr) var(--panel-width); }
   .table-wrap { overflow:auto; max-height:calc(100vh - 250px); }
   table { width:100%; border-collapse:collapse; }
   th, td { padding:8px 9px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
@@ -80,11 +79,10 @@
   .empty { padding:30px; text-align:center; color:var(--text3); cursor:default; }
   .footer-note { padding:10px 14px; color:var(--text3); font-size:12px; }
 
-  .panel { position:sticky; top:14px; max-height:calc(100vh - 28px); display:flex; flex-direction:column; }
-  .panel[hidden] { display:none; }
+  .form-modal { width:min(560px,100%); }
   .panel-head { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); }
   .panel-head h2 { font-size:16px; }
-  .panel-body { padding:4px 16px 12px; overflow:auto; }
+  .panel-body { padding:4px 20px 14px; }
   .panel-foot { border-top:1px solid var(--line); padding:10px 16px; display:flex; flex-direction:column; gap:8px; }
   .panel-foot .actions { justify-content:flex-end; }
   .section { padding-top:12px; }
@@ -114,7 +112,6 @@
   .modal-head { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); }
   .modal-head h2 { font-size:17px; }
   .vendor-form { display:grid; grid-template-columns:2fr 1fr 1fr 1.4fr auto; gap:8px; align-items:end; padding:14px 18px; border-bottom:1px solid var(--line); }
-  @media (max-width:1100px) { .layout.with-panel { grid-template-columns:minmax(0,1fr); } .panel { position:static; max-height:none; } }
   @media (max-width:860px) { .vendor-form { grid-template-columns:1fr 1fr; } }
 </style>
 <link rel="stylesheet" href="../../dataforce-shell.css">
@@ -179,7 +176,12 @@
         <div class="footer-note" id="footNote"></div>
       </div>
 
-      <aside class="card panel" id="panel" hidden aria-labelledby="formTitle">
+    </div>
+  </div>
+</div>
+
+<div class="modal-back" id="panel" hidden>
+  <div class="modal form-modal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
         <div class="panel-head"><h2 id="formTitle">New invoice</h2><button class="x" type="button" id="closePanel" aria-label="Close">×</button></div>
         <div class="panel-body">
           <div class="section">
@@ -231,8 +233,6 @@
             <button class="btn primary" type="button" id="saveBtn">Save</button>
           </div>
         </div>
-      </aside>
-    </div>
   </div>
 </div>
 
@@ -484,14 +484,12 @@ function openForm(mode, r) {
   state.copyBase = mode === "copy" ? snapshot() : null;
   updateSaveState();
   $("panel").hidden = false;
-  $("layout").classList.add("with-panel");
   render();
   if (r && r.awb_full) lookup(true);
   if (mode !== "view") $(mode === "copy" ? "fNumber" : "fAwb").focus();
 }
 function closePanel() {
   $("panel").hidden = true;
-  $("layout").classList.remove("with-panel");
   state.current = null;
   render();
 }
