@@ -66,6 +66,13 @@ table.board th.st { text-align:left; font-size:12px; color:var(--navy); font-wei
 td.cell { height:46px; min-width:50px; border-radius:5px; cursor:pointer; border:1px solid #dde0e8; position:relative; }
 td.cell .cn { position:absolute; font-size:9px; font-weight:600; color:var(--navy); background:rgba(255,255,255,.88); border-radius:3px; padding:0 2px; line-height:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 td.cell .cn.tl { top:2px; left:2px; } td.cell .cn.br { bottom:2px; right:2px; }
+td.cell.day { height:54px; min-width:58px; vertical-align:middle; padding:2px 3px; }
+td.cell .cl { display:flex; gap:3px; justify-content:center; align-items:baseline; font-size:10px; line-height:14px; color:var(--navy); font-variant-numeric:tabular-nums; white-space:nowrap; }
+td.cell .cl span { font-size:8.5px; color:var(--text2); font-weight:600; }
+td.cell .cl b { font-weight:700; }
+td.cell .cl.tot b { font-size:13px; }
+td.cell .cl .ob { color:#fff; background:var(--critical); border-radius:3px; padding:0 3px; font-size:9px; }
+table.board .tl { border-left:3px solid var(--navy) !important; }
 .split-key { display:inline-block; width:22px; height:16px; border:1px solid #c3c9d4; border-radius:3px; vertical-align:-4px; margin-right:4px; background:linear-gradient(to bottom right,#fff 50%,#c3c9d4 50.5%); }
 .board-nav { display:flex; align-items:center; gap:6px; margin:0 0 6px; }
 .view-btn.on { background:var(--navy); color:#fff; border-color:var(--navy); }
@@ -227,11 +234,9 @@ main[hidden] { display:none !important; }
       <span class="card-sub" id="occSub"></span>
       <span class="spacer"></span>
       <div class="legend">
-        <span><i style="background:#fff;border:1px solid #c3c9d4"></i>Vacío</span>
-        <span><i style="background:var(--warning)"></i>Falta vender (bajo la capacidad)</span>
-        <span><i style="background:var(--good)"></i>Lleno (hasta ½ pallet pasado)</span>
-        <span><i style="background:var(--serious)"></i>Pasado ½ a 1 pallet</span>
-        <span><i style="background:var(--critical)"></i>Pasado más de 1 pallet</span>
+        <span><i style="background:#cdeed3;border:1px solid #0aac23"></i>Se puede reservar</span>
+        <span><i style="background:#f6c9c9;border:1px solid #dc3c3d"></i>Lleno o pasado</span>
+        <span><i style="background:#f4f5f8;border:1px solid #c3c9d4"></i>Historia (ya voló)</span>
         <span><i style="background:#e3e6ec"></i>Sin vuelo</span>
       </div>
     </div>
@@ -251,7 +256,7 @@ main[hidden] { display:none !important; }
       <span class="rng" id="bRange"></span>
     </div>
     <div class="board-wrap"><table class="board" id="board"></table></div>
-    <p class="muted" style="margin-top:4px"><span class="split-key"></span><b>Arriba: acumulado</b>, PMC que el vuelo tendría que llevar sumando lo que sobra de vuelos anteriores. <b>Abajo: el día real</b>, PMC ocupados / PMC del vuelo. Los días pasados muestran solo lo real. Clic en un día para ver el detalle.</p>
+    <p class="muted" style="margin-top:4px"><b>R</b> rezago (lo que viene de vuelos anteriores) · <b>N</b> nuevo booking del día · <b>T</b> total que tiene que llevar el vuelo · <b>Cap</b> capacidad del día; en rojo, los PMC overbooked. En pallets enteros. A la izquierda de la raya, la historia: lo que se movió contra la capacidad que regía ese día. Clic en un día para ver el detalle.</p>
     <div id="dayDetail" style="margin-top:12px"></div>
   </section>
 
@@ -311,8 +316,8 @@ main[hidden] { display:none !important; }
         <div class="fld"><label>Días sin vuelo</label><div class="wd" id="wdBox"></div></div>
       </div>
       <div style="margin-top:14px">
-        <div class="card-title" style="font-size:12px">Capacidad por producto (con vigencia)</div>
-        <p class="muted" style="margin:3px 0 6px">PMC por vuelo. Filas de la misma salida y días son mezclas alternativas: el vuelo puede ir con cualquiera de ellas. Other = berries o carga general; el salmón usa sus posiciones y, si no hay, las de other.</p>
+        <div class="card-title" style="font-size:12px">Capacidad por día (con vigencia)</div>
+        <p class="muted" style="margin:3px 0 6px">PMC totales por vuelo. Máx. carne / máx. salmón: tope dentro del total (vacío = sin tope, puede ir cualquier producto). Los cambios rigen desde la fecha "Vigente desde" (hoy o después); los días anteriores quedan con la capacidad que tenían.</p>
         <div class="fld" style="margin-bottom:6px"><label for="ruleFrom">Vigente desde</label><input id="ruleFrom" type="date"></div>
         <div class="muted" id="rulesHist" style="margin-bottom:4px"></div>
         <div class="tbl-wrap"><table class="dt" id="rulesTbl"></table></div>
@@ -374,11 +379,28 @@ function pmcOf(a) { return a.kg / kgPerPmc(a.product); }
 function isNoFly(d) { return (CFG.no_flight_weekdays || []).map(Number).includes(pyWeekday(d)); }
 function cap(st) { return Number(CFG.capacity_pmc[st] || 0); }
 
-// ── capacidad por producto con vigencia (equipo El Al, 15 dic) ──────────────
-// carne / salmón / other (berries o carga general). Filas de la misma salida, fechas y días
-// son alternativas. El salmón usa sus posiciones y, si no hay, las de other.
+// ── capacidad (reunión con Felipe, 15 dic) ───────────────────────────────────
+// La capacidad es un TOTAL de PMC por día; carne y salmón tienen un tope dentro de ese total
+// (sin tope = cualquier cosa). Cada cambio rige desde su fecha: los días pasados usan la versión que regía.
+// En la API se guarda así: other = PMC totales, carne = tope de carne, salmon = tope de salmón (50 = sin tope).
+// La fila marcadora (año 2000) dice que las filas ya están en este formato.
 const CATS = ['carne', 'salmon', 'other'];
 const CAT_LABEL = { carne: 'Carne', salmon: 'Salmón', other: 'Other' };
+const NO_LIMIT = 50;
+const RULES_MARK = { station: 'MIA', from: '2000-01-01', to: '2000-01-01', weekdays: [0], carne: 0, salmon: 0, other: 0 };
+// Lo que había antes del 15 dic (MIA 2, JFK 3) y lo acordado desde el 15 dic.
+const RULES_BASE = [
+  { station: 'MIA', from: '2020-01-01', to: '2026-12-14', weekdays: [0, 1, 2, 3, 4, 5, 6], carne: NO_LIMIT, salmon: NO_LIMIT, other: 2 },
+  { station: 'JFK', from: '2020-01-01', to: '2026-12-14', weekdays: [0, 1, 2, 3, 4, 5, 6], carne: NO_LIMIT, salmon: NO_LIMIT, other: 3 },
+  { station: 'JFK', from: '2026-12-15', to: null, weekdays: [0, 1, 2, 3], carne: 3, salmon: NO_LIMIT, other: 5 },
+  { station: 'JFK', from: '2026-12-15', to: null, weekdays: [5, 6], carne: 2, salmon: NO_LIMIT, other: 4 },
+  { station: 'MIA', from: '2026-12-15', to: null, weekdays: [0, 1, 2, 3, 5, 6], carne: NO_LIMIT, salmon: 2, other: 3 },
+];
+function isMark(r) { return r.from === RULES_MARK.from && r.to === RULES_MARK.to; }
+function normalizeRules(cfg) {
+  const rules = cfg.capacity_rules || [];
+  cfg.capacity_rules = rules.some(isMark) ? rules.filter(r => !isMark(r)) : JSON.parse(JSON.stringify(RULES_BASE));
+}
 function catOf(product) { return product === 'carne' ? 'carne' : product === 'salmon' ? 'salmon' : 'other'; }
 function zeroCat() { return { carne: 0, salmon: 0, other: 0 }; }
 function addCat(x, y) { return { carne: x.carne + y.carne, salmon: x.salmon + y.salmon, other: x.other + y.other }; }
@@ -388,67 +410,36 @@ function catFromUsage(u) {
   Object.entries(u.byProduct || {}).forEach(([p, v]) => { c[catOf(p)] += v; });
   return c;
 }
-function capOptions(st, d) {
-  if (isNoFly(d)) return [];
+const lim = v => (v == null || +v >= NO_LIMIT) ? Infinity : +v;
+function capSpec(st, d) {
+  if (isNoFly(d)) return null;
   const day = iso(d), wd = pyWeekday(d);
-  const rules = (CFG.capacity_rules || []).filter(r => r.station === st && r.from <= day && (!r.to || r.to >= day)
-    && (r.weekdays || []).map(Number).includes(wd));
-  if (rules.length) return rules.map(r => ({ byCat: true, carne: +r.carne || 0, salmon: +r.salmon || 0, other: +r.other || 0 }));
-  return [{ byCat: false, total: cap(st) }];
+  const r = (CFG.capacity_rules || []).filter(r => r.station === st && r.from <= day && (!r.to || r.to >= day)
+    && (r.weekdays || []).map(Number).includes(wd)).sort((a, b) => b.from.localeCompare(a.from))[0];
+  if (!r) return { total: cap(st), carne: Infinity, salmon: Infinity };
+  return { total: +r.other || 0, carne: lim(r.carne), salmon: lim(r.salmon) };
 }
-function optTotal(o) { return o.byCat ? o.carne + o.salmon + o.other : o.total; }
-function capOn(st, d) { const o = capOptions(st, d); return o.length ? Math.max(...o.map(optTotal)) : 0; }
-function fitOption(dem, o) {
-  const tot = sumCat(dem);
-  if (!o.byCat) {
-    const ex = Math.max(0, tot - o.total), f = tot > 0 ? ex / tot : 0;
-    return { opt: o, cap: o.total, excess: ex, free: Math.max(0, o.total - tot), over: { carne: dem.carne * f, salmon: dem.salmon * f, other: dem.other * f } };
-  }
-  const carneOver = Math.max(0, dem.carne - o.carne);
-  const salLeft = Math.max(0, dem.salmon - o.salmon);
-  const otherOver = Math.max(0, dem.other - o.other);
-  const salOver = Math.max(0, salLeft - Math.max(0, o.other - dem.other));
-  return { opt: o, cap: optTotal(o), excess: carneOver + salOver + otherOver, free: Math.max(0, optTotal(o) - tot),
-           over: { carne: carneOver, salmon: salOver, other: otherOver } };
-}
+function capOn(st, d) { const c = capSpec(st, d); return c ? c.total : 0; }
 function evalDay(st, d, dem) {
-  const opts = capOptions(st, d);
-  if (!opts.length) return { opt: null, cap: 0, excess: sumCat(dem), free: 0, over: { ...dem } };
-  return opts.map(o => fitOption(dem, o)).sort((a, b) => a.excess - b.excess || b.free - a.free)[0];
+  const c = capSpec(st, d);
+  if (!c) return { spec: null, cap: 0, excess: sumCat(dem), free: 0, over: { ...dem } };
+  const over = { carne: Math.max(0, dem.carne - c.carne), salmon: Math.max(0, dem.salmon - c.salmon), other: 0 };
+  const fly = { carne: dem.carne - over.carne, salmon: dem.salmon - over.salmon, other: dem.other };
+  const flyTot = sumCat(fly), extra = Math.max(0, flyTot - c.total);
+  if (extra > 0) CATS.forEach(k => { over[k] += extra * fly[k] / flyTot; });
+  return { spec: c, cap: c.total, excess: sumCat(over), free: Math.max(0, c.total - flyTot), over };
 }
-// Cuántos PMC más de ese producto caben ese día, con la mejor mezcla posible
+// Cuántos PMC más de ese producto caben ese día (respetando el total y el tope del producto)
 function roomFor(st, d, dem, cat) {
-  let best = 0;
-  capOptions(st, d).forEach(o => {
-    // espacio de ESE producto, aunque otro producto venga pasado (en JFK carne y other van por separado)
-    if (!o.byCat) { best = Math.max(best, o.total - sumCat(dem)); return; }
-    const otherFree = Math.max(0, o.other - dem.other - Math.max(0, dem.salmon - o.salmon));
-    const room = cat === 'carne' ? o.carne - dem.carne
-      : cat === 'salmon' ? Math.max(0, o.salmon - dem.salmon) + otherFree : otherFree;
-    best = Math.max(best, room);
-  });
-  return Math.max(0, best);
+  const ev = evalDay(st, d, dem);
+  if (!ev.spec) return 0;
+  const capRoom = cat === 'other' ? Infinity : ev.spec[cat] - dem[cat];
+  return Math.max(0, Math.min(ev.free, capRoom));
 }
 function catStat(st, d, dem, cat) {
-  const opts = capOptions(st, d);
-  if (!opts.length) return null;
-  if (!opts[0].byCat) { const tot = sumCat(dem), c = opts[0].total; return { used: tot, cap: c, free: Math.max(0, c - tot), over: Math.max(0, tot - c) }; }
-  const cap = Math.max(...opts.map(o => cat === 'carne' ? o.carne : cat === 'salmon' ? o.salmon + o.other : o.other));
-  const over = Math.min(...opts.map(o => cat === 'carne' ? Math.max(0, dem.carne - o.carne)
-    : cat === 'salmon' ? Math.max(0, dem.salmon - o.salmon - Math.max(0, o.other - dem.other))
-    : Math.max(0, dem.other + Math.max(0, dem.salmon - o.salmon) - o.other)));
-  return { used: dem[cat], cap, free: roomFor(st, d, dem, cat), over };
-}
-function catRenzo(x) {
-  if (!x) return { key: null, label: 'Sin vuelo' };
-  if (x.over > 0.001) {
-    if (x.over < 0.5) return { key: 'ok', label: `Lleno, pasado ${nf(x.over, 1)} PMC` };
-    if (x.over <= 1) return { key: 'over', label: `Pasado ${nf(x.over, 1)} PMC` };
-    return { key: 'crit', label: `Pasado ${nf(x.over, 1)} PMC` };
-  }
-  if (x.used <= 0.001) return { key: 'empty', label: `Vacío · ${nf(x.free, 1)} PMC libres` };
-  if (x.free > 0.001) return { key: 'under', label: `Hay ${nf(x.free, 1)} PMC libres` };
-  return { key: 'ok', label: 'Lleno' };
+  const ev = evalDay(st, d, dem);
+  if (!ev.spec) return null;
+  return { used: dem[cat], cap: Math.min(ev.spec.total, cat === 'other' ? Infinity : ev.spec[cat]), free: roomFor(st, d, dem, cat), over: ev.over[cat] };
 }
 let BOARD_VIEW = 'all';
 function firstSellCat(st, cat) {
@@ -460,15 +451,18 @@ function firstSellCat(st, cat) {
   return { f, gaps };
 }
 function catLine(dem, ev) {
-  if (!ev || !ev.opt || !ev.opt.byCat) return '';
-  return CATS.filter(k => ev.opt[k] > 0 || dem[k] > 0.001).map(k => `${CAT_LABEL[k]} ${nf(dem[k], 1)}/${nf(ev.opt[k], 0)}`).join(' · ');
+  if (!ev || !ev.spec) return '';
+  const t = k => k === 'other' ? '' : isFinite(ev.spec[k]) ? ` (máx. ${nf(ev.spec[k], 0)})` : '';
+  return CATS.filter(k => dem[k] > 0.001).map(k => `${CAT_LABEL[k]} ${nf(dem[k], 1)}${t(k)}`).join(' · ');
 }
 function capText(st, d) {
-  const o = capOptions(st, d);
-  if (!o.length) return 'sin vuelo';
-  if (!o[0].byCat) return `${nf(o[0].total, 1)} PMC`;
-  return o.map(x => CATS.filter(k => x[k] > 0).map(k => `${nf(x[k], 0)} ${CAT_LABEL[k].toLowerCase()}`).join(' + ')).join(' ó ');
+  const c = capSpec(st, d);
+  if (!c) return 'sin vuelo';
+  const tops = ['carne', 'salmon'].filter(k => isFinite(c[k])).map(k => `máx. ${nf(c[k], 0)} ${CAT_LABEL[k].toLowerCase()}`);
+  return `${nf(c.total, 0)} PMC${tops.length ? ' (' + tops.join(', ') + ')' : ''}`;
 }
+// Pallets enteros (Felipe: 9,5 PMC en la práctica son 10)
+function pal(v) { return Math.max(0, Math.ceil(v - 0.05)); }
 
 function occStatus(used, capacity) {
   if (capacity <= 0) return used > 0 ? { key: 'critical', label: 'Sin capacidad' } : { key: 'good', label: 'Sin carga' };
@@ -580,23 +574,21 @@ function runCalc() {
 
 // ── 2. occupancy board ──────────────────────────────────────────────────────
 const BOARD_DAYS = 21, BOARD_BACK = 119;
-let BOARD_OFFSET = 0;
-// ── colores de don Renzo (14 dic): según cuánto falta o sobra contra la capacidad ──
-function renzoStatus(load, c, excess, over) {
-  if (load <= 0.001) return { key: 'empty', label: 'Vacío' };
-  if (c <= 0) return { key: 'crit', label: 'Carga en un día sin vuelo' };
-  const x = excess == null ? Math.max(0, load - c) : excess;
-  const what = over ? CATS.filter(k => over[k] > 0.05).map(k => CAT_LABEL[k].toLowerCase()).join(', ') : '';
-  const tag = what ? ` (${what})` : '';
-  if (x > 0.001) {
-    if (x < 0.5) return { key: 'ok', label: `Lleno, pasado ${nf(x, 1)} PMC${tag}` };
-    if (x <= 1) return { key: 'over', label: `Pasado ${nf(x, 1)} PMC${tag}` };
-    return { key: 'crit', label: `Pasado ${nf(x, 1)} PMC${tag}` };
+const BOARD_HOME = -7;
+let BOARD_OFFSET = BOARD_HOME;
+// ── un color por vuelo (Felipe, 15 dic): rojo = lleno o pasado, verde = se puede reservar ──
+function flightStatus(load, c, excess, ev) {
+  if (c <= 0) return load > 0.001 ? { key: 'red', label: 'Carga en un día sin capacidad' } : { key: 'green', label: 'Sin capacidad' };
+  if (pal(load) <= c && excess > 0.05) {
+    const k = ['carne', 'salmon'].filter(x => ev && ev.over[x] > 0.05).map(x => CAT_LABEL[x].toLowerCase()).join(' y ');
+    return { key: 'red', label: `Pasado el tope de ${k || 'producto'} (${nf(excess, 1)} PMC no caben)` };
   }
-  if (load < c - 0.001) return { key: 'under', label: `Falta vender ${nf(c - load, 1)} PMC` };
-  return { key: 'ok', label: 'Lleno' };
+  if (pal(load) > c) return { key: 'red', label: `Overbooked ${nf(Math.max(pal(load) - c, 0), 0)} PMC` };
+  if (pal(load) >= c) return { key: 'red', label: 'Lleno' };
+  return { key: 'green', label: `Se puede reservar: ${nf(c - pal(load), 0)} PMC libres` };
 }
-const RZ_COLOR = { empty: '#fff', under: 'var(--warning)', ok: 'var(--good)', over: 'var(--serious)', crit: 'var(--critical)' };
+const FS_COLOR = { green: '#cdeed3', red: '#f6c9c9' };
+const FS_BORDER = { green: '#0aac23', red: '#dc3c3d' };
 
 // ── arrastre (rolling): lo que no cabe en un vuelo pasa al siguiente de la misma salida ──
 const ROLL_DAYS = 60, BACKLOG_LOOKBACK = 14;
@@ -625,7 +617,7 @@ function rollingMap() {
     gaps[st] = [];
     days.forEach((d, i) => {
       const r = map[iso(d) + '|' + st];
-      if (i < 1 || r.c <= 0 || r.ev.excess > 0.001 || r.load > r.c - 0.5 + 1e-9) return;
+      if (i < 1 || r.c <= 0 || r.ev.excess > 0.001 || r.ev.free < 0.5 - 1e-9) return;
       if (i > lastOver) { if (!first[st]) first[st] = d; }
       else gaps[st].push({ d, free: r.c - r.load });
     });
@@ -693,8 +685,8 @@ function statusOf(st, d, usage) {
   const u = usage[iso(d) + '|' + st];
   if (isNoFly(d)) return u ? { key: 'crit', label: 'Guías en un día sin vuelo', cls: 'nofly warn' } : { key: null, label: 'Sin vuelo', cls: 'nofly' };
   const dem = catFromUsage(u), ev = evalDay(st, d, dem);
-  const s = renzoStatus(sumCat(dem), capOn(st, d), ev.excess, ev.over);
-  return { key: s.key, label: s.label, cls: 'split', dem, ev };
+  const s = flightStatus(sumCat(dem), capOn(st, d), ev.excess, ev);
+  return { key: s.key, label: s.label, cls: 'day', dem, ev };
 }
 
 function renderBoard() {
@@ -704,8 +696,8 @@ function renderBoard() {
     ` · sin vuelo: ${(CFG.no_flight_weekdays||[]).map(i => WEEKDAYS[i]).join(', ') || 'ninguno'}`;
   const V = BOARD_VIEW;
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('on', b.dataset.v === V));
-  document.getElementById('viewNote').textContent = V === 'all' ? 'Rojo si cualquier producto se pasa.'
-    : `Colores y números solo de ${CAT_LABEL[V].toLowerCase()}.` + (V === 'carne' || V === 'salmon' ? ' En Miami las mezclas son excluyentes: si va carne o salmón, quedan menos posiciones de other.' : '');
+  document.getElementById('viewNote').textContent = V === 'all' ? ''
+    : `Números solo de ${CAT_LABEL[V].toLowerCase()}; verde si cabe al menos ½ pallet más de ${CAT_LABEL[V].toLowerCase()} (respetando el total del vuelo y su tope).`;
   if (V === 'all') {
     document.getElementById('firstSell').innerHTML = '<b>Desde cuándo se puede vender</b> (se terminó el arrastre y queda al menos ½ pallet libre): ' +
       STATIONS.map(st => `${st} <b>${firstSellText(st)}</b>${gapsText(st) ? ` <span class="muted">(${gapsText(st)})</span>` : ''}`).join(' · ');
@@ -718,8 +710,9 @@ function renderBoard() {
   document.getElementById('bRange').textContent = `${fmtDay(days[0])} – ${fmtDay(days[days.length - 1])}`;
   document.getElementById('bPrev').disabled = BOARD_OFFSET - 7 < -BOARD_BACK;
   document.getElementById('bNext').disabled = BOARD_OFFSET + 7 + BOARD_DAYS > ROLL_DAYS;
-  document.getElementById('bToday').disabled = BOARD_OFFSET === 0;
-  let html = '<tr><th class="st"></th>' + days.map((d, i) => `<th class="${iso(d) === iso(TODAY) ? 'today' : ''} ${i > 0 && pyWeekday(d) === 0 ? 'wk' : ''}">${WEEKDAYS[pyWeekday(d)]}<b>${d.getDate()}</b></th>`).join('') + '</tr>';
+  document.getElementById('bToday').disabled = BOARD_OFFSET === BOARD_HOME;
+  const tl = d => iso(d) === iso(TODAY) && d > days[0] ? 'tl' : '';
+  let html = '<tr><th class="st"></th>' + days.map((d, i) => `<th class="${iso(d) === iso(TODAY) ? 'today' : ''} ${i > 0 && pyWeekday(d) === 0 ? 'wk' : ''} ${tl(d)}">${WEEKDAYS[pyWeekday(d)]}<b>${d.getDate()}</b></th>`).join('') + '</tr>';
   STATIONS.forEach(st => {
     html += `<tr><th class="st">${st}</th>`;
     days.forEach(d => {
@@ -727,37 +720,28 @@ function renderBoard() {
       const u = usage[key], s = statusOf(st, d, usage), r = ROLL.map[key];
       const clickable = !(s.cls === 'nofly');
       let style = '', inner = '', tip = `${st} ${fmtDay(d)}: ${s.label}`;
-      if (s.cls === 'split' && V !== 'all') {   // vista de un producto
-        const lo = catStat(st, d, r ? r.usedCat : catFromUsage(u), V), loS = catRenzo(lo);
-        const name = CAT_LABEL[V].toLowerCase();
-        if (!r) {
-          style = `background:${RZ_COLOR[loS.key]}`;
-          inner = `<span class="cn br">${nf(lo.used, 1)}/${nf(lo.cap, 0)}</span>`;
-          tip = `${st} ${fmtDay(d)} · ${name}\nDía real: ${loS.label} (${nf(lo.used, 1)} de ${nf(lo.cap, 0)} PMC)`;
-        } else {
-          const hi = catStat(st, d, r.loadCat, V), hiS = catRenzo(hi);
-          style = `background:linear-gradient(to bottom right, ${RZ_COLOR[hiS.key]} 50%, ${RZ_COLOR[loS.key]} 50.5%)`;
-          inner = `<span class="cn tl">${nf(hi.used, 1)}</span><span class="cn br">${nf(lo.used, 1)}/${nf(lo.cap, 0)}</span>`;
-          tip = `${st} ${fmtDay(d)} · ${name}\nDía real: ${loS.label} (${nf(lo.used, 1)} de ${nf(lo.cap, 0)} PMC)` +
-            `\nAcumulado: ${nf(hi.used, 1)} PMC de ${name} contando lo arrastrado · ${hiS.label}` +
-            (catLine(r.loadCat, r.ev) ? `\nTodo el vuelo: ${catLine(r.loadCat, r.ev)}` : '');
-        }
-      } else if (s.cls === 'split' && !r) {   // día pasado: solo lo real
-        const used = u ? u.pmc : 0;
-        style = `background:${RZ_COLOR[s.key]}`;
-        inner = `<span class="cn br">${nf(used, 1)}/${nf(capOn(st, d), 0)}</span>`;
-        tip = `${st} ${fmtDay(d)}\nDía real: ${s.label} (${nf(used, 1)} de ${nf(capOn(st, d), 0)} PMC${u ? ' · ' + nf(u.kg) + ' kg' : ''})` +
-          (catLine(s.dem, s.ev) ? `\n${catLine(s.dem, s.ev)}` : '');
-      } else if (s.cls === 'split') {
-        const hi = renzoStatus(r.load, r.c, r.ev.excess, r.ev.over);
-        style = `background:linear-gradient(to bottom right, ${RZ_COLOR[hi.key]} 50%, ${RZ_COLOR[s.key]} 50.5%)`;
-        inner = `<span class="cn tl">${nf(r.load, 1)}</span><span class="cn br">${nf(r.used, 1)}/${nf(r.c, 0)}</span>`;
-        tip = `${st} ${fmtDay(d)}\nDía real: ${s.label} (${nf(r.used, 1)} de ${nf(r.c, 0)} PMC${u ? ' · ' + nf(u.kg) + ' kg' : ''})` +
-          (catLine(r.usedCat, r.evDay) ? `\n${catLine(r.usedCat, r.evDay)}` : '') +
-          `\nAcumulado: ${nf(r.load, 1)} PMC (${nf(r.backIn, 1)} que sobran de antes + ${nf(r.used, 1)} del día) · ${hi.label}` +
-          (catLine(r.loadCat, r.ev) ? `\n${catLine(r.loadCat, r.ev)}` : '');
-      } else if (r && r.backIn > 0.001) tip += ` · ${nf(r.backIn, 1)} PMC arrastrados pasan al siguiente vuelo`;
-      html += `<td class="cell ${s.cls} ${selectedCell === key ? 'sel' : ''}" ${clickable ? `data-key="${key}"` : ''} style="${style}" title="${esc(tip)}">${inner}</td>`;
+      const past = d < TODAY;
+      if (s.cls === 'day' && past) {   // historia: capacidad que regía vs lo que voló
+        const moved = u ? u.awbs.filter(a => a.status === 'FLOWN').reduce((t, a) => t + pmcOf(a), 0) : 0;
+        const c = capOn(st, d), diff = moved - c;
+        style = 'background:#f4f5f8';
+        inner = `<div class="cl"><span>Movido</span><b>${nf(moved, 1)}</b></div><div class="cl"><span>Cap</span><b>${nf(c, 0)}</b></div>` +
+          `<div class="cl"><span>Dif</span><b style="color:${diff > 0.05 ? '#0b7a1f' : diff < -0.05 ? '#b42318' : 'var(--text2)'}">${diff > 0.05 ? '+' : ''}${nf(diff, 1)}</b></div>`;
+        tip = `${st} ${fmtDay(d)} (historia)\nVoló ${nf(moved, 1)} PMC con capacidad de ${nf(c, 0)} PMC → ${diff >= 0 ? 'se movió ' + nf(diff, 1) + ' más' : 'faltaron ' + nf(-diff, 1)}`;
+      } else if (s.cls === 'day' && r) {   // hoy y adelante: rezago + nuevo = total
+        const vc = V === 'all' ? null : V;
+        const R = vc ? r.loadCat[vc] - r.usedCat[vc] : r.backIn, N = vc ? r.usedCat[vc] : r.used, T = R + N;
+        const c = vc ? Math.min(r.c, isFinite(r.ev.spec ? r.ev.spec[vc] : Infinity) && vc !== 'other' ? r.ev.spec[vc] : r.c) : r.c;
+        const fs = vc ? (roomFor(st, d, r.loadCat, vc) >= 0.5 - 1e-9 ? { key: 'green', label: `Se puede reservar ${CAT_LABEL[vc].toLowerCase()}: ${nf(roomFor(st, d, r.loadCat, vc), 1)} PMC libres` } : { key: 'red', label: `Sin espacio para ${CAT_LABEL[vc].toLowerCase()}` })
+          : flightStatus(r.load, r.c, r.ev.excess, r.ev);
+        const Ti = pal(T), Ni = Math.min(pal(N), Ti), Ri = Ti - Ni, ob = Ti - c;
+        style = `background:${FS_COLOR[fs.key]};border-color:${FS_BORDER[fs.key]}`;
+        inner = `<div class="cl"><span>R</span><b>${Ri}</b><span>N</span><b>${Ni}</b></div><div class="cl tot"><span>T</span><b>${Ti}</b></div>` +
+          `<div class="cl"><span>Cap</span><b>${nf(c, 0)}</b>${ob > 0 ? `<span class="ob">+${ob}</span>` : ''}</div>`;
+        tip = `${st} ${fmtDay(d)}${vc ? ' · ' + CAT_LABEL[vc].toLowerCase() : ''}\n${fs.label}\nR rezago: ${nf(R, 1)} PMC · N nuevo booking: ${nf(N, 1)} PMC · T total: ${nf(T, 1)} PMC (${Ti} pallets)` +
+          `\nCapacidad: ${capText(st, d)}${ob > 0 ? `\nOverbooked: ${ob} PMC` : ''}` + (catLine(r.loadCat, r.ev) ? `\nPor producto: ${catLine(r.loadCat, r.ev)}` : '');
+      } else if (r && r.backIn > 0.001) tip += ` · ${nf(r.backIn, 1)} PMC de rezago pasan al siguiente vuelo`;
+      html += `<td class="cell ${s.cls} ${tl(d)} ${selectedCell === key ? 'sel' : ''}" ${clickable ? `data-key="${key}"` : ''} style="${style}" title="${esc(tip)}">${inner}</td>`;
     });
     html += '</tr>';
   });
@@ -774,7 +758,6 @@ function weightMark(a) {
   return ' <span class="wsrc" title="Reserva sin peso bruto en CargoSystem: se usa el peso cobrable">CHW</span>';
 }
 
-const STATUS_COLOR = { ...RZ_COLOR, empty: 'var(--good-text)', under: '#a86a00' };
 
 function renderDayDetail(key) {
   const box = document.getElementById('dayDetail');
@@ -784,12 +767,12 @@ function renderDayDetail(key) {
   const [day, st] = key.split('|');
   const d = parseISO(day);
   const s = statusOf(st, d, usage);
-  const title = `<div class="dd-title"><span class="dot" style="background:${RZ_COLOR[s.key] || '#c3c9d4'};border:1px solid #c3c9d4"></span>${st === 'MIA' ? 'Miami' : 'Nueva York'} · ${fmtDay(d)}</div>`;
+  const title = `<div class="dd-title"><span class="dot" style="background:${FS_COLOR[s.key] || '#c3c9d4'};border:1px solid #c3c9d4"></span>${st === 'MIA' ? 'Miami' : 'Nueva York'} · ${fmtDay(d)}</div>`;
   const r = ROLL.map[key];
   const cl = catLine(s.dem, s.ev);
   const acc = (cl ? `<div class="dd-kg">Por producto: ${cl} <span class="muted">(capacidad ${capText(st, d)})</span></div>` : '') +
-    (r ? `<div class="dd-kg">Acumulado: <b>${nf(r.load, 1)} PMC</b> (${nf(r.backIn, 1)} que sobran de antes + ${nf(r.used, 1)} del día)${catLine(r.loadCat, r.ev) ? ' · ' + catLine(r.loadCat, r.ev) : ''} · pasan ${nf(r.backOut, 1)} al siguiente vuelo</div>` : '');
-  if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>de ${nf(capOn(st, d),1)} PMC usados</small><span class="st" style="color:var(--good-text)">Vacío</span></div>` + acc; return; }
+    (r ? `<div class="dd-kg">Rezago <b>${nf(r.backIn, 1)}</b> + nuevo <b>${nf(r.used, 1)}</b> = total <b>${nf(r.load, 1)} PMC</b> (${pal(r.load)} pallets) · capacidad ${capText(st, d)}${r.backOut > 0.001 ? ` · pasan ${nf(r.backOut, 1)} al siguiente vuelo` : ''}</div>` : '');
+  if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>de ${nf(capOn(st, d),1)} PMC usados</small><span class="st" style="color:#0b7a1f">Vacío</span></div>` + acc; return; }
   const groups = {};
   u.awbs.forEach(a => {
     const k = a.customer + '|' + a.product;
@@ -804,7 +787,7 @@ function renderDayDetail(key) {
     <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
   box.innerHTML = `<div class="card-hdr" style="margin-bottom:0">${title}<span class="spacer"></span>
       <button class="btn ghost" id="dlDay">Descargar Excel (CSV)</button></div>
-    <div class="dd-pmc">${nf(u.pmc,1)} <small>de ${nf(capOn(st, d),1)} PMC usados</small><span class="st" style="color:${STATUS_COLOR[s.key]}">${esc(s.label)}</span></div>
+    <div class="dd-pmc">${nf(u.pmc,1)} <small>de ${nf(capOn(st, d),1)} PMC usados</small><span class="st" style="color:${FS_BORDER[s.key] || 'var(--text2)'}">${esc(s.label)}</span></div>
     <div class="dd-kg">${nf(u.kg)} kg · ${u.awbs.length} guías</div>${acc}
     <div class="tbl-wrap"><table class="dt"><thead><tr><th>Cliente</th><th>Producto</th><th class="n">Kilos</th><th class="n">PMC</th><th class="n">Guías</th></tr></thead><tbody>${rows}
       <tr class="total"><td>Total</td><td></td><td class="n">${nf(u.kg)}</td><td class="n">${nf(u.pmc,2)}</td><td class="n">${u.awbs.length}</td></tr></tbody></table></div>
@@ -950,48 +933,57 @@ function fillConfig() {
     `<label><input type="checkbox" value="${i}" ${off.includes(i) ? 'checked' : ''}>${w}</label>`).join('');
   const allRules = CFG.capacity_rules || [];
   const current = allRules.filter(r => !r.to);
-  RULES_EDIT = JSON.parse(JSON.stringify(current));
-  document.getElementById('ruleFrom').value = current.length ? current.map(r => r.from).sort()[0] : iso(TODAY);
-  const older = [...new Set(allRules.filter(r => r.to).map(r => `${fmtDay(parseISO(r.from))} – ${fmtDay(parseISO(r.to))}`))];
-  document.getElementById('rulesHist').textContent = older.length ? `Versiones anteriores guardadas (para los días pasados): ${older.join(' · ')}` : '';
+  RULES_EDIT = JSON.parse(JSON.stringify(current)).map(r => ({ station: r.station, weekdays: r.weekdays, total: +r.other || 0,
+    carne: +r.carne >= NO_LIMIT ? null : +r.carne, salmon: +r.salmon >= NO_LIMIT ? null : +r.salmon }));
+  RULES_START = JSON.stringify(RULES_EDIT);
+  const rf = document.getElementById('ruleFrom'); rf.value = iso(TODAY); rf.min = iso(TODAY);
+  const vers = [...new Set(allRules.map(r => r.from + '|' + (r.to || '')))].sort().reverse()
+    .map(v => { const [f, t] = v.split('|'); return f < '2021' ? `hasta ${fmtDay(parseISO(t))}` : `${fmtDay(parseISO(f))}${t ? ' – ' + fmtDay(parseISO(t)) : ' en adelante (actual)'}`; });
+  document.getElementById('rulesHist').textContent = vers.length ? `Versiones guardadas: ${vers.join(' · ')}` : '';
   renderRules();
   document.getElementById('msg').textContent = CFG.updated_by ? `Último cambio: ${CFG.updated_by} · ${String(CFG.updated_at || '').slice(0, 16).replace('T', ' ')} UTC` : 'Valores iniciales.';
 }
 
-let RULES_EDIT = [];
+let RULES_EDIT = [], RULES_START = '[]';
 function renderRules() {
-  const inp = (i, f, v, type = 'number') => `<input type="${type}" data-i="${i}" data-f="${f}" value="${v == null ? '' : v}" ${type === 'number' ? 'min="0" step="0.5" style="width:60px"' : ''}>`;
+  const inp = (i, f, v, ph) => `<input type="number" data-i="${i}" data-f="${f}" value="${v == null ? '' : v}" min="0" step="1" style="width:64px" ${ph ? `placeholder="${ph}"` : ''}>`;
   const rows = RULES_EDIT.map((r, i) => `<tr>
     <td><select data-i="${i}" data-f="station">${STATIONS.map(st => `<option ${r.station === st ? 'selected' : ''}>${st}</option>`).join('')}</select></td>
     <td>${WEEKDAYS.map((w, j) => `<label style="font-size:10.5px;margin-right:3px"><input type="checkbox" data-i="${i}" data-f="wd" value="${j}" ${(r.weekdays || []).map(Number).includes(j) ? 'checked' : ''}>${w}</label>`).join('')}</td>
-    <td>${inp(i, 'carne', r.carne)}</td><td>${inp(i, 'salmon', r.salmon)}</td><td>${inp(i, 'other', r.other)}</td>
+    <td>${inp(i, 'total', r.total)}</td><td>${inp(i, 'carne', r.carne, 'sin tope')}</td><td>${inp(i, 'salmon', r.salmon, 'sin tope')}</td>
     <td><button class="btn ghost sm" data-del="${i}" title="Borrar fila">✕</button></td></tr>`).join('');
   const t = document.getElementById('rulesTbl');
-  t.innerHTML = `<thead><tr><th>Salida</th><th>Días</th><th>Carne</th><th>Salmón</th><th>Other</th><th></th></tr></thead><tbody>${rows ||
+  t.innerHTML = `<thead><tr><th>Salida</th><th>Días</th><th>PMC totales</th><th>Máx. carne</th><th>Máx. salmón</th><th></th></tr></thead><tbody>${rows ||
     '<tr><td colspan="6" class="muted">Sin filas.</td></tr>'}</tbody>`;
   t.querySelectorAll('[data-f]').forEach(el => el.onchange = () => {
     const r = RULES_EDIT[+el.dataset.i], f = el.dataset.f;
     if (f === 'wd') r.weekdays = [...t.querySelectorAll(`input[data-f="wd"][data-i="${el.dataset.i}"]:checked`)].map(x => +x.value);
     else if (f === 'station') r[f] = el.value;
-    else r[f] = Number(el.value || 0);
+    else if (f === 'total') r[f] = Number(el.value || 0);
+    else r[f] = el.value === '' ? null : Number(el.value);
   });
   t.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { RULES_EDIT.splice(+b.dataset.del, 1); renderRules(); });
 }
 
-// Una sola fecha global: la versión nueva rige desde esa fecha; la anterior queda guardada hasta el día antes.
+// Los cambios rigen desde "Vigente desde" (nunca antes de hoy). Lo anterior queda guardado tal cual, hasta el día antes.
 function buildRules() {
-  const from = document.getElementById('ruleFrom').value || iso(TODAY);
-  const prevDay = iso(addDays(parseISO(from), -1));
-  const kept = (CFG.capacity_rules || []).filter(r => r.from < from)
-    .map(r => ({ ...r, to: !r.to || r.to >= from ? prevDay : r.to }));
-  return kept.concat(RULES_EDIT.map(r => ({ station: r.station, from, to: null, weekdays: r.weekdays,
-    carne: r.carne || 0, salmon: r.salmon || 0, other: r.other || 0 })));
+  const all = (CFG.capacity_rules || []).map(r => ({ ...r }));
+  let out = all;
+  if (JSON.stringify(RULES_EDIT) !== RULES_START) {
+    let from = document.getElementById('ruleFrom').value || iso(TODAY);
+    if (from < iso(TODAY)) from = iso(TODAY);
+    const prevDay = iso(addDays(parseISO(from), -1));
+    out = all.filter(r => r.from < from).map(r => ({ ...r, to: !r.to || r.to >= from ? prevDay : r.to }))
+      .concat(RULES_EDIT.filter(r => (r.weekdays || []).length).map(r => ({ station: r.station, from, to: null, weekdays: r.weekdays,
+        other: r.total || 0, carne: r.carne == null ? NO_LIMIT : r.carne, salmon: r.salmon == null ? NO_LIMIT : r.salmon })));
+  }
+  return [RULES_MARK].concat(out);
 }
 
 async function saveConfig() {
   const btn = document.getElementById('cfgSave');
   const payload = {
-    capacity_pmc: { MIA: cap('MIA'), JFK: cap('JFK') },   // capacidad antigua: solo para días antes de la primera regla
+    capacity_pmc: { MIA: 2, JFK: 3 },   // capacidad antigua (antes del 15 dic); la de verdad está en capacity_rules
     kg_per_pmc: {
       berries: Number(document.getElementById('kgBerries').value), carne: Number(document.getElementById('kgCarne').value),
       salmon: Number(document.getElementById('kgSalmon').value), otros: Number(document.getElementById('kgOtros').value)
@@ -1005,7 +997,7 @@ async function saveConfig() {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'No se pudo guardar');
-    CFG = data.config; fillConfig(); renderAll();
+    CFG = data.config; normalizeRules(CFG); fillConfig(); renderAll();
     document.getElementById('msg').textContent = '✓ Guardado. ' + document.getElementById('msg').textContent;
   } catch (e) {
     document.getElementById('msg').textContent = 'Error: ' + e.message;
@@ -1097,12 +1089,13 @@ function mailHtml(send) {
   const DAYS = 10, last = addDays(send, DAYS - 1);
   const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], d0month = send.getMonth();
   const moved = {}, arrive = {};
-  movedList(rebookPlan()).forEach(x => { moved[awbKey(x.a)] = x;
+  // rezago: solo guías que ya perdieron su vuelo (fecha pasada y no voladas); se muestran el día que les tocaría
+  movedList(rebookPlan()).filter(x => parseISO(x.a.flight_date) < TODAY).forEach(x => { moved[awbKey(x.a)] = x;
     if (x.to) (arrive[iso(x.to) + '|' + x.a.exit] = arrive[iso(x.to) + '|' + x.a.exit] || []).push(x); });
   const use = {};
   DATA.awbs.forEach(a => { (use[a.flight_date + '|' + a.exit] = use[a.flight_date + '|' + a.exit] || []).push(a); });
   const chip = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
-    return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg${moved[awbKey(a)] ? `<br><span style="color:#9b1c1c">↻ ${moved[awbKey(a)].to ? 'pasaría al ' + moved[awbKey(a)].to.getDate() : 'sin espacio'}</span>` : ''}</div>`; };
+    return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg</div>`; };
   const chipIn = x => { const a = x.a, c = MAIL_PC[a.product] || MAIL_PC.otros, f = parseISO(a.flight_date);
     return `<div style="margin:3px 0 0;padding:2px 4px;background:#fff;border:1px dashed ${c.bar};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg<br><span style="color:#1a56db">↪ viene del ${f.getDate()}${f.getMonth() !== d0month ? ' ' + MESES[f.getMonth()] : ''}</span></div>`; };
   function cal(st, name) {
@@ -1118,7 +1111,9 @@ function mailHtml(send) {
         const body = (off ? '<div style="font-size:11px;color:#8a93a3;margin-top:2px">Sin vuelo</div>' : '')
           + list.map(chip).join('') + ins.map(chipIn).join('')
           || '<div style="font-size:11px;color:#b0b6c2;margin-top:2px">—</div>';
-        tds += `<td style="width:14.28%;padding:6px 4px;border:1px solid #e3e6ec;background:${off ? '#f1f2f5' : '#fff'};vertical-align:top;font:12px Arial,sans-serif"><div style="font-size:14px;font-weight:700;color:#0d1f3c">${d.getDate()}</div>${body}</td>`;
+        const rr = ROLL.map[iso(d) + '|' + st], need = rr && !off ? pal(rr.load) : 0, cc = capOn(st, d);
+        const needTxt = !off && rr && (rr.load > 0.001 || cc) ? `<div style="font:10.5px Arial,sans-serif;margin-top:1px;color:${need > cc ? '#9b1c1c' : '#0b7a1f'}">Necesita <b>${need}</b> PMC · cap. ${nf(cc, 0)}</div>` : '';
+        tds += `<td style="width:14.28%;padding:6px 4px;border:1px solid #e3e6ec;background:${off ? '#f1f2f5' : '#fff'};vertical-align:top;font:12px Arial,sans-serif"><div style="font-size:14px;font-weight:700;color:#0d1f3c">${d.getDate()}</div>${needTxt}${body}</td>`;
       }
       rows += `<tr>${tds}</tr>`;
     }
@@ -1138,19 +1133,14 @@ function mailHtml(send) {
   const table = g ? `<div style="margin:22px 0 6px;font:700 15px Arial,sans-serif;color:#0d1f3c">Guías reservadas</div>
     <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Día')}${th('Salida')}${th('Guía')}${th('Origen')}${th('Producto')}${th('Kilos', 1)}</tr></thead><tbody>${g}</tbody></table>`
     : '<p style="font:13px Arial,sans-serif;color:#5b6577;margin-top:16px">No hay guías reservadas en estos días.</p>';
-  const bl = Object.values(moved).filter(x => parseISO(x.a.flight_date) <= last);
-  const backlog = bl.length ? `<div style="margin:22px 0 4px;font:700 15px Arial,sans-serif;color:#0d1f3c">Backlog: guías que probablemente se muevan</div>
-    <div style="font:12px Arial,sans-serif;color:#5b6577;margin-bottom:6px">Están reservadas en vuelos que van pasados; si se corren al siguiente vuelo con espacio, quedarían así.</div>
-    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Salida')}${th('Guía')}${th('Producto')}${th('Kilos', 1)}${th('Reservada para')}${th('Quedaría para')}</tr></thead><tbody>${bl.map(x => `<tr>
-      <td style="${td}">${x.a.exit}</td><td style="${td};white-space:nowrap">${awbKey(x.a)}</td><td style="${td}">${PRODUCT_LABEL[x.a.product] || ''}</td><td style="${td};text-align:right">${nf(x.a.kg)}</td>
-      <td style="${td}">${fmtDay(parseISO(x.a.flight_date))}</td><td style="${td}"><b>${x.to ? fmtDay(x.to) : 'Sin espacio en ' + ROLL_DAYS + ' días'}</b></td></tr>`).join('')}</tbody></table>` : '';
+  const backlog = '';
   return `<div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #dde0e8;border-radius:8px;overflow:hidden">
     <div style="background:#0d1f3c;padding:16px 22px"><div style="font:700 18px Arial,sans-serif;color:#fff">El Al · Guías por volar</div>
       <div style="font:13px Arial,sans-serif;color:#c9d3e6;margin-top:3px">${fmtDay(send)} al ${fmtDay(last)}</div></div>
     <div style="padding:14px 22px 22px">
       <div style="font:13px Arial,sans-serif;color:#334155">Hola equipo, estas son las guías reservadas en El Al para los próximos 10 días, por salida desde Miami y Nueva York.</div>
       <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Se puede vender desde: <b>Miami ${firstSellText('MIA')}</b> · <b>Nueva York ${firstSellText('JFK')}</b></div>
-      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px"><span style="color:#9b1c1c">↻ pasaría al…</span>: no cabe en su vuelo y se correría a otro día. <span style="color:#1a56db">↪ viene del…</span> (borde punteado): llega arrastrada de un vuelo anterior.</div>${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'Nueva York (JFK)')}${table}${backlog}
+      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px"><b>Necesita X PMC</b>: pallets que tendría que llevar ese vuelo sumando el rezago (en rojo si pasa la capacidad). <span style="color:#1a56db">↪ viene del…</span> (borde punteado): guía que ya perdió su vuelo y llega como rezago.</div>${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'Nueva York (JFK)')}${table}${backlog}
       <div style="font:11px Arial,sans-serif;color:#8a93a3;margin-top:18px;border-top:1px solid #eef0f4;padding-top:10px">Reporte automático de DATAFORCE, se envía todos los jueves. Para reservar o hacer consultas, hablar con el equipo El Al.</div>
     </div></div>`;
 }
@@ -1169,7 +1159,7 @@ async function init() {
     const res = await fetch(`${API}/api/elal_panel?email=${encodeURIComponent(getUserEmail())}&_=${Date.now()}`, { cache: 'no-store' });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || 'Error al cargar');
-    DATA = data; CFG = data.config; TODAY = parseISO(data.today);
+    DATA = data; CFG = data.config; normalizeRules(CFG); TODAY = parseISO(data.today);
     const hdrToday = document.getElementById('hdrToday'); if (hdrToday) hdrToday.textContent = fmtDay(TODAY);
     document.getElementById('cReady').value = iso(addDays(parseISO(data.today), 1));
     fillConfig(); renderAll();
@@ -1177,11 +1167,11 @@ async function init() {
     document.getElementById('rDays').onchange = renderRoutes;
     document.getElementById('rProduct').onchange = renderRoutes;
     document.getElementById('cfgSave').onclick = saveConfig;
-    document.getElementById('ruleAdd').onclick = () => { RULES_EDIT.push({ station: 'MIA', weekdays: [0, 1, 2, 3, 5, 6], carne: 0, salmon: 0, other: 0 }); renderRules(); };
+    document.getElementById('ruleAdd').onclick = () => { RULES_EDIT.push({ station: 'MIA', weekdays: [], total: 0, carne: null, salmon: null }); renderRules(); };
     document.querySelectorAll('.tabs .tab').forEach(b => b.onclick = () => showView(b.dataset.view));
     document.getElementById('mailDay').value = iso(nextThursday(TODAY));
     document.getElementById('mailDay').onchange = renderMail;
-    const moveBoard = n => { BOARD_OFFSET = n === 0 ? 0 : BOARD_OFFSET + n; selectedCell = null; renderBoard(); renderDayDetail(null); };
+    const moveBoard = n => { BOARD_OFFSET = n === 0 ? BOARD_HOME : BOARD_OFFSET + n; selectedCell = null; renderBoard(); renderDayDetail(null); };
     document.querySelectorAll('.view-btn').forEach(b => b.onclick = () => { BOARD_VIEW = b.dataset.v; renderBoard(); });
     document.getElementById('bPrev').onclick = () => moveBoard(-7);
     document.getElementById('bNext').onclick = () => moveBoard(7);
