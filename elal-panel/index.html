@@ -224,11 +224,9 @@ main[hidden] { display:none !important; }
 
   <!-- 1. CALCULADORA -->
   <section class="card">
-    <div class="card-hdr">
-      <span class="card-title">Does this booking fit?</span>
-      <span class="card-sub">Checks whether it fits via Miami and New York on the day you pick and, if not, the first day with space.</span>
-    </div>
-    <div class="calc-form">
+    <details class="awbs" id="calcBox"><summary><span class="card-title">Does this booking fit?</span>
+      <span class="card-sub">Checks whether it fits via Miami and New York on the day you pick and, if not, the first day with space.</span></summary>
+    <div class="calc-form" style="margin-top:10px">
       <div class="fld"><label for="cProduct">Product</label>
         <select id="cProduct">
           <option value="berries">Berries</option>
@@ -241,6 +239,7 @@ main[hidden] { display:none !important; }
       <button class="btn" id="cGo">Check space</button>
     </div>
     <div id="calcOut"></div>
+    </details>
   </section>
 
   <!-- 2. OCUPACIÓN -->
