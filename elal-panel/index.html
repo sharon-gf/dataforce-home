@@ -871,8 +871,9 @@ function renderDayDetail(key) {
     <td><a class="awb-link" onclick="openAwbKey('${awbKey(a)}')">${a.pfx}-${esc(a.awb)}</a></td><td>${esc(a.customer)}</td><td>${esc(a.origin)}</td><td>${esc(a.connection)}</td>
     <td>${PRODUCT_LABEL[a.product]}</td><td class="n">${nf(a.kg)}${weightMark(a)}</td><td class="n">${nf(pmcOf(a),2)}</td>
     <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
-  const tbl = (h, l) => `<h4 class="pop-h">${h} (${l.length} AWB${l.length === 1 ? '' : 's'} · ${nf(l.reduce((t, a) => t + a.kg, 0))} kg · ${nf(l.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</h4>` +
-    (l.length ? `<div class="tbl-wrap"><table class="dt"><thead><tr><th>AWB</th><th>Customer</th><th>Origin</th><th>Connection</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th>Status</th></tr></thead><tbody>${awbRows(l)}</tbody></table></div>` : '<p class="muted">None.</p>');
+  const totRow = (k, l) => `<tr class="total"><td>${k}</td><td>${l.length} AWB${l.length === 1 ? '' : 's'}</td><td></td><td></td><td></td><td class="n">${nf(l.reduce((t, a) => t + a.kg, 0))}</td><td class="n">${nf(l.reduce((t, a) => t + pmcOf(a), 0), 2)}</td><td></td></tr>`;
+  const tbl = (h, l, extra) => `<h4 class="pop-h">${h} (${l.length} AWB${l.length === 1 ? '' : 's'} · ${nf(l.reduce((t, a) => t + a.kg, 0))} kg · ${nf(l.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</h4>` +
+    (l.length ? `<div class="tbl-wrap"><table class="dt"><thead><tr><th>AWB</th><th>Customer</th><th>Origin</th><th>Connection</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th>Status</th></tr></thead><tbody>${awbRows(l)}${totRow('Total', l)}${extra ? totRow(extra[0], extra[1]) : ''}</tbody></table></div>` : '<p class="muted">None.</p>');
   if (x.past) {
     nums = row('Moved', nf(x.moved, 1)) + row('Cap', nf(x.cap, 0)) +
       row('Diff', `<span style="color:${x.diff > 0.05 ? '#0b7a1f' : x.diff < -0.05 ? '#b42318' : 'inherit'}">${x.diff > 0.05 ? '+' : ''}${nf(x.diff, 1)}</span>`, 'tot');
