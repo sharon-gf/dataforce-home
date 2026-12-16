@@ -77,7 +77,17 @@ td.cell .cl.ob b { color:#b42318; }
 table.board .tl { border-left:3px solid var(--navy) !important; }
 .split-key { display:inline-block; width:22px; height:16px; border:1px solid #c3c9d4; border-radius:3px; vertical-align:-4px; margin-right:4px; background:linear-gradient(to bottom right,#fff 50%,#c3c9d4 50.5%); }
 .board-nav { display:flex; align-items:center; gap:6px; margin:0 0 6px; }
-.view-btn.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+.view-btn.on, .ins-btn.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+.ins-ctl { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 4px; font-size:12px; color:var(--text2); }
+.ins-ctl .lbl { margin-left:10px; } .ins-ctl .lbl:first-child { margin-left:0; }
+.ins-find { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:6px; }
+.ins-find li { padding:8px 11px; background:var(--surface2); border-left:4px solid var(--navy); border-radius:4px; font-size:13px; line-height:1.45; color:var(--text1); }
+.ins-find li.up { border-left-color:var(--good); } .ins-find li.warn { border-left-color:var(--warning); } .ins-find li.down { border-left-color:var(--critical); }
+.ins-find li small { color:var(--text3); }
+.ins-tag { display:inline-block; padding:1px 7px; border-radius:10px; font-size:11px; font-weight:600; white-space:nowrap; }
+.ins-tag.up { background:#dcf3df; color:#006c10; } .ins-tag.warn { background:#fdf0cf; color:#7a5300; } .ins-tag.down { background:#fbe0e0; color:#b42318; } .ins-tag.na { background:#eceff3; color:#5b6577; }
+.ins-note { font-size:11px; color:var(--text3); margin-top:6px; line-height:1.5; }
+.ins-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(520px,1fr)); gap:12px; }
 .board-nav .rng { font-size:11px; color:var(--text2); margin-left:4px; }
 .first-sell { font-size:12px; margin:2px 0 8px; color:var(--text2); }
 .first-sell b { color:var(--navy); }
@@ -204,6 +214,7 @@ main[hidden] { display:none !important; }
 <nav class="tabs" aria-label="Views">
   <button class="tab on" data-view="panelView">Panel</button>
   <button class="tab" data-view="mailView">Sales team email</button>
+  <button class="tab" data-view="insView">Insights</button>
   <span class="spacer"></span>
   <input id="awbSearch" type="search" placeholder="Search AWB (e.g. 114-22534864)" aria-label="Search AWB">
   <button class="btn ghost sm" id="btnResumen">Daily summary</button>
@@ -347,6 +358,44 @@ main[hidden] { display:none !important; }
       <div class="fld"><label for="mailDay">Send date</label><input id="mailDay" type="date"></div>
     </div>
     <div class="mail-frame" id="mailOut"></div>
+  </section>
+</main>
+
+<main id="insView" hidden>
+  <section class="card">
+    <div class="card-hdr">
+      <span class="card-title">Insights: what the past says</span>
+      <span class="card-sub">Every El Al flight already flown, by day of the week, to decide how much to sell each day. Only real CargoSystem data; nothing is estimated except PMC (kg ÷ kg per PMC).</span>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="insCsv">Download Excel (CSV)</button>
+    </div>
+    <div class="ins-ctl">
+      <span class="lbl">Exit:</span>
+      <button class="btn ghost sm ins-btn" data-st="MIA">Miami (MIA)</button><button class="btn ghost sm ins-btn" data-st="JFK">New York (JFK)</button>
+      <span class="lbl">Period:</span>
+      <button class="btn ghost sm ins-btn" data-p="56">Last 8 weeks</button><button class="btn ghost sm ins-btn" data-p="91">3 months</button><button class="btn ghost sm ins-btn" data-p="182">6 months</button><button class="btn ghost sm ins-btn" data-p="365">12 months</button>
+      <span class="lbl" id="insRange"></span>
+    </div>
+    <div id="insFind"></div>
+  </section>
+  <section class="card">
+    <div class="card-hdr"><span class="card-title">By day of the week</span><span class="card-sub">Flights already flown in the period. Busy flight = one where we had booked at least the capacity for that date.</span></div>
+    <div class="tbl-wrap" style="max-height:none" id="insTable"></div>
+  </section>
+  <div class="ins-grid">
+    <section class="card">
+      <div class="card-hdr"><span class="card-title">Every flight, by day of the week</span><span class="card-sub">Each dot is one flight: PMC flown. The line is the capacity. Hover a dot to see the date.</span></div>
+      <div id="insDots"></div>
+    </section>
+    <section class="card">
+      <div class="card-hdr"><span class="card-title">PMC flown per week vs capacity</span><span class="card-sub">Bars: PMC flown that week. Line: capacity of the week's flights. Complete weeks only.</span></div>
+      <div id="insWeeks"></div>
+    </section>
+  </div>
+  <section class="card">
+    <div class="card-hdr"><span class="card-title">PMC flown by month and product</span><span class="card-sub">Most recent month on the left.</span></div>
+    <div class="tbl-wrap" style="max-height:none" id="insMonths"></div>
+    <div class="ins-note" id="insNotes"></div>
   </section>
 </main>
 
@@ -1166,10 +1215,173 @@ function renderMail() {
   const v = document.getElementById('mailDay').value;
   document.getElementById('mailOut').innerHTML = mailHtml(v ? parseISO(v) : nextThursday(TODAY));
 }
+// ── Insights: estadística del pasado por día de la semana (pedido de Felipe, 15 dic) ─────────
+// Todo sale de guías reales. Fecha del vuelo = fecha del tramo LY; fecha reservada = FLIGHT_DATE original del tramo.
+let INS_AWBS = null, INS_ST = 'JFK', INS_DAYS = 182, INS_ROWS = null;
+const ROUND_HALF = v => Math.round(v * 2) / 2;
+function quant(arr, q) { if (!arr.length) return 0; const s = arr.slice().sort((a, b) => a - b), i = (s.length - 1) * q, lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo); }
+const mean = arr => arr.length ? arr.reduce((t, v) => t + v, 0) / arr.length : 0;
+async function loadInsights() {
+  if (INS_AWBS) return;
+  document.getElementById('insFind').innerHTML = '<p class="muted">Loading 12 months of flights…</p>';
+  const res = await fetch(`${API}/api/elal_panel?email=${encodeURIComponent(getUserEmail())}&days_back=365&days_ahead=7&_=${Date.now()}`, { cache: 'no-store' });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'Load error');
+  INS_AWBS = data.awbs;
+}
+// Un registro por día de vuelo pasado de la salida elegida
+function insDays(st, from, to) {
+  const days = {};
+  for (let d = new Date(from); d < to; d = addDays(d, 1)) {
+    days[iso(d)] = { date: new Date(d), wd: pyWeekday(d), sched: !isNoFly(d), cap: capOn(st, d), flown: 0, booked: 0, onDate: 0, awbs: 0, prod: {} };
+  }
+  INS_AWBS.forEach(a => {
+    if (a.exit !== st) return;
+    const f = a.flight_date, o0 = a.cs_flight_date || a.flight_date, o = o0 > f ? f : o0, p = pmcOf(a);
+    if (a.status === 'FLOWN' && days[f]) { const x = days[f]; x.flown += p; x.awbs++; x.prod[a.product] = (x.prod[a.product] || 0) + p; }
+    if (days[o]) { days[o].booked += p; if (a.status === 'FLOWN' && f === o) days[o].onDate += p; }
+  });
+  return Object.values(days);
+}
+function insStats(days) {
+  return WEEKDAYS.map((name, wd) => {
+    const all = days.filter(x => x.wd === wd), fl = all.filter(x => x.flown > 0.05);
+    const v = fl.map(x => x.flown), caps = fl.map(x => x.cap), capNow = all.length ? all[all.length - 1].cap : 0;
+    const busy = fl.filter(x => x.cap > 0 && x.booked >= x.cap - 0.05);
+    const booked = all.reduce((t, x) => t + x.booked, 0), onDate = all.reduce((t, x) => t + x.onDate, 0);
+    const r = { wd, name, sched: all.filter(x => x.sched).length, n: fl.length, cap: mean(caps), capNow,
+      avg: mean(v), p20: quant(v, .2), p80: quant(v, .8), max: v.length ? Math.max(...v) : 0,
+      above: fl.filter(x => x.flown > x.cap + 0.05).length, extra: mean(fl.map(x => x.flown - x.cap)),
+      onRate: booked > 0.05 ? onDate / booked : null, rebooked: booked - onDate,
+      nBusy: busy.length, busyBooked: mean(busy.map(x => x.booked)), busyFlown: mean(busy.map(x => x.flown)) };
+    r.abovePct = r.n ? r.above / r.n : 0;
+    // Lectura: solo con datos suficientes, y siempre con el número que la respalda
+    if (!r.sched && r.n) r.tag = ['na', 'Extra flights (no regular flight this day)'];
+    else if (r.n < 6) r.tag = ['na', 'Little data (fewer than 6 flights)'];
+    else if (r.nBusy >= 4 && r.busyFlown >= r.cap + 0.5) r.tag = ['up', `Room above capacity: on busy flights ${nf(r.busyFlown, 1)} PMC flew`];
+    else if (r.abovePct >= 0.5 && r.extra >= 0.5) r.tag = ['up', `El Al usually takes more than capacity (${Math.round(r.abovePct * 100)} % of flights)`];
+    else if (r.onRate != null && r.onRate < 0.8) r.tag = ['down', `Cargo often moved: only ${Math.round(r.onRate * 100)} % flew on its booked date`];
+    else if (r.nBusy >= 4 && r.busyFlown < r.cap - 0.5) r.tag = ['warn', `Busy flights fall short: ${nf(r.busyFlown, 1)} PMC flew of ${nf(r.busyBooked, 1)} booked`];
+    else r.tag = ['na', 'In line with capacity'];
+    return r;
+  });
+}
+function insFindings(st, stats, days, from) {
+  const out = [], name = st === 'MIA' ? 'Miami' : 'New York', ok = stats.filter(r => r.sched && r.n >= 6);
+  const best = ok.filter(r => r.extra > 0.3).sort((a, b) => b.extra - a.extra)[0];
+  if (best) out.push(['up', `<b>${name} ${best.name}: El Al flew above capacity on ${best.above} of ${best.n} flights</b> — ${nf(best.avg, 1)} PMC on average with capacity ${nf(best.cap, 1)}, up to ${nf(best.max, 1)}.` +
+    (best.nBusy >= 3 ? ` When we booked at least the capacity (${best.nBusy} flights), we had booked ${nf(best.busyBooked, 1)} PMC and ${nf(best.busyFlown, 1)} flew.` : '') +
+    ` <small>This is the day with the most room to sell above capacity.</small>`]);
+  const under = ok.filter(r => r.cap > 0 && r.avg < r.cap - 0.5).sort((a, b) => (a.avg - a.cap) - (b.avg - b.cap))[0];
+  if (under) out.push(['warn', `<b>${name} ${under.name}: space goes unused</b> — on average ${nf(under.avg, 1)} PMC flew with capacity ${nf(under.cap, 1)}; ${under.n - under.above} of ${under.n} flights flew at or below capacity. <small>Day to push sales.</small>`]);
+  const late = ok.filter(r => r.onRate != null && r.rebooked > 0.5).sort((a, b) => a.onRate - b.onRate)[0];
+  if (late && late.onRate < 0.9) out.push(['down', `<b>${name} ${late.name}: ${Math.round((1 - late.onRate) * 100)} % of the PMC booked did not fly on its booked date</b> (${nf(late.rebooked, 1)} PMC in the period moved to a later flight). <small>Consider this when promising this day to a customer.</small>`]);
+  // Tendencia: últimas 4 semanas vs el resto del período
+  const cut = addDays(TODAY, -28), fl = days.filter(x => x.flown > 0.05);
+  const rec = fl.filter(x => x.date >= cut), old = fl.filter(x => x.date < cut);
+  if (rec.length >= 4 && old.length >= 8) {
+    const a = mean(rec.map(x => x.flown)), b = mean(old.map(x => x.flown)), ch = (a - b) / b;
+    if (Math.abs(ch) >= 0.15) out.push([ch > 0 ? 'up' : 'warn', `<b>${name} last 4 weeks: ${nf(a, 1)} PMC per flight, ${ch > 0 ? '+' : ''}${Math.round(ch * 100)} %</b> vs ${nf(b, 1)} in the rest of the period (${rec.length} and ${old.length} flights).`]);
+  }
+  const top = ok.slice().sort((a, b) => b.avg - a.avg)[0];
+  if (top && top !== best) out.push(['', `<b>Busiest day: ${top.name}</b> with ${nf(top.avg, 1)} PMC per flight on average (${top.n} flights).`]);
+  return out.length ? `<ul class="ins-find">${out.map(([c, t]) => `<li class="${c}">${t}</li>`).join('')}</ul>` : '<p class="muted">Not enough flights in this period to draw conclusions.</p>';
+}
+function insTable(stats) {
+  const pct = v => v == null ? '—' : Math.round(v * 100) + ' %';
+  const rows = stats.filter(r => r.sched || r.n).map(r => `<tr>
+    <td><b>${r.name}</b></td><td class="n">${r.n} of ${r.sched || r.n}</td><td class="n">${r.n && r.sched ? nf(r.cap, 1) : '—'}</td>
+    <td class="n"><b>${nf(r.avg, 1)}</b></td><td class="n">${r.n ? nf(r.p20, 1) + ' – ' + nf(r.p80, 1) : '—'}</td><td class="n">${nf(r.max, 1)}</td>
+    <td class="n">${r.n && r.sched ? `${r.above} (${pct(r.abovePct)})` : '—'}</td><td class="n">${pct(r.onRate)}</td>
+    <td class="n">${r.nBusy ? `${r.nBusy}: ${nf(r.busyBooked, 1)} → ${nf(r.busyFlown, 1)}` : '—'}</td>
+    <td><span class="ins-tag ${r.tag[0]}">${r.tag[1]}</span></td></tr>`).join('');
+  return `<table class="dt"><thead><tr><th>Day</th><th class="n">Flights with cargo</th><th class="n">Capacity PMC</th><th class="n">Avg flown PMC</th>
+    <th class="n">Usual range (P20–P80)</th><th class="n">Max</th><th class="n">Flights above capacity</th><th class="n">Flew on booked date</th>
+    <th class="n">Busy flights: booked → flew</th><th>Reading</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function insDots(stats, days) {
+  const list = stats.filter(r => r.n), W = 560, L = 44, R = 12, rowH = 30, H = list.length * rowH + 26;
+  const max = Math.max(4, ...days.map(x => x.flown), ...days.map(x => x.cap)), X = v => L + (W - L - R) * v / Math.ceil(max);
+  let g = '';
+  for (let t = 0; t <= Math.ceil(max); t += max > 12 ? 2 : 1) g += `<line x1="${X(t)}" x2="${X(t)}" y1="4" y2="${H - 20}" stroke="#e7e7e7"/><text x="${X(t)}" y="${H - 6}" font-size="10" fill="#8896aa" text-anchor="middle">${t}</text>`;
+  list.forEach((r, i) => {
+    const y = 4 + i * rowH + rowH / 2;
+    g += `<text x="${L - 8}" y="${y + 4}" font-size="11" fill="#3d4f68" text-anchor="end">${r.name}</text>`;
+    if (r.capNow || r.cap) g += `<line x1="${X(r.cap)}" x2="${X(r.cap)}" y1="${y - 11}" y2="${y + 11}" stroke="#0d1f3c" stroke-width="2"/>`;
+    days.filter(x => x.wd === r.wd && x.flown > 0.05).forEach((x, k) => {
+      const jit = ((k * 37) % 11 - 5) * 1.2;
+      g += `<circle cx="${X(x.flown)}" cy="${y + jit}" r="4.5" fill="${x.flown > x.cap + 0.05 ? '#1a56db' : '#9aa7bb'}" fill-opacity=".75" stroke="#fff" stroke-width="1"><title>${fmtDay(x.date)} ${x.date.getFullYear()}: ${nf(x.flown, 1)} PMC flown · capacity ${nf(x.cap, 0)} · ${x.awbs} AWBs</title></circle>`;
+    });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="PMC flown per flight by day of the week">${g}<text x="${W - R}" y="12" font-size="10" fill="#8896aa" text-anchor="end">PMC flown</text></svg>
+    <div class="ins-note"><span style="color:#1a56db">●</span> above capacity · <span style="color:#9aa7bb">●</span> at or below capacity · <b>|</b> capacity</div>`;
+}
+function insWeeks(days) {
+  const wk = {};
+  days.forEach(x => { const k = iso(mondayOf(x.date)); const w = wk[k] || (wk[k] = { mon: mondayOf(x.date), flown: 0, cap: 0 }); w.flown += x.flown; w.cap += x.sched ? x.cap : 0; });
+  // Solo semanas completas (lunes a domingo dentro del período) para no comparar semanas a medias
+  const first = days.length ? days[0].date : TODAY, last = days.length ? days[days.length - 1].date : TODAY;
+  const list = Object.values(wk).filter(w => w.mon >= first && addDays(w.mon, 6) <= last).sort((a, b) => a.mon - b.mon), W = 560, H = 220, L = 34, R = 8, T = 8, B = 26;
+  const max = Math.max(4, ...list.map(w => Math.max(w.flown, w.cap))) * 1.1, bw = (W - L - R) / list.length;
+  const Y = v => T + (H - T - B) * (1 - v / max);
+  let g = '';
+  const step = max > 40 ? 10 : 5;
+  for (let t = 0; t <= max; t += step) g += `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e7e7e7"/><text x="${L - 4}" y="${Y(t) + 3}" font-size="10" fill="#8896aa" text-anchor="end">${t}</text>`;
+  list.forEach((w, i) => {
+    const x = L + i * bw, h = Y(0) - Y(w.flown);
+    g += `<rect x="${x + 1}" y="${Y(w.flown)}" width="${Math.max(1, bw - 2)}" height="${Math.max(0, h)}" rx="2" fill="#1a56db"><title>Week of ${fmtDay(w.mon)} ${w.mon.getFullYear()}: ${nf(w.flown, 1)} PMC flown · capacity ${nf(w.cap, 0)}</title></rect>`;
+    if (i % Math.ceil(list.length / 8) === 0) g += `<text x="${x + bw / 2}" y="${H - 8}" font-size="10" fill="#8896aa" text-anchor="middle">${w.mon.getDate()} ${w.mon.toLocaleDateString('en-US', { month: 'short' })}</text>`;
+  });
+  const pts = list.map((w, i) => `${L + i * bw + bw / 2},${Y(w.cap)}`).join(' ');
+  g += `<polyline points="${pts}" fill="none" stroke="#0d1f3c" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="PMC flown per week and capacity">${g}</svg>
+    <div class="ins-note"><span style="color:#1a56db">■</span> PMC flown · <b style="color:#0d1f3c">—</b> capacity of the week</div>`;
+}
+function insMonths(days) {
+  const m = {};
+  days.forEach(x => { if (x.flown <= 0.05) return; const k = iso(x.date).slice(0, 7); const r = m[k] || (m[k] = { n: 0, tot: 0, prod: {} }); r.n++; r.tot += x.flown; Object.entries(x.prod).forEach(([p, v]) => r.prod[p] = (r.prod[p] || 0) + v); });
+  const keys = Object.keys(m).sort().reverse();
+  if (!keys.length) return '<p class="muted">No flights.</p>';
+  const lab = k => { const d = parseISO(k + '-01'); return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); };
+  const row = (name, f, cls = '') => `<tr class="${cls}"><td>${name}</td>${keys.map(k => `<td class="n">${f(m[k])}</td>`).join('')}</tr>`;
+  return `<table class="dt"><thead><tr><th></th>${keys.map(k => `<th class="n">${lab(k)}</th>`).join('')}</tr></thead><tbody>
+    ${['berries', 'carne', 'salmon', 'otros'].map(p => row(PRODUCT_LABEL[p], r => r.prod[p] ? nf(r.prod[p], 1) : '—')).join('')}
+    ${row('Total PMC', r => nf(r.tot, 1), 'total')}${row('Flights with cargo', r => r.n)}${row('PMC per flight', r => nf(r.tot / r.n, 1))}</tbody></table>`;
+}
+function renderInsights() {
+  const to = TODAY, from = addDays(TODAY, -INS_DAYS);
+  document.querySelectorAll('.ins-btn').forEach(b => b.classList.toggle('on', b.dataset.st === INS_ST || +b.dataset.p === INS_DAYS));
+  document.getElementById('insRange').textContent = `${fmtDay(from)} ${from.getFullYear()} – ${fmtDay(addDays(to, -1))} ${addDays(to, -1).getFullYear()} (today not included)`;
+  const days = insDays(INS_ST, from, to), stats = insStats(days);
+  INS_ROWS = days;
+  document.getElementById('insFind').innerHTML = insFindings(INS_ST, stats, days, from);
+  document.getElementById('insTable').innerHTML = insTable(stats);
+  document.getElementById('insDots').innerHTML = insDots(stats, days);
+  document.getElementById('insWeeks').innerHTML = insWeeks(days);
+  document.getElementById('insMonths').innerHTML = insMonths(days);
+  const noCs = INS_AWBS.filter(a => a.exit === INS_ST && !a.cs_flight_date && a.flight_date >= iso(from) && a.flight_date < iso(to)).length;
+  document.getElementById('insNotes').innerHTML = `How to read it: <b>PMC</b> = kg ÷ kg per PMC of each product (Settings), not the real pallet count. <b>Capacity</b> = the one in force that day (before 15 Dec: Miami 2, New York 3). ` +
+    `<b>Flew on booked date</b> = PMC that flew on the El Al date first booked in CargoSystem; the rest moved to a later flight (late connection, offload or a customer change: CargoSystem does not say which). ` +
+    `Cancelled bookings are not included.${noCs ? ` ${noCs} older AWBs have no original date in CargoSystem and count as flown on their booked date.` : ''}`;
+}
+function insCsv() {
+  const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const head = ['Date', 'Day', 'Exit', 'Regular flight', 'Capacity PMC', 'PMC booked for this date', 'PMC that flew on this date as booked', 'PMC flown (all)', 'AWBs flown', 'Meat PMC', 'Salmon PMC', 'Berries PMC', 'Other PMC'];
+  const lines = [head.join(';')].concat(INS_ROWS.slice().reverse().map(x => [iso(x.date), WEEKDAYS[x.wd], INS_ST, x.sched ? 'Yes' : 'No', x.cap, x.booked.toFixed(2), x.onDate.toFixed(2), x.flown.toFixed(2), x.awbs,
+    (x.prod.carne || 0).toFixed(2), (x.prod.salmon || 0).toFixed(2), (x.prod.berries || 0).toFixed(2), (x.prod.otros || 0).toFixed(2)].map(q).join(';')));
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `ElAl_insights_${INS_ST}_${iso(TODAY)}.csv`; document.body.appendChild(link); link.click(); link.remove();
+}
+async function openInsights() {
+  try { await loadInsights(); renderInsights(); }
+  catch (e) { document.getElementById('insFind').innerHTML = `<p class="muted">Could not load the history: ${esc(e.message)}</p>`; }
+}
+
 function showView(id) {
   document.querySelectorAll('.tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.view === id));
-  ['panelView', 'mailView'].forEach(v => { document.getElementById(v).hidden = v !== id; });
+  ['panelView', 'mailView', 'insView'].forEach(v => { document.getElementById(v).hidden = v !== id; });
   if (id === 'mailView') renderMail();
+  if (id === 'insView') openInsights();
 }
 
 async function init() {
@@ -1189,6 +1401,8 @@ async function init() {
     document.querySelectorAll('.tabs .tab').forEach(b => b.onclick = () => showView(b.dataset.view));
     document.getElementById('mailDay').value = iso(nextThursday(TODAY));
     document.getElementById('mailDay').onchange = renderMail;
+    document.querySelectorAll('.ins-btn').forEach(b => b.onclick = () => { if (b.dataset.st) INS_ST = b.dataset.st; if (b.dataset.p) INS_DAYS = +b.dataset.p; renderInsights(); });
+    document.getElementById('insCsv').onclick = insCsv;
     const moveBoard = n => { BOARD_OFFSET = n === 0 ? BOARD_HOME : BOARD_OFFSET + n; selectedCell = null; renderBoard(); renderDayDetail(null); };
     document.querySelectorAll('.view-btn').forEach(b => b.onclick = () => { BOARD_VIEW = b.dataset.v; renderBoard(); });
     document.getElementById('bPrev').onclick = () => moveBoard(-7);
