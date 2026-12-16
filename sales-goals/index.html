@@ -155,6 +155,7 @@
       <span class="ms-wrap" style="display:flex;align-items:center;gap:6px;color:#8a9bc4;font-size:10px;text-transform:uppercase;letter-spacing:.06em">Vendedores <span class="ms"><button type="button" id="msBtn">Todo el equipo ▾</button><div class="ms-panel" id="msPanel" hidden></div></span></span>
       <label>Negocio <select id="fGsa"></select></label>
       <label class="pf-chk"><input type="checkbox" id="fProfit" autocomplete="off"> Mostrar profit</label>
+      <label class="pf-chk" title="Agrega los demás códigos de vendedor de CargoSystem y lo que no tiene vendedor"><input type="checkbox" id="fTodos" autocomplete="off"> Todos los vendedores</label>
       <button type="button" id="goalsBtn" hidden>Editar metas</button>
       <button type="button" class="primary" id="excelBtn">Exportar Excel</button>
     </div>
@@ -292,9 +293,9 @@ function yearGoal(a) {
 function kpis(a) {
   const box = (l, v, goal, p, ly, vs) => `<div class="k"><p class="l">${l}</p><p class="v num">${v}</p><p class="s num"><span>meta ${goal}</span>${p === undefined ? '' : pill(p)}</p><p class="s num"><span>${D.year-1}: ${ly}</span><b>${vs}</b></p></div>`;
   return `<div class="kp">
-    ${box('Toneladas YTD', ft(a.t) + ' t', a.gt ? ft(a.gt) + ' t' : '—', a.gt ? a.pct : null, ft(a.ly) + ' t', vsTxt(a.t, a.ly))}
+    ${box('Toneladas YTD', ft(a.t) + ' t', a.gt ? ft(a.gt) + ' t' + (S.todos && a.t - a.st > 0.5 ? ` · ${ft(a.st)} t con meta` : '') : '—', a.gt ? a.pct : null, ft(a.ly) + ' t', vsTxt(a.t, a.ly))}
     ${pf(box('Profit YTD', usd(a.pr), a.gp ? usd(a.gp) : '—', a.gp ? a.pp : null, usd(a.ply), vsTxt(a.pr, a.ply)))}
-    ${box('Margen por kg', a.mg == null ? '—' : '$' + a.mg.toFixed(2), a.gmg ? '$' + a.gmg.toFixed(2) : '—', a.gmg && a.mg != null ? 100*a.mg/a.gmg : null, a.mgly == null ? '—' : '$' + a.mgly.toFixed(2), a.mgly ? vsTxt(a.mg, a.mgly) : '')}
+    ${box('Margen por kg', a.mg == null ? '—' : '$' + a.mg.toFixed(2), a.gmg ? '$' + a.gmg.toFixed(2) : '—', a.gmg && a.mg != null ? (S.todos ? (a.st ? 100*(a.sp/a.st/1000)/a.gmg : null) : 100*a.mg/a.gmg) : null, a.mgly == null ? '—' : '$' + a.mgly.toFixed(2), a.mgly ? vsTxt(a.mg, a.mgly) : '')}
     ${box('Promedio por semana', f1(a.t/NW) + ' t', a.gw ? f1(a.gw) + ' t' : '—', a.gw ? 100*(a.st/NW)/a.gw : null, f1(a.ly/NW) + ' t', vsTxt(a.t, a.ly))}
   </div>`;
 }
@@ -515,7 +516,11 @@ async function load(keepScroll) {
     const body = await res.json().catch(() => ({}));
     if (seq !== reqSeq) return;
     if (!res.ok) throw new Error(body.detail || `Error ${res.status}`);
-    D = body; MO = D.months.map(x => MES[x] || x); NW = D.weeks || 1;
+    D = body; D.allSellers = D.sellers || [];
+    if (S.sel && D.allSellers.some(s => s.extra && S.sel.has(s.code))) S.todos = true;  // link directo a un vendedor nuevo
+    document.getElementById('fTodos').checked = !!S.todos;
+    D.sellers = S.todos ? D.allSellers : D.allSellers.filter(s => !s.extra);
+    MO = D.months.map(x => MES[x] || x); NW = D.weeks || 1;
     document.getElementById('hdrMeta').innerHTML = D.end ? `TONELADAS VOLADAS · SEMANAS CERRADAS AL ${fmtDay(D.end).toUpperCase()}<br>vs mismo período ${D.year-1}` : '';
     document.getElementById('goalsBtn').hidden = !D.can_edit;
     setStatus('Ready');
@@ -627,6 +632,12 @@ fProfit.addEventListener('change', () => {
 
 document.getElementById('fGsa').addEventListener('change', e => { S.gsa = e.target.value; render(); });
 document.getElementById('fYear').addEventListener('change', () => { S.f = {}; load(); loadBreakdown(); });
+// 16 dic: por defecto el módulo queda como siempre (los vendedores con metas); la casilla agrega el resto.
+document.getElementById('fTodos').addEventListener('change', e => {
+  S.todos = e.target.checked; if (!D) return;
+  D.sellers = S.todos ? D.allSellers : D.allSellers.filter(s => !s.extra);
+  S.sel = null; S.back = null; S.gsa = 'ALL'; render();
+});
 
 async function checkSalesGoalsAccess(initFunction) {
   const u = user(), email = u && u.email ? u.email : '';
