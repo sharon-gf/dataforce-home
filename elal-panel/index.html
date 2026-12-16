@@ -57,7 +57,7 @@ main { padding:0 8px 24px; display:flex; flex-direction:column; gap:8px; }
 
 /* occupancy board: colors only */
 .board-wrap { overflow-x:auto; }
-table.board { border-collapse:separate; border-spacing:3px; width:100%; min-width:1120px; table-layout:fixed; }
+table.board { border-collapse:separate; border-spacing:3px; width:100%; min-width:1600px; table-layout:fixed; }
 table.board th { font-size:10px; font-weight:500; color:var(--text2); padding:2px 0; white-space:nowrap; text-align:center; line-height:1.25; }
 table.board th b { display:block; font-size:12px; color:var(--text1); font-weight:600; }
 table.board th.today b { color:var(--blue); }
@@ -66,12 +66,14 @@ table.board th.st { text-align:left; font-size:12px; color:var(--navy); font-wei
 td.cell { height:46px; min-width:50px; border-radius:5px; cursor:pointer; border:1px solid #dde0e8; position:relative; }
 td.cell .cn { position:absolute; font-size:9px; font-weight:600; color:var(--navy); background:rgba(255,255,255,.88); border-radius:3px; padding:0 2px; line-height:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 td.cell .cn.tl { top:2px; left:2px; } td.cell .cn.br { bottom:2px; right:2px; }
-td.cell.day { height:54px; min-width:58px; vertical-align:middle; padding:2px 3px; }
-td.cell .cl { display:flex; gap:3px; justify-content:center; align-items:baseline; font-size:10px; line-height:14px; color:var(--navy); font-variant-numeric:tabular-nums; white-space:nowrap; }
-td.cell .cl span { font-size:8.5px; color:var(--text2); font-weight:600; }
-td.cell .cl b { font-weight:700; }
-td.cell .cl.tot b { font-size:13px; }
-td.cell .cl .ob { color:#fff; background:var(--critical); border-radius:3px; padding:0 3px; font-size:9px; }
+td.cell.day { vertical-align:top; padding:3px 6px; height:auto; }
+td.cell .cl { display:flex; gap:6px; justify-content:space-between; align-items:baseline; font-size:10px; line-height:13px; color:var(--navy); font-variant-numeric:tabular-nums; white-space:nowrap; }
+td.cell .cl span { font-size:9px; color:var(--text2); font-weight:500; }
+td.cell .cl b { font-weight:600; }
+td.cell .cl.tot { border-top:1px solid rgba(13,31,60,.25); margin-top:1px; padding-top:1px; }
+td.cell .cl.tot b { font-weight:700; }
+td.cell .cl.cap { margin-top:2px; }
+td.cell .cl.ob b { color:#b42318; }
 table.board .tl { border-left:3px solid var(--navy) !important; }
 .split-key { display:inline-block; width:22px; height:16px; border:1px solid #c3c9d4; border-radius:3px; vertical-align:-4px; margin-right:4px; background:linear-gradient(to bottom right,#fff 50%,#c3c9d4 50.5%); }
 .board-nav { display:flex; align-items:center; gap:6px; margin:0 0 6px; }
@@ -100,6 +102,9 @@ td.cell.nofly.warn { cursor:pointer; outline:2px solid var(--critical); outline-
 .dd-pmc .st { font-size:12px; font-weight:600; margin-left:8px; }
 .dd-kg { font-size:13px; color:var(--text2); margin:2px 0 10px; }
 details.awbs { margin-top:8px; }
+.dd-nums { display:inline-flex; flex-direction:column; min-width:150px; margin:8px 0 6px; padding:6px 10px; border:1px solid var(--border); border-radius:6px; }
+.dd-row { display:flex; justify-content:space-between; gap:16px; font-size:13px; line-height:20px; font-variant-numeric:tabular-nums; }
+.dd-row span { color:var(--text2); } .dd-row.tot { border-top:1px solid var(--border); } .dd-row.ob b { color:#b42318; }
 details.awbs summary { font-size:12px; font-weight:500; color:var(--blue); }
 
 /* calculator calendars */
@@ -256,7 +261,7 @@ main[hidden] { display:none !important; }
       <span class="rng" id="bRange"></span>
     </div>
     <div class="board-wrap"><table class="board" id="board"></table></div>
-    <p class="muted" style="margin-top:4px"><b>B</b> backlog (carried over from earlier flights) · <b>N</b> new bookings for the day · <b>T</b> total the flight has to carry · <b>Cap</b> capacity of the day; in red, the overbooked PMC. In whole pallets. Left of the line is history: what moved against the capacity in force that day. Click a day for details.</p>
+    <p class="muted" style="margin-top:4px">Each day, in PMC: <b>Backlog</b> (carried over from earlier flights) · <b>New</b> bookings for the day · <b>Total</b> the flight has to carry · <b>Cap</b> capacity of the day · <b>Over</b> overbooked PMC (in red). In whole pallets. Left of the line is history: what moved against the capacity in force that day. Click a day for details.</p>
     <div id="dayDetail" style="margin-top:12px"></div>
   </section>
 
@@ -463,6 +468,21 @@ function capText(st, d) {
 }
 // Pallets enteros (Felipe: 9,5 PMC en la práctica son 10)
 function pal(v) { return Math.max(0, Math.ceil(v - 0.05)); }
+// Números de un día, iguales en el cuadro del tablero y en el detalle
+function dayNums(st, d) {
+  const k = iso(d) + '|' + st, list = DATA.awbs.filter(a => a.exit === st && a.flight_date === iso(d));
+  const sum = l => l.reduce((t, a) => t + pmcOf(a), 0);
+  if (d < TODAY) {
+    const flown = list.filter(a => a.status === 'FLOWN'), missed = list.filter(a => a.status !== 'FLOWN');
+    const moved = sum(flown), c = capOn(st, d);
+    return { past: true, list, flown, missed, moved, booked: sum(list), missedPmc: sum(missed), cap: c, diff: moved - c };
+  }
+  const r = ROLL.map[k];
+  if (!r) return null;
+  const T = pal(r.load), N = Math.min(pal(r.used), T);
+  return { past: false, list, r, backlog: T - N, nw: N, total: T, cap: r.c, over: Math.max(0, T - r.c),
+           backPmc: r.backIn, newPmc: r.used, totPmc: r.load, out: r.backOut };
+}
 
 function occStatus(used, capacity) {
   if (capacity <= 0) return used > 0 ? { key: 'critical', label: 'No capacity' } : { key: 'good', label: 'No cargo' };
@@ -722,11 +742,10 @@ function renderBoard() {
       let style = '', inner = '', tip = `${st} ${fmtDay(d)}: ${s.label}`;
       const past = d < TODAY;
       if (s.cls === 'day' && past) {   // historia: capacidad que regía vs lo que voló
-        const moved = u ? u.awbs.filter(a => a.status === 'FLOWN').reduce((t, a) => t + pmcOf(a), 0) : 0;
-        const c = capOn(st, d), diff = moved - c;
+        const x = dayNums(st, d), moved = x.moved, c = x.cap, diff = x.diff;
         style = 'background:#f4f5f8';
         inner = `<div class="cl"><span>Moved</span><b>${nf(moved, 1)}</b></div><div class="cl"><span>Cap</span><b>${nf(c, 0)}</b></div>` +
-          `<div class="cl"><span>Diff</span><b style="color:${diff > 0.05 ? '#0b7a1f' : diff < -0.05 ? '#b42318' : 'var(--text2)'}">${diff > 0.05 ? '+' : ''}${nf(diff, 1)}</b></div>`;
+          `<div class="cl tot"><span>Diff</span><b style="color:${diff > 0.05 ? '#0b7a1f' : diff < -0.05 ? '#b42318' : 'var(--text2)'}">${diff > 0.05 ? '+' : ''}${nf(diff, 1)}</b></div>`;
         tip = `${st} ${fmtDay(d)} (history)\nFlew ${nf(moved, 1)} PMC with capacity of ${nf(c, 0)} PMC → ${diff >= 0 ? 'moved ' + nf(diff, 1) + ' more' : 'short by ' + nf(-diff, 1)}`;
       } else if (s.cls === 'day' && r) {   // hoy y adelante: rezago + nuevo = total
         const vc = V === 'all' ? null : V;
@@ -736,8 +755,9 @@ function renderBoard() {
           : flightStatus(r.load, r.c, r.ev.excess, r.ev);
         const Ti = pal(T), Ni = Math.min(pal(N), Ti), Ri = Ti - Ni, ob = Ti - c;
         style = `background:${FS_COLOR[fs.key]};border-color:${FS_BORDER[fs.key]}`;
-        inner = `<div class="cl"><span>B</span><b>${Ri}</b><span>N</span><b>${Ni}</b></div><div class="cl tot"><span>T</span><b>${Ti}</b></div>` +
-          `<div class="cl"><span>Cap</span><b>${nf(c, 0)}</b>${ob > 0 ? `<span class="ob">+${ob}</span>` : ''}</div>`;
+        inner = `<div class="cl"><span>Backlog</span><b>${Ri}</b></div><div class="cl"><span>New</span><b>${Ni}</b></div>` +
+          `<div class="cl tot"><span>Total</span><b>${Ti}</b></div><div class="cl cap"><span>Cap</span><b>${nf(c, 0)}</b></div>` +
+          `<div class="cl ${ob > 0 ? 'ob' : ''}"><span>Over</span><b>${ob > 0 ? '+' + ob : '0'}</b></div>`;
         tip = `${st} ${fmtDay(d)}${vc ? ' · ' + CAT_LABEL[vc].toLowerCase() : ''}\n${fs.label}\nB backlog: ${nf(R, 1)} PMC · N new bookings: ${nf(N, 1)} PMC · T total: ${nf(T, 1)} PMC (${Ti} pallets)` +
           `\nCapacity: ${capText(st, d)}${ob > 0 ? `\nOverbooked: ${ob} PMC` : ''}` + (catLine(r.loadCat, r.ev) ? `\nBy product: ${catLine(r.loadCat, r.ev)}` : '');
       } else if (r && r.backIn > 0.001) tip += ` · ${nf(r.backIn, 1)} PMC of backlog move to the next flight`;
@@ -762,39 +782,37 @@ function weightMark(a) {
 function renderDayDetail(key) {
   const box = document.getElementById('dayDetail');
   if (!key) { box.innerHTML = ''; return; }
-  const usage = usageMap();
-  const u = usage[key];
   const [day, st] = key.split('|');
-  const d = parseISO(day);
-  const s = statusOf(st, d, usage);
-  const title = `<div class="dd-title"><span class="dot" style="background:${FS_COLOR[s.key] || '#c3c9d4'};border:1px solid #c3c9d4"></span>${st === 'MIA' ? 'Miami' : 'New York'} · ${fmtDay(d)}</div>`;
-  const r = ROLL.map[key];
-  const cl = catLine(s.dem, s.ev);
-  const acc = (cl ? `<div class="dd-kg">By product: ${cl} <span class="muted">(capacity ${capText(st, d)})</span></div>` : '') +
-    (r ? `<div class="dd-kg">Backlog <b>${nf(r.backIn, 1)}</b> + new <b>${nf(r.used, 1)}</b> = total <b>${nf(r.load, 1)} PMC</b> (${pal(r.load)} pallets) · capacity ${capText(st, d)}${r.backOut > 0.001 ? ` · ${nf(r.backOut, 1)} move to the next flight` : ''}</div>` : '');
-  if (!u) { box.innerHTML = title + `<div class="dd-pmc">0 <small>of ${nf(capOn(st, d),1)} PMC used</small><span class="st" style="color:#0b7a1f">Empty</span></div>` + acc; return; }
-  const groups = {};
-  u.awbs.forEach(a => {
-    const k = a.customer + '|' + a.product;
-    const g = groups[k] || (groups[k] = { customer: a.customer, product: a.product, kg: 0, pmc: 0, n: 0 });
-    g.kg += a.kg; g.pmc += pmcOf(a); g.n++;
-  });
-  const rows = Object.values(groups).sort((a, b) => b.kg - a.kg).map(g => `<tr>
-    <td>${esc(g.customer)}</td><td>${PRODUCT_LABEL[g.product]}</td><td class="n">${nf(g.kg)}</td><td class="n">${nf(g.pmc,2)}</td><td class="n">${g.n}</td></tr>`).join('');
-  const awbRows = u.awbs.slice().sort((a, b) => b.kg - a.kg).map(a => `<tr>
-    <td>${a.pfx}-${esc(a.awb)}</td><td>${esc(a.customer)}</td><td>${esc(a.origin)}</td><td>${esc(a.connection)}</td>
+  const d = parseISO(day), x = dayNums(st, d);
+  if (!x) { box.innerHTML = ''; return; }
+  const title = `<div class="dd-title">${st === 'MIA' ? 'Miami' : 'New York'} · ${fmtDay(d)}${x.past ? ' <span class="muted" style="font-weight:400;font-size:12px">(history)</span>' : ''}</div>`;
+  const row = (k, v, cls = '') => `<div class="dd-row ${cls}"><span>${k}</span><b>${v}</b></div>`;
+  let nums, note, lists;
+  const awbRows = l => l.slice().sort((a, b) => b.kg - a.kg).map(a => `<tr>
+    <td><a class="awb-link" onclick="openAwbKey('${awbKey(a)}')">${a.pfx}-${esc(a.awb)}</a></td><td>${esc(a.customer)}</td><td>${esc(a.origin)}</td><td>${esc(a.connection)}</td>
     <td>${PRODUCT_LABEL[a.product]}</td><td class="n">${nf(a.kg)}${weightMark(a)}</td><td class="n">${nf(pmcOf(a),2)}</td>
     <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
+  const tbl = (h, l) => `<h4 class="pop-h">${h} (${l.length} AWB${l.length === 1 ? '' : 's'} · ${nf(l.reduce((t, a) => t + a.kg, 0))} kg · ${nf(l.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</h4>` +
+    (l.length ? `<div class="tbl-wrap"><table class="dt"><thead><tr><th>AWB</th><th>Customer</th><th>Origin</th><th>Connection</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th>Status</th></tr></thead><tbody>${awbRows(l)}</tbody></table></div>` : '<p class="muted">None.</p>');
+  if (x.past) {
+    nums = row('Moved', nf(x.moved, 1)) + row('Cap', nf(x.cap, 0)) +
+      row('Diff', `<span style="color:${x.diff > 0.05 ? '#0b7a1f' : x.diff < -0.05 ? '#b42318' : 'inherit'}">${x.diff > 0.05 ? '+' : ''}${nf(x.diff, 1)}</span>`, 'tot');
+    note = `Booked for this flight: ${nf(x.booked, 1)} PMC · flew ${nf(x.moved, 1)} PMC` + (x.missed.length ? ` · ${x.missed.length} AWB${x.missed.length === 1 ? '' : 's'} (${nf(x.missedPmc, 1)} PMC) did not fly and became backlog for the next flights.` : '.');
+    lists = tbl('Flown', x.flown) + (x.missed.length ? tbl('Did not fly (backlog)', x.missed) : '');
+  } else {
+    nums = row('Backlog', x.backlog) + row('New', x.nw) + row('Total', x.total, 'tot') + row('Cap', nf(x.cap, 0)) +
+      row('Over', x.over ? '+' + x.over : '0', x.over ? 'ob' : '');
+    const prev = TODAY < d ? ' from earlier flights' : ' from AWBs that did not fly on their date';
+    note = `Exact PMC: backlog ${nf(x.backPmc, 1)}${prev} + new ${nf(x.newPmc, 1)} = total ${nf(x.totPmc, 1)} (rounded up to ${x.total} pallets). Capacity ${capText(st, d)}.` +
+      (x.out > 0.001 ? ` ${nf(x.out, 1)} PMC do not fit and carry over to the next flight.` : '');
+    const pend = iso(d) === iso(TODAY) ? DATA.awbs.filter(a => a.exit === st && isPendingPast(a)) : [];
+    lists = tbl('New bookings for this flight', x.list) + (pend.length ? tbl('Backlog: AWBs that did not fly on their date', pend) : '');
+  }
+  const all = x.past ? x.list : x.list.concat(iso(d) === iso(TODAY) ? DATA.awbs.filter(a => a.exit === st && isPendingPast(a)) : []);
   box.innerHTML = `<div class="card-hdr" style="margin-bottom:0">${title}<span class="spacer"></span>
       <button class="btn ghost" id="dlDay">Download Excel (CSV)</button></div>
-    <div class="dd-pmc">${nf(u.pmc,1)} <small>of ${nf(capOn(st, d),1)} PMC used</small><span class="st" style="color:${FS_BORDER[s.key] || 'var(--text2)'}">${esc(s.label)}</span></div>
-    <div class="dd-kg">${nf(u.kg)} kg · ${u.awbs.length} AWBs</div>${acc}
-    <div class="tbl-wrap"><table class="dt"><thead><tr><th>Customer</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th class="n">AWBs</th></tr></thead><tbody>${rows}
-      <tr class="total"><td>Total</td><td></td><td class="n">${nf(u.kg)}</td><td class="n">${nf(u.pmc,2)}</td><td class="n">${u.awbs.length}</td></tr></tbody></table></div>
-    <details class="awbs"><summary>Show the ${u.awbs.length} AWBs</summary>
-      <div class="tbl-wrap" style="margin-top:6px"><table class="dt"><thead><tr><th>AWB</th><th>Customer</th><th>Origin</th><th>Connection</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th>Status</th></tr></thead><tbody>${awbRows}</tbody></table></div>
-    </details>`;
-  document.getElementById('dlDay').onclick = () => downloadCsv(u.awbs, `ElAl_${st}_${day}.csv`);
+    <div class="dd-nums">${nums}</div><div class="dd-kg">${note}</div>${lists}`;
+  document.getElementById('dlDay').onclick = () => downloadCsv(all, `ElAl_${st}_${day}.csv`);
 }
 
 function downloadCsv(list, name) {
@@ -1097,8 +1115,7 @@ function mailHtml(send) {
   DATA.awbs.forEach(a => { (use[a.flight_date + '|' + a.exit] = use[a.flight_date + '|' + a.exit] || []).push(a); });
   const chip = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
     return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg</div>`; };
-  const chipIn = x => { const a = x.a, c = MAIL_PC[a.product] || MAIL_PC.otros, f = parseISO(a.flight_date);
-    return `<div style="margin:3px 0 0;padding:2px 4px;background:#fff;border:1px dashed ${c.bar};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg<br><span style="color:#1a56db">↪ backlog from ${MESES[f.getMonth()]} ${f.getDate()}</span></div>`; };
+  const chipIn = x => chip(x.a);
   function cal(st, name) {
     const start = mondayOf(send), end = addDays(mondayOf(last), 6);
     let rows = '';
@@ -1141,7 +1158,7 @@ function mailHtml(send) {
     <div style="padding:14px 22px 22px">
       <div style="font:13px Arial,sans-serif;color:#334155">Hi team, these are the AWBs booked on El Al for the next 10 days, by exit from Miami and New York.</div>
       <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Can sell from: <b>Miami ${firstSellText('MIA')}</b> · <b>New York ${firstSellText('JFK')}</b></div>
-      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px"><b>Needs X PMC</b>: pallets that flight would have to carry including the backlog (in red if over capacity). <span style="color:#1a56db">↪ backlog from…</span> (dashed border): AWB that already missed its flight and comes as backlog.</div>${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'New York (JFK)')}${table}${backlog}
+      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px"><b>Needs X PMC</b>: pallets that flight would have to carry, including AWBs carried over from earlier flights (in red if over capacity).</div>${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'New York (JFK)')}${table}${backlog}
       <div style="font:11px Arial,sans-serif;color:#8a93a3;margin-top:18px;border-top:1px solid #eef0f4;padding-top:10px">Automatic DATAFORCE report, sent every Thursday. To book or ask questions, contact the El Al team.</div>
     </div></div>`;
 }
