@@ -624,12 +624,12 @@ async function applyModulePermissions() {
 // la fila no aparece. Las flechas salen solo cuando la fila no cabe.
 const GRUPOS_INICIO = [
   ['Dashboards', ['.card-dashboard', '.card-dashboard-v2', '.card-my-bookings']],
-  ['Ventas', ['.card-sales-performance', '.card-sales-goals', '.card-sales-tasks', '.card-customers', '.card-quote']],
-  ['Bookings', ['.card-booked', '.card-summary', '.card-bookings-table', '.card-booking-details', '.card-pending-spots', '.card-spot-opportunities']],
-  ['Mercado y reportes', ['.card-market-data', '.card-mkt-data-review', '.card-airline-reports', '.card-internal-report', '.card-industry-monitor']],
-  ['Finanzas', ['.card-finance', '.card-awb-recovery', '.card-check-rates', '.card-cod', '.card-jet-fuel']],
-  ['Operaciones', ['.card-elal-panel', '.card-vvi', '.card-forwarding-automatico']],
-  ['Administración', ['.card-upload', '#users-admin-card', '#gsa-catalog-card']],
+  ['Sales', ['.card-sales-performance', '.card-sales-goals', '.card-sales-tasks', '.card-spot-opportunities', '.card-customers', '.card-quote']],
+  ['Bookings', ['.card-booked', '.card-summary', '.card-bookings-table', '.card-booking-details']],
+  ['Market Data and Reports', ['.card-market-data', '.card-mkt-data-review', '.card-airline-reports', '.card-internal-report', '.card-industry-monitor', '.card-jet-fuel']],
+  ['Finance and Rates', ['.card-finance', '.card-awb-recovery', '.card-check-rates', '.card-cod', '.card-pending-spots']],
+  ['Operations', ['.card-elal-panel', '.card-vvi', '.card-forwarding-automatico']],
+  ['Administration', ['.card-upload', '#users-admin-card', '#gsa-catalog-card']],
 ];
 
 function agruparTarjetas() {
@@ -644,18 +644,18 @@ function agruparTarjetas() {
     }
     if (tarjetas.length) secciones.push([titulo, tarjetas]);
   }
-  // Cualquier tarjeta nueva que todavia no tenga grupo queda en "Otros".
+  // Cualquier tarjeta nueva que todavia no tenga grupo queda en "Others".
   const sueltas = [...cont.querySelectorAll(':scope > .card')].filter(el => !usadas.has(el));
-  if (sueltas.length) secciones.push(['Otros', sueltas]);
+  if (sueltas.length) secciones.push(['Others', sueltas]);
 
   cont.classList.add('agrupadas');
   for (const [titulo, tarjetas] of secciones) {
     const sec = document.createElement('section');
     sec.className = 'grupo';
     sec.innerHTML = '<div class="grupo-titulo"></div><div class="grupo-cuerpo">' +
-      '<button type="button" class="grupo-flecha izq" aria-label="Anterior">&#8249;</button>' +
+      '<button type="button" class="grupo-flecha izq" aria-label="Previous">&#8249;</button>' +
       '<div class="grupo-fila"></div>' +
-      '<button type="button" class="grupo-flecha der" aria-label="Siguiente">&#8250;</button></div>';
+      '<button type="button" class="grupo-flecha der" aria-label="Next">&#8250;</button></div>';
     sec.querySelector('.grupo-titulo').textContent = titulo;
     const fila = sec.querySelector('.grupo-fila');
     tarjetas.forEach(t => fila.appendChild(t));
