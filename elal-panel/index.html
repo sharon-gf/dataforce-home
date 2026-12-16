@@ -77,7 +77,7 @@ td.cell .cl.ob b { color:#b42318; }
 table.board .tl { border-left:3px solid var(--navy) !important; }
 .split-key { display:inline-block; width:22px; height:16px; border:1px solid #c3c9d4; border-radius:3px; vertical-align:-4px; margin-right:4px; background:linear-gradient(to bottom right,#fff 50%,#c3c9d4 50.5%); }
 .board-nav { display:flex; align-items:center; gap:6px; margin:0 0 6px; }
-.view-btn.on, .ins-btn.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+.view-btn.on, .ins-btn.on, .ins-cost.on { background:var(--navy); color:#fff; border-color:var(--navy); }
 .ins-ctl { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 4px; font-size:12px; color:var(--text2); }
 .ins-ctl .lbl { margin-left:10px; } .ins-ctl .lbl:first-child { margin-left:0; }
 .ins-find { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:6px; }
@@ -252,7 +252,8 @@ main[hidden] { display:none !important; }
       <div class="legend">
         <span><i style="background:#cdeed3;border:1px solid #0aac23"></i>Can book</span>
         <span><i style="background:#f6c9c9;border:1px solid #dc3c3d"></i>Full or overbooked</span>
-        <span><i style="background:#f4f5f8;border:1px solid #c3c9d4"></i>History (already flown)</span>
+        <span><i style="background:#fbe7e7;border:1px solid #e9a6a6"></i>History: flew full, over capacity or left AWBs behind</span>
+        <span><i style="background:#e6f6e9;border:1px solid #97d4a2"></i>History: space left over</span>
         <span><i style="background:#e3e6ec"></i>No flight</span>
       </div>
     </div>
@@ -377,6 +378,14 @@ main[hidden] { display:none !important; }
       <span class="lbl" id="insRange"></span>
     </div>
     <div id="insFind"></div>
+  </section>
+  <section class="card">
+    <details class="awbs" id="insModel"><summary><span class="card-title">Predictive model (in testing): forecast for the next 3 weeks and how good it is</span></summary>
+    <div class="card-hdr" style="margin-top:10px"><span class="card-title">Forecast: next 3 weeks</span><span class="card-sub">Predictive model trained on the last 12 months. It re-trains with today's data every time the page opens.</span></div>
+    <div id="insFc"></div>
+    <div class="card-hdr" style="margin-top:16px"><span class="card-title">How good is the forecast</span><span class="card-sub">Back-test on flights the model had not seen.</span></div>
+    <div id="insAcc"></div>
+    </details>
   </section>
   <section class="card">
     <div class="card-hdr"><span class="card-title">By day of the week</span><span class="card-sub">Flights already flown in the period. Busy flight = one where we had booked at least the capacity for that date.</span></div>
@@ -699,6 +708,24 @@ function awbKey(a) { return `${a.pfx}-${a.awb}`; }
 function rebookOrder(x, y) {
   return x.flight_date.localeCompare(y.flight_date) || String(x.created || '').localeCompare(String(y.created || '')) || awbKey(x).localeCompare(awbKey(y));
 }
+function rollQueues() {
+  const out = {};
+  STATIONS.forEach(st => {
+    let queue = DATA.awbs.filter(a => a.exit === st && isPendingPast(a)).sort(rebookOrder);
+    for (let i = 0; i < ROLL_DAYS; i++) {
+      const d = addDays(TODAY, i), day = iso(d);
+      const today = DATA.awbs.filter(a => a.exit === st && a.flight_date === day);
+      out[day + '|' + st] = { back: queue.slice(), neu: today.slice() };
+      if (isNoFly(d)) { queue = queue.concat(today.filter(a => a.status !== 'FLOWN')).sort(rebookOrder); continue; }
+      let dem = zeroCat(); today.filter(a => a.status === 'FLOWN').forEach(a => { dem[catOf(a.product)] += pmcOf(a); });
+      const cand = queue.concat(today.filter(a => a.status !== 'FLOWN')).sort(rebookOrder);
+      queue = [];
+      cand.forEach(a => { const next = { ...dem }; next[catOf(a.product)] += pmcOf(a);
+        if (capOn(st, d) > 0 && (evalDay(st, d, next).excess <= 0.05 || sumCat(dem) < 0.001)) dem = next; else queue.push(a); });
+    }
+  });
+  return out;
+}
 function rebookPlan() {
   const plan = {};
   STATIONS.forEach(st => {
@@ -792,10 +819,13 @@ function renderBoard() {
       const past = d < TODAY;
       if (s.cls === 'day' && past) {   // historia: capacidad que regía vs lo que voló
         const x = dayNums(st, d), moved = x.moved, c = x.cap, diff = x.diff;
-        style = 'background:#f4f5f8';
+        // Colores del pasado, más suaves que los del futuro: rojo = voló lleno o sobre la capacidad, o dejó guías sin volar; verde = sobró espacio
+        const full = moved >= c - 0.05 || x.missed.length > 0;
+        style = full ? 'background:#fbe7e7;border-color:#e9a6a6' : 'background:#e6f6e9;border-color:#97d4a2';
         inner = `<div class="cl"><span>Moved</span><b>${nf(moved, 1)}</b></div><div class="cl"><span>Cap</span><b>${nf(c, 0)}</b></div>` +
-          `<div class="cl tot"><span>Diff</span><b style="color:${diff > 0.05 ? '#0b7a1f' : diff < -0.05 ? '#b42318' : 'var(--text2)'}">${diff > 0.05 ? '+' : ''}${nf(diff, 1)}</b></div>`;
-        tip = `${st} ${fmtDay(d)} (history)\nFlew ${nf(moved, 1)} PMC with capacity of ${nf(c, 0)} PMC → ${diff >= 0 ? 'moved ' + nf(diff, 1) + ' more' : 'short by ' + nf(-diff, 1)}`;
+          `<div class="cl tot"><span>Diff</span><b>${diff > 0.05 ? '+' : ''}${nf(diff, 1)}</b></div>`;
+        tip = `${st} ${fmtDay(d)} (history)\nFlew ${nf(moved, 1)} PMC with capacity of ${nf(c, 0)} PMC → ${diff >= 0 ? 'moved ' + nf(diff, 1) + ' more' : nf(-diff, 1) + ' PMC of space left unused'}` +
+          (x.missed.length ? `\n${x.missed.length} AWB${x.missed.length === 1 ? '' : 's'} (${nf(x.missedPmc, 1)} PMC) did not fly on this flight` : '');
       } else if (s.cls === 'day' && r) {   // hoy y adelante: rezago + nuevo = total
         const vc = V === 'all' ? null : V;
         const R = vc ? r.loadCat[vc] - r.usedCat[vc] : r.backIn, N = vc ? r.usedCat[vc] : r.used, T = R + N;
@@ -854,10 +884,10 @@ function renderDayDetail(key) {
     const prev = TODAY < d ? ' from earlier flights' : ' from AWBs that did not fly on their date';
     note = `Exact PMC: backlog ${nf(x.backPmc, 1)}${prev} + new ${nf(x.newPmc, 1)} = total ${nf(x.totPmc, 1)} (rounded up to ${x.total} pallets). Capacity ${capText(st, d)}.` +
       (x.out > 0.001 ? ` ${nf(x.out, 1)} PMC do not fit and carry over to the next flight.` : '');
-    const pend = iso(d) === iso(TODAY) ? DATA.awbs.filter(a => a.exit === st && isPendingPast(a)) : [];
-    lists = tbl('New bookings for this flight', x.list) + (pend.length ? tbl('Backlog: AWBs that did not fly on their date', pend) : '');
+    const pend = (rollQueues()[iso(d) + '|' + st] || { back: [] }).back;
+    lists = tbl('New bookings for this flight', x.list) + (pend.length ? tbl('Backlog: AWBs carried over from earlier flights', pend) : '');
   }
-  const all = x.past ? x.list : x.list.concat(iso(d) === iso(TODAY) ? DATA.awbs.filter(a => a.exit === st && isPendingPast(a)) : []);
+  const all = x.past ? x.list : x.list.concat((rollQueues()[iso(d) + '|' + st] || { back: [] }).back);
   box.innerHTML = `<div class="card-hdr" style="margin-bottom:0">${title}<span class="spacer"></span>
       <button class="btn ghost" id="dlDay">Download Excel (CSV)</button></div>
     <div class="dd-nums">${nums}</div><div class="dd-kg">${note}</div>${lists}`;
@@ -1156,15 +1186,14 @@ function nextThursday(d) { return addDays(d, (3 - pyWeekday(d) + 7) % 7); }
 function mailHtml(send) {
   const DAYS = 10, last = addDays(send, DAYS - 1);
   const MESES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], d0month = send.getMonth();
-  const moved = {}, arrive = {};
-  // rezago: solo guías que ya perdieron su vuelo (fecha pasada y no voladas); se muestran el día que les tocaría
-  movedList(rebookPlan()).filter(x => parseISO(x.a.flight_date) < TODAY).forEach(x => { moved[awbKey(x.a)] = x;
-    if (x.to) (arrive[iso(x.to) + '|' + x.a.exit] = arrive[iso(x.to) + '|' + x.a.exit] || []).push(x); });
+  // Igual que el tablero: cada día con sus cifras (Backlog, New, Total, Cap, Over) y todas sus guías: las de backlog que le llegan y las nuevas
+  const Q = rollQueues();
   const use = {};
   DATA.awbs.forEach(a => { (use[a.flight_date + '|' + a.exit] = use[a.flight_date + '|' + a.exit] || []).push(a); });
   const chip = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
     return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg</div>`; };
-  const chipIn = x => chip(x.a);
+  const chipBack = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
+    return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg <span style="font-size:9px;color:#5b6577;background:#e6e9ef;border-radius:3px;padding:0 3px">Backlog</span></div>`; };
   function cal(st, name) {
     const start = mondayOf(send), end = addDays(mondayOf(last), 6);
     let rows = '';
@@ -1173,13 +1202,13 @@ function mailHtml(send) {
       for (let i = 0; i < 7; i++) {
         const d = addDays(w, i);
         if (d < send || d > last) { tds += `<td style="width:14.28%;padding:6px 4px;border:1px solid #eef0f4;background:#fafbfc;vertical-align:top;font:12px Arial,sans-serif;color:#c3c8d2">${d.getDate()}</td>`; continue; }
-        const off = isNoFly(d), list = (use[iso(d) + '|' + st] || []).slice().sort((a, b) => b.kg - a.kg);
-        const ins = (arrive[iso(d) + '|' + st] || []).slice().sort((x, y) => rebookOrder(x.a, y.a));
+        const off = isNoFly(d), q = Q[iso(d) + '|' + st] || { back: [], neu: (use[iso(d) + '|' + st] || []) };
+        const neu = q.neu.slice().sort((a, b) => b.kg - a.kg), back = off ? [] : q.back;
         const body = (off ? '<div style="font-size:11px;color:#8a93a3;margin-top:2px">No flight</div>' : '')
-          + list.map(chip).join('') + ins.map(chipIn).join('')
+          + back.map(chipBack).join('') + neu.map(chip).join('')
           || '<div style="font-size:11px;color:#b0b6c2;margin-top:2px">—</div>';
-        const rr = ROLL.map[iso(d) + '|' + st], need = rr && !off ? pal(rr.load) : 0, cc = capOn(st, d);
-        const needTxt = !off && rr && (rr.load > 0.001 || cc) ? `<div style="font:10.5px Arial,sans-serif;margin-top:1px;color:${need > cc ? '#9b1c1c' : '#0b7a1f'}">Needs <b>${need}</b> PMC · cap ${nf(cc, 0)}</div>` : '';
+        const x = off ? null : dayNums(st, d), ln = (k, v, col) => `<tr><td style="padding:0;font:10.5px Arial,sans-serif;color:#5b6577">${k}</td><td style="padding:0;text-align:right;font:700 10.5px Arial,sans-serif;color:${col || '#0d1f3c'}">${v}</td></tr>`;
+        const needTxt = '';   // sin cifras: solo las guías
         tds += `<td style="width:14.28%;padding:6px 4px;border:1px solid #e3e6ec;background:${off ? '#f1f2f5' : '#fff'};vertical-align:top;font:12px Arial,sans-serif"><div style="font-size:14px;font-weight:700;color:#0d1f3c">${d.getDate()}</div>${needTxt}${body}</td>`;
       }
       rows += `<tr>${tds}</tr>`;
@@ -1200,14 +1229,16 @@ function mailHtml(send) {
   const table = g ? `<div style="margin:22px 0 6px;font:700 15px Arial,sans-serif;color:#0d1f3c">Booked AWBs</div>
     <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Day')}${th('Exit')}${th('AWB')}${th('Origin')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${g}</tbody></table>`
     : '<p style="font:13px Arial,sans-serif;color:#5b6577;margin-top:16px">No AWBs booked for these days.</p>';
-  const backlog = '';
+  const pend = [];
+  const backlog = pend.length ? `<div style="margin:16px 0 4px;font:700 14px Arial,sans-serif;color:#0d1f3c">Not flown yet from earlier flights (${pend.length} AWBs · ${nf(pend.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</div>
+    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Booked for')}${th('Exit')}${th('AWB')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${pend.map(a => `<tr><td style="${td}">${fmtDay(parseISO(a.flight_date))}</td><td style="${td}">${a.exit}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${PRODUCT_LABEL[a.product] || esc(a.product)}</td><td style="${td};text-align:right">${nf(a.kg)}</td></tr>`).join('')}</tbody></table>` : '';
   return `<div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #dde0e8;border-radius:8px;overflow:hidden">
     <div style="background:#0d1f3c;padding:16px 22px"><div style="font:700 18px Arial,sans-serif;color:#fff">El Al · AWBs to fly</div>
       <div style="font:13px Arial,sans-serif;color:#c9d3e6;margin-top:3px">${fmtDay(send)} to ${fmtDay(last)}</div></div>
     <div style="padding:14px 22px 22px">
       <div style="font:13px Arial,sans-serif;color:#334155">Hi team, these are the AWBs booked on El Al for the next 10 days, by exit from Miami and New York.</div>
       <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Can sell from: <b>Miami ${firstSellText('MIA')}</b> · <b>New York ${firstSellText('JFK')}</b></div>
-      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px"><b>Needs X PMC</b>: pallets that flight would have to carry, including AWBs carried over from earlier flights (in red if over capacity).</div>${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'New York (JFK)')}${table}${backlog}
+      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px">Each day shows all the AWBs for that flight: the ones booked for the day and the ones carried over from earlier flights (<span style="font-size:9px;color:#5b6577;background:#e6e9ef;border-radius:3px;padding:0 3px">Backlog</span>).</div>${backlog}${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'New York (JFK)')}${table}
       <div style="font:11px Arial,sans-serif;color:#8a93a3;margin-top:18px;border-top:1px solid #eef0f4;padding-top:10px">Automatic DATAFORCE report, sent every Thursday. To book or ask questions, contact the El Al team.</div>
     </div></div>`;
 }
@@ -1224,7 +1255,7 @@ const mean = arr => arr.length ? arr.reduce((t, v) => t + v, 0) / arr.length : 0
 async function loadInsights() {
   if (INS_AWBS) return;
   document.getElementById('insFind').innerHTML = '<p class="muted">Loading 12 months of flights…</p>';
-  const res = await fetch(`${API}/api/elal_panel?email=${encodeURIComponent(getUserEmail())}&days_back=365&days_ahead=7&_=${Date.now()}`, { cache: 'no-store' });
+  const res = await fetch(`${API}/api/elal_panel?email=${encodeURIComponent(getUserEmail())}&days_back=365&days_ahead=30&_=${Date.now()}`, { cache: 'no-store' });
   const data = await res.json();
   if (!res.ok) throw new Error(data.detail || 'Load error');
   INS_AWBS = data.awbs;
@@ -1268,6 +1299,14 @@ function insStats(days) {
 }
 function insFindings(st, stats, days, from) {
   const out = [], name = st === 'MIA' ? 'Miami' : 'New York', ok = stats.filter(r => r.sched && r.n >= 6);
+  // Capacidad no usada en el período, en dólares de ganancia GSA (ganancia media por PMC volado en los 12 meses)
+  const flown = INS_AWBS.filter(a => a.status === 'FLOWN'), pm = flown.reduce((t, a) => t + pmcOf(a), 0);
+  const margin = pm > 0 ? flown.reduce((t, a) => t + (+a.gsa_profit || 0), 0) / pm : 0;
+  const unused = days.filter(x => x.sched).reduce((t, x) => t + Math.max(0, x.cap - x.flown), 0);
+  const perYear = unused * 365 / Math.max(1, days.length);
+  const worst = ok.map(r => ({ r, u: days.filter(x => x.sched && x.wd === r.wd).reduce((t, x) => t + Math.max(0, x.cap - x.flown), 0) })).sort((a, b) => b.u - a.u)[0];
+  if (unused > 0.5) out.push(['warn', `<b>${name}: ${nf(unused, 0)} PMC of capacity went unused in this period</b> (about ${nf(perYear, 0)} PMC a year), worth up to <b>USD ${nf(unused * margin)}</b> of GSA profit at USD ${nf(margin)} per PMC.` +
+    (worst ? ` The most unused day is <b>${worst.r.name}</b> (${nf(worst.u, 0)} PMC).` : '') + ` <small>Upper limit: it assumes there were customers to fill it.</small>`]);
   const best = ok.filter(r => r.extra > 0.3).sort((a, b) => b.extra - a.extra)[0];
   if (best) out.push(['up', `<b>${name} ${best.name}: El Al flew above capacity on ${best.above} of ${best.n} flights</b> — ${nf(best.avg, 1)} PMC on average with capacity ${nf(best.cap, 1)}, up to ${nf(best.max, 1)}.` +
     (best.nBusy >= 3 ? ` When we booked at least the capacity (${best.nBusy} flights), we had booked ${nf(best.busyBooked, 1)} PMC and ${nf(best.busyFlown, 1)} flew.` : '') +
@@ -1359,6 +1398,7 @@ function renderInsights() {
   document.getElementById('insDots').innerHTML = insDots(stats, days);
   document.getElementById('insWeeks').innerHTML = insWeeks(days);
   document.getElementById('insMonths').innerHTML = insMonths(days);
+  fcRender();
   const noCs = INS_AWBS.filter(a => a.exit === INS_ST && !a.cs_flight_date && a.flight_date >= iso(from) && a.flight_date < iso(to)).length;
   document.getElementById('insNotes').innerHTML = `How to read it: <b>PMC</b> = kg ÷ kg per PMC of each product (Settings), not the real pallet count. <b>Capacity</b> = the one in force that day (before 15 Dec: Miami 2, New York 3). ` +
     `<b>Flew on booked date</b> = PMC that flew on the El Al date first booked in CargoSystem; the rest moved to a later flight (late connection, offload or a customer change: CargoSystem does not say which). ` +
@@ -1372,8 +1412,162 @@ function insCsv() {
   const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `ElAl_insights_${INS_ST}_${iso(TODAY)}.csv`; document.body.appendChild(link); link.click(); link.remove();
 }
+// ── Modelo de pronóstico (curva de reservas + regresión de cuantiles + conformal adaptativo) ──────────
+// Estudio en Python (16 dic 2026) replicado aquí. Sin fuga: en el origen t = vuelo - h solo se usa lo creado
+// hasta t y lo volado antes de t. Se reentrena y se vuelve a medir con los datos de cada día.
+const FC_H = [1, 3, 5, 7, 10, 14, 21], FC_TARGET = 0.20, FC_GAMMA = 0.01;
+let FC = null, INS_COST = +(localStorage.getItem('elal_cost_move') || 1);
+const COST_OPTS = [0.25, 0.5, 1, 2, 3];
+const dnOf = s => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+const dnDate = n => { const d = new Date(n * 864e5); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
+const wdOf = n => (n + 3) % 7;   // 0 = lunes, como Python
+function npQuant(arr, q) { const s = Float64Array.from(arr).sort(), i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); }
+function solveSym(M, v) {   // Gauss con pivoteo parcial
+  const n = v.length, A = M.map((r, i) => r.concat([v[i]]));
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; const d = A[c][c] || 1e-12;
+    for (let r = c + 1; r < n; r++) { const f = A[r][c] / d; if (f) for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) { let t = A[r][n]; for (let k = r + 1; k < n; k++) t -= A[r][k] * x[k]; x[r] = t / (A[r][r] || 1e-12); }
+  return x;
+}
+function wls(X, y, w, pen) {
+  const k = X[0].length, M = Array.from({ length: k }, () => new Array(k).fill(0)), v = new Array(k).fill(0);
+  for (let i = 0; i < X.length; i++) { const xi = X[i], wi = w ? w[i] : 1; for (let a = 0; a < k; a++) { const t = wi * xi[a]; v[a] += t * y[i]; for (let b = a; b < k; b++) M[a][b] += t * xi[b]; } }
+  for (let a = 0; a < k; a++) { for (let b = 0; b < a; b++) M[a][b] = M[b][a]; M[a][a] += pen[a]; }
+  return solveSym(M, v);
+}
+function lad(X, y, q = 0.5, it = 80, lam = 0.3) {   // regresión de cuantiles por mínimos cuadrados reponderados
+  const k = X[0].length, pen = X[0].map((_, i) => i === 0 ? 0 : lam);
+  let b = wls(X, y, null, new Array(k).fill(1e-9));
+  for (let t = 0; t < it; t++) {
+    const w = X.map((xi, i) => { let r = y[i]; for (let a = 0; a < k; a++) r -= xi[a] * b[a]; return (r >= 0 ? q : 1 - q) / Math.max(Math.abs(r), 1e-3); });
+    b = wls(X, y, w, pen);
+  }
+  return b;
+}
+function fcBuild() {
+  const kpp = p => Number(CFG.kg_per_pmc[p] || CFG.kg_per_pmc.otros || 3000);
+  const T = dnOf(iso(TODAY)), nofly = (CFG.no_flight_weekdays || []).map(Number);
+  const A = INS_AWBS.map(a => { const f = dnOf(a.flight_date), o0 = dnOf(a.cs_flight_date || a.flight_date), o = Math.min(o0, f);
+    return { st: a.exit, p: a.kg / kpp(a.product), f, o, c: Math.min(dnOf(a.created || a.flight_date), o), flown: a.status === 'FLOWN' }; });
+  const START = Math.min(...A.map(a => a.f));
+  const isFlight = n => n >= START && n < T && !nofly.includes(wdOf(n));
+  const Y = { MIA: {}, JFK: {} };
+  for (let n = START; n < T; n++) if (isFlight(n)) { Y.MIA[n] = 0; Y.JFK[n] = 0; }
+  A.forEach(a => { if (a.flown && Y[a.st] && a.f in Y[a.st]) Y[a.st][a.f] += a.p; });
+  const by = { MIA: A.filter(a => a.st === 'MIA'), JFK: A.filter(a => a.st === 'JFK') };
+  const capOf = (st, n) => capOn(st, dnDate(n));
+  function feats(st, x, t) {
+    let B = 0, K = 0, Bn = 0;
+    for (const a of by[st]) {
+      if (a.c > t) continue;
+      if (a.o === x) B += a.p;
+      if (a.o >= t - 14 && a.o < t && (a.flown ? a.f >= t : true)) K += a.p;
+      if (a.o >= t && a.o < x) Bn += a.p;
+    }
+    const hist = []; for (let k = 1; k < 30 && hist.length < 4; k++) { const z = x - 7 * k; if (z < t && z in Y[st]) hist.push(Y[st][z]); }
+    const lv = []; for (let i = 1; i < 29; i++) { const z = t - i; if (z in Y[st]) lv.push(Y[st][z]); }
+    return { st, x, t, wd: wdOf(x), B, K, Bn, ma4: hist.length ? mean(hist) : NaN, lvl: lv.length ? mean(lv) : NaN };
+  }
+  const rowsH = {};
+  for (let h = 1; h <= 21; h++) {
+    rowsH[h] = [];
+    for (const st of STATIONS) for (let x = START; x < T; x++) if (isFlight(x)) { const r = feats(st, x, x - h); r.h = h; r.y = Y[st][x]; rowsH[h].push(r); }
+  }
+  function model(tr) {
+    const F = {}; STATIONS.forEach(s => { let a = 0, b = 0; tr.forEach(r => { if (r.st === s) { a += Math.min(r.B, r.y); b += r.y; } }); F[s] = Math.min(1, a / Math.max(1e-9, b)); });
+    const nm = k => { const v = tr.map(r => r[k]).filter(v => v === v); return v.length ? mean(v) : 0; }, mu = { ma4: nm('ma4'), lvl: nm('lvl') };
+    const des = r => { const rem = 1 - F[r.st], ma = r.ma4 === r.ma4 ? r.ma4 : mu.ma4, lv = r.lvl === r.lvl ? r.lvl : mu.lvl;
+      return [1, r.B, rem * ma, rem * lv, r.K, r.Bn, r.st === 'JFK' ? 1 : 0, (r.wd === 5 || r.wd === 6) ? 1 : 0]; };
+    const b = lad(tr.map(des), tr.map(r => r.y));
+    return r => { const d = des(r); let v = 0; for (let i = 0; i < d.length; i++) v += d[i] * b[i]; return Math.max(0, v); };
+  }
+  const aciAlpha = past => { let a = FC_TARGET; past.forEach(o => { const miss = !(o.lo - 1e-9 <= o.y && o.y <= o.hi + 1e-9); a = Math.min(0.6, Math.max(0, a + FC_GAMMA * (FC_TARGET - (miss ? 1 : 0)))); }); return a; };
+  function predict(m, r, res, a, c) {
+    const p = m(r), samp = res.map(e => Math.max(0, p + e));
+    return { p, lo: npQuant(samp, Math.max(0, a / 2)), hi: npQuant(samp, Math.min(1, 1 - a / 2)), pOver: samp.filter(v => v > c + 0.05).length / samp.length, samp };
+  }
+  // Prueba fuera de muestra con origen móvil (igual que el estudio): calienta 2 meses y mide los siguientes
+  const WARM = T - 318, TEST0 = T - 259, done = [];
+  const rows = [];
+  STATIONS.forEach(st => { for (let x = WARM; x < T; x++) if (isFlight(x)) FC_H.forEach(h => rows.push(rowsH[h].find(r => r.st === st && r.x === x))); });
+  rows.sort((a, b) => a.x - b.x || a.h - b.h);
+  const weeks = [...new Set(rows.map(r => r.x - r.wd))].sort((a, b) => a - b);
+  for (const wk of weeks) for (const h of FC_H) {
+    const t0 = wk - h, tr = rowsH[h].filter(r => r.x < t0), te = rows.filter(r => r.h === h && r.x - r.wd === wk);
+    if (!te.length || tr.length < 60) continue;
+    const m = model(tr), pastAll = done.filter(o => o.h === h && o.x < t0), past = pastAll.slice(-240);
+    const res = past.length >= 40 ? past.map(o => o.y - o.p) : tr.map(r => r.y - m(r)), a = aciAlpha(pastAll);
+    const base = {}, tot = {}; tr.forEach(r => { const k = r.st + r.wd; tot[k] = (tot[k] || 0) + 1; base[k] = (base[k] || 0) + (r.y > capOf(r.st, r.x) + 0.05 ? 1 : 0); });
+    te.forEach(r => { const c = capOf(r.st, r.x), k = r.st + r.wd;
+      const { samp, ...pr } = predict(m, r, res, a, c);
+      done.push({ ...pr, st: r.st, x: r.x, h, y: r.y, B: r.B, over: r.y > c + 0.05, clim: ((base[k] || 0) + 1) / ((tot[k] || 0) + 2) }); });
+  }
+  const test = done.filter(o => o.x >= TEST0);
+  const acc = FC_H.map(h => { const O = test.filter(o => o.h === h), br = f => mean(O.map(f));
+    const bm = br(o => (o.pOver - o.over) ** 2), bc = br(o => (o.clim - o.over) ** 2);
+    return { h, n: O.length, mae: br(o => Math.abs(o.p - o.y)), maeB: br(o => Math.abs(o.B - o.y)), cover: br(o => (o.lo - 1e-9 <= o.y && o.y <= o.hi + 1e-9) ? 1 : 0),
+      width: br(o => o.hi - o.lo), brier: bm, brierClim: bc, bss: 1 - bm / bc }; });
+  // Pronóstico en vivo: origen = hoy, modelo del horizonte exacto, residuales y alfa del horizonte probado más cercano
+  const live = { MIA: [], JFK: [] };
+  for (let h = 1; h <= 21; h++) {
+    const x = T + h; if (nofly.includes(wdOf(x))) continue;
+    const hb = FC_H.reduce((b, v) => Math.abs(v - h) < Math.abs(b - h) || (Math.abs(v - h) === Math.abs(b - h) && v > b) ? v : b, FC_H[0]);
+    const m = model(rowsH[h]), pastAll = done.filter(o => o.h === hb), res = pastAll.slice(-240).map(o => o.y - o.p), a = aciAlpha(pastAll);
+    STATIONS.forEach(st => { const r = feats(st, x, T), c = capOf(st, x); live[st].push({ ...predict(m, r, res, a, c), x, h, B: r.B, cap: c, alpha: a }); });
+  }
+  // Ganancia GSA por PMC volado en los 12 meses (para poner el espacio vacío en dólares)
+  const fl = INS_AWBS.filter(a => a.status === 'FLOWN'), pm = fl.reduce((t, a) => t + a.kg / kpp(a.product), 0);
+  const margin = pm > 0 ? fl.reduce((t, a) => t + (+a.gsa_profit || 0), 0) / pm : 0;
+  return { acc, live, done, test, margin, from: dnDate(TEST0), to: dnDate(T - 1), nFlights: new Set(test.map(o => o.st + o.x)).size };
+}
+function fcBind() {
+  document.querySelectorAll('.ins-cost').forEach(b => b.onclick = () => { INS_COST = +b.dataset.c; localStorage.setItem('elal_cost_move', INS_COST); fcRender(); });
+}
+function fcRender() {
+  const box = document.getElementById('insFc'), accBox = document.getElementById('insAcc');
+  if (!FC) { box.innerHTML = '<p class="muted">Training the model on 12 months of flights…</p>'; accBox.innerHTML = ''; return; }
+  const tag = (o) => {
+    if (o.h > 14) return `<span class="ins-tag na">${Math.round(o.pOver * 100)} % · low confidence this far ahead</span>`;
+    const v = Math.round(o.pOver * 100), c = o.pOver >= 0.6 ? 'down' : o.pOver >= 0.3 ? 'warn' : 'up';
+    return `<span class="ins-tag ${c}">${v} %</span>`;
+  };
+  const lvl = INS_COST / (1 + INS_COST);   // vendedor de diarios: vender mientras P(cabe) >= costo / (margen + costo)
+  const rows = FC.live[INS_ST].map(o => { const d = dnDate(o.x), room = o.cap - npQuant(o.samp, lvl);
+    return `<tr><td><b>${fmtDay(d)}</b></td><td class="n">${o.h}</td><td class="n">${nf(o.B, 1)}</td><td class="n"><b>${nf(o.p, 1)}</b></td>
+      <td class="n">${nf(o.lo, 1)} – ${nf(o.hi, 1)}</td><td class="n">${nf(o.cap, 0)}</td><td>${tag(o)}</td>
+      <td class="n">${o.h > 14 ? '—' : room >= 0.5 ? nf(Math.floor(room * 2) / 2, 1) + ' PMC' : '<span style="color:#b42318">none</span>'}</td></tr>`; }).join('');
+  const costBtns = COST_OPTS.map(v => `<button class="btn ghost sm ins-cost${v === INS_COST ? ' on' : ''}" data-c="${v}">${v}×</button>`).join('');
+  box.innerHTML = `<div class="ins-ctl"><span class="lbl">Cost of moving 1 PMC to a later flight:</span>${costBtns}
+    <span class="lbl">of the GSA profit of 1 PMC (USD ${nf(FC.margin)} on average, last 12 months)</span></div>
+    <div class="tbl-wrap" style="max-height:none"><table class="dt"><thead><tr><th>Flight</th><th class="n">Days ahead</th><th class="n">Booked today PMC</th>
+    <th class="n">Forecast PMC that will fly</th><th class="n">Likely range (80 %)</th><th class="n">Capacity</th><th>Chance of going over capacity</th><th class="n">Room to sell (best for this cost)</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="ins-note">Forecast = PMC that will fly on that flight, including bookings still to come. Range: 8 times out of 10 the real figure falls inside. Room to sell: extra PMC worth selling given the cost of moving cargo you pick above. The cheaper it is to move cargo, the more it pays to sell (rule: keep selling while the chance that the PMC fits is at least cost ÷ (profit + cost)). Moving meat or salmon usually costs more than berries or general cargo. Beyond 14 days the model is no better than the historical rate of that day. The forecast learns from what really happened, where El Al usually carried the extra cargo; the board in Panel instead assumes the capacity is strict and moves the extra to the next flight, so the two can differ.</div>`;
+  const pct = v => Math.round(v * 100) + ' %';
+  const accRows = FC.acc.map(a => `<tr><td><b>${a.h} day${a.h > 1 ? 's' : ''} before</b></td><td class="n">${a.n}</td>
+    <td class="n">${nf(a.mae, 2)}</td><td class="n">${nf(a.maeB, 2)}</td><td class="n">${a.maeB > 0 ? (a.mae <= a.maeB - 0.005 ? '−' + pct(1 - a.mae / a.maeB) : 'same') : '—'}</td>
+    <td class="n">${pct(a.cover)}</td><td class="n">${nf(a.width, 1)}</td><td class="n">${nf(a.brier, 3)}</td><td class="n">${nf(a.brierClim, 3)}</td>
+    <td class="n" style="color:${a.bss > 0.05 ? '#0b7a1f' : a.bss < -0.02 ? '#b42318' : 'inherit'}"><b>${a.bss > 0 ? '+' : ''}${pct(a.bss)}</b></td></tr>`).join('');
+  accBox.innerHTML = `<p style="margin:4px 0 8px;font-size:13px">Tested on <b>${FC.nFlights} past flights</b> (${fmtDay(FC.from)} ${FC.from.getFullYear()} – ${fmtDay(FC.to)} ${FC.to.getFullYear()}), Miami and New York.
+    Each one was predicted <b>using only what was known at that moment</b> and then compared with what really flew. This test is re-run every time the page opens.</p>
+    <div class="tbl-wrap" style="max-height:none"><table class="dt"><thead><tr><th>Predicted</th><th class="n">Tests</th><th class="n">Typical error PMC (model)</th><th class="n">Typical error PMC (only what's booked)</th><th class="n">Error reduction</th>
+    <th class="n">Real figure inside the 80 % range</th><th class="n">Range width PMC</th><th class="n">Over-capacity score (model)</th><th class="n">Same score (history of the day)</th><th class="n">Better than history</th></tr></thead><tbody>${accRows}</tbody></table></div>
+    <details class="awbs"><summary>How the model works</summary><div class="ins-note" style="font-size:12px;color:var(--text2)">
+    <p><b>Question.</b> For each future El Al flight: how many PMC will really fly, and what is the chance it ends over capacity?</p>
+    <p><b>Data.</b> Every El Al AWB from MIA and JFK in the last 12 months (CargoSystem): creation date of the booking, El Al date first booked, El Al date flown, status and kg. For every past flight and for each number of days before it, the model rebuilds what was known at that moment: PMC already booked for that flight, PMC booked for the flights in between, AWBs waiting from missed flights (last 14 days), the last 4 flights of the same day of the week and the average of the last 28 days.</p>
+    <p><b>Model.</b> Booking curve (share of the final cargo that is usually booked N days before) inside a median (quantile) regression, one per number of days before the flight; robust to the few very large AWBs. The uncertainty comes from the model's own past errors (conformal prediction) and adapts when it misses too often (adaptive conformal inference, Gibbs &amp; Candès 2021), so the 80 % range stays close to 80 %. The chance of going over capacity is read from that same distribution.</p>
+    <p><b>Test.</b> Rolling origin, out of sample: the model is retrained week by week only with flights already flown and is judged on flights it had not seen. It is compared with two simple references: what is already booked, and the historical rate of that day of the week. The over-capacity score is the Brier score (0 = perfect; lower is better).</p>
+    <p><b>Room to sell.</b> A newsvendor rule: each extra PMC earns the GSA profit if it fits and costs the chosen cost if it has to move; selling pays while the chance that it fits is at least cost ÷ (profit + cost). In a simulation of April–December 2026 this rule and the simple rule "capacity minus what is booked" earned about the same when moving cargo is cheap; the model earns more when moving cargo costs 2 times the profit or more, 14 days ahead.</p>
+    <p><b>What it found.</b> Up to about 10 days before the flight, the best single number is what is already booked (the model learns this by itself); the model adds value in the uncertainty range and in the chance of going over capacity, clearly better than history up to 14 days. Further ahead it is no better than history. Limits: PMC come from kg; cancelled bookings are not in the data; one year of history.</p></div></details>`;
+  fcBind();
+}
+
 async function openInsights() {
-  try { await loadInsights(); renderInsights(); }
+  try { await loadInsights(); renderInsights();
+    if (!FC) { fcRender(); await new Promise(r => setTimeout(r, 30)); const t = performance.now(); FC = fcBuild(); FC.ms = performance.now() - t; fcRender(); } }
   catch (e) { document.getElementById('insFind').innerHTML = `<p class="muted">Could not load the history: ${esc(e.message)}</p>`; }
 }
 
