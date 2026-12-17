@@ -272,7 +272,7 @@ main[hidden] { display:none !important; }
       <span class="rng" id="bRange"></span>
     </div>
     <div class="board-wrap"><table class="board" id="board"></table></div>
-    <p class="muted" style="margin-top:4px">Each day, in PMC: <b>Backlog</b> (carried over from earlier flights) · <b>New</b> bookings for the day · <b>Total</b> the flight has to carry · <b>Cap</b> capacity of the day · <b>Over</b> overbooked PMC (in red). In whole pallets. Left of the line is history: what moved against the capacity in force that day. Click a day for details.</p>
+    <p class="muted" style="margin-top:4px">Each day: <b>New</b> bookings for the day (PMC) · <b>Backlog</b> carried over from earlier flights (PMC) · <b>Kg</b> total kilos of new + backlog · <b>Total</b> PMC the flight has to carry · <b>Cap</b> capacity of the day · <b>Over</b> overbooked PMC (in red). Left of the line is history: what moved against the capacity in force that day. Click a day for details.</p>
     <div id="dayDetail" style="margin-top:12px"></div>
   </section>
 
@@ -685,7 +685,7 @@ function rollingMap() {
       const usedCat = catFromUsage(usage[k]), loadCat = addCat(back, usedCat);
       const ev = evalDay(st, d, loadCat), evDay = evalDay(st, d, usedCat);
       map[k] = { used: sumCat(usedCat), usedCat, c: capOn(st, d), backIn: sumCat(back), load: sumCat(loadCat), loadCat,
-                 ev, evDay, backOut: qn ? sumCat(catOfList(qn.back)) : ev.excess };
+                 ev, evDay, backOut: qn ? sumCat(catOfList(qn.back)) : ev.excess, backAwbs: q.back, newAwbs: q.neu };
     }
     // Estable = después del último vuelo que todavía arrastra carga; antes de eso solo hay huecos sueltos.
     const days = []; for (let i = 0; i < ROLL_DAYS; i++) days.push(addDays(TODAY, i));
@@ -831,13 +831,15 @@ function renderBoard() {
         const c = vc ? Math.min(r.c, isFinite(r.ev.spec ? r.ev.spec[vc] : Infinity) && vc !== 'other' ? r.ev.spec[vc] : r.c) : r.c;
         const fs = vc ? (roomFor(st, d, r.loadCat, vc) >= 0.5 - 1e-9 ? { key: 'green', label: `Can book ${CAT_LABEL[vc].toLowerCase()}: ${nf(roomFor(st, d, r.loadCat, vc), 1)} PMC free` } : { key: 'red', label: `No space for ${CAT_LABEL[vc].toLowerCase()}` })
           : flightStatus(r.load, r.c, r.ev.excess, r.ev);
-        const Ti = pal(T), Ni = Math.min(pal(N), Ti), Ri = Ti - Ni, ob = Ti - c;
+        const inCat = a => !vc || catOf(a.product) === vc, kg = r.backAwbs.concat(r.newAwbs).filter(inCat).reduce((t, a) => t + a.kg, 0);
+        const Ti = pal(T), ob = T - c;
         style = `background:${FS_COLOR[fs.key]};border-color:${FS_BORDER[fs.key]}`;
-        inner = `<div class="cl"><span>Backlog</span><b>${Ri}</b></div><div class="cl"><span>New</span><b>${Ni}</b></div>` +
-          `<div class="cl tot"><span>Total</span><b>${Ti}</b></div><div class="cl cap"><span>Cap</span><b>${nf(c, 0)}</b></div>` +
-          `<div class="cl ${ob > 0 ? 'ob' : ''}"><span>Over</span><b>${ob > 0 ? '+' + ob : '0'}</b></div>`;
+        inner = `<div class="cl"><span>New</span><b>${nf(N, 1)}</b></div><div class="cl"><span>Backlog</span><b>${nf(R, 1)}</b></div>` +
+          `<div class="cl"><span>Kg</span><b>${nf(kg)}</b></div>` +
+          `<div class="cl tot"><span>Total</span><b>${nf(T, 1)}</b></div><div class="cl cap"><span>Cap</span><b>${nf(c, 0)}</b></div>` +
+          `<div class="cl ${ob > 0.05 ? 'ob' : ''}"><span>Over</span><b>${ob > 0.05 ? '+' + nf(ob, 1) : '0'}</b></div>`;
         tip = `${st} ${fmtDay(d)}${vc ? ' · ' + CAT_LABEL[vc].toLowerCase() : ''}\n${fs.label}\nB backlog: ${nf(R, 1)} PMC · N new bookings: ${nf(N, 1)} PMC · T total: ${nf(T, 1)} PMC (${Ti} pallets)` +
-          `\nCapacity: ${capText(st, d)}${ob > 0 ? `\nOverbooked: ${ob} PMC` : ''}` + (catLine(r.loadCat, r.ev) ? `\nBy product: ${catLine(r.loadCat, r.ev)}` : '');
+          `\nCapacity: ${capText(st, d)}${ob > 0.05 ? `\nOverbooked: ${nf(ob, 1)} PMC` : ''}` + (catLine(r.loadCat, r.ev) ? `\nBy product: ${catLine(r.loadCat, r.ev)}` : '');
       } else if (r && r.backIn > 0.001) tip += ` · ${nf(r.backIn, 1)} PMC of backlog move to the next flight`;
       html += `<td class="cell ${s.cls} ${tl(d)} ${selectedCell === key ? 'sel' : ''}" ${clickable ? `data-key="${key}"` : ''} style="${style}" title="${esc(tip)}">${inner}</td>`;
     });
@@ -879,10 +881,11 @@ function renderDayDetail(key) {
     note = `Booked for this flight: ${nf(x.booked, 1)} PMC · flew ${nf(x.moved, 1)} PMC` + (x.missed.length ? ` · ${x.missed.length} AWB${x.missed.length === 1 ? '' : 's'} (${nf(x.missedPmc, 1)} PMC) did not fly and became backlog for the next flights.` : '.');
     lists = tbl('Flown', x.flown) + (x.missed.length ? tbl('Did not fly (backlog)', x.missed) : '');
   } else {
-    nums = row('Backlog', x.backlog) + row('New', x.nw) + row('Total', x.total, 'tot') + row('Cap', nf(x.cap, 0)) +
-      row('Over', x.over ? '+' + x.over : '0', x.over ? 'ob' : '');
+    const kgAll = x.r.backAwbs.concat(x.r.newAwbs).reduce((t, a) => t + a.kg, 0), ovr = x.totPmc - x.cap;
+    nums = row('New', nf(x.newPmc, 1)) + row('Backlog', nf(x.backPmc, 1)) + row('Kg', nf(kgAll)) + row('Total PMC', nf(x.totPmc, 1), 'tot') + row('Cap', nf(x.cap, 0)) +
+      row('Over', ovr > 0.05 ? '+' + nf(ovr, 1) : '0', ovr > 0.05 ? 'ob' : '');
     const prev = TODAY < d ? ' from earlier flights' : ' from AWBs that did not fly on their date';
-    note = `Exact PMC: backlog ${nf(x.backPmc, 1)}${prev} + new ${nf(x.newPmc, 1)} = total ${nf(x.totPmc, 1)} (rounded up to ${x.total} pallets). Capacity ${capText(st, d)}.` +
+    note = `Capacity ${capText(st, d)}.` +
       (x.out > 0.001 ? ` ${nf(x.out, 1)} PMC do not fit and carry over to the next flight.` : '');
     const pend = (rollQueues()[iso(d) + '|' + st] || { back: [] }).back;
     lists = tbl('New bookings for this flight', x.list) + (pend.length ? tbl('Backlog: AWBs carried over from earlier flights', pend) : '');
@@ -1192,7 +1195,8 @@ function mailHtml(send, only) {
   const use = {};
   DATA.awbs.forEach(a => { (use[a.flight_date + '|' + a.exit] = use[a.flight_date + '|' + a.exit] || []).push(a); });
   const chip = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
-    return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg</div>`; };
+    return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg<br><span style="color:#5b6577">${esc(inbound(a))}</span></div>`; };
+  const inbound = a => !a.connection || /^directo?$/i.test(a.connection) ? 'Direct (' + esc(a.origin || a.exit) + ')' : a.connection;
   const chipBack = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
     return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg <span style="font-size:9px;color:#5b6577;background:#e6e9ef;border-radius:3px;padding:0 3px">Backlog</span></div>`; };
   function cal(st, name) {
@@ -1205,7 +1209,9 @@ function mailHtml(send, only) {
         if (d < send || d > last) { tds += `<td style="width:14.28%;padding:6px 4px;border:1px solid #eef0f4;background:#fafbfc;vertical-align:top;font:12px Arial,sans-serif;color:#c3c8d2">${d.getDate()}</td>`; continue; }
         const off = isNoFly(d), q = Q[iso(d) + '|' + st] || { back: [], neu: (use[iso(d) + '|' + st] || []) };
         const neu = q.neu.slice().sort((a, b) => b.kg - a.kg), back = [];   // el correo muestra solo las guías reservadas para cada día, sin backlog
+        const dayKg = neu.reduce((t, a) => t + a.kg, 0);
         const body = (off ? '<div style="font-size:11px;color:#8a93a3;margin-top:2px">No flight</div>' : '')
+          + (neu.length ? `<div style="font:700 10.5px Arial,sans-serif;color:#0d1f3c;margin-top:1px">Total ${nf(dayKg)} kg</div>` : '')
           + back.map(chipBack).join('') + neu.map(chip).join('')
           || '<div style="font-size:11px;color:#b0b6c2;margin-top:2px">—</div>';
         const x = off ? null : dayNums(st, d), ln = (k, v, col) => `<tr><td style="padding:0;font:10.5px Arial,sans-serif;color:#5b6577">${k}</td><td style="padding:0;text-align:right;font:700 10.5px Arial,sans-serif;color:${col || '#0d1f3c'}">${v}</td></tr>`;
@@ -1239,7 +1245,7 @@ function mailHtml(send, only) {
     <div style="padding:14px 22px 22px">
       <div style="font:13px Arial,sans-serif;color:#334155">Hi team, these are the AWBs booked on El Al for the next 10 days, exit from ${SN[only]}.</div>
       <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Can sell from: <b>${firstSellText(only)}</b></div>
-      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px">Each day shows the AWBs booked for that flight.</div>${backlog}${cal(only, SN[only] + ' (' + only + ')')}${table}
+      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px">Each day shows the total kilos and the AWBs booked for that flight, with the carrier the cargo arrives on (where to pick it up).</div>${backlog}${cal(only, SN[only] + ' (' + only + ')')}${table}
       <div style="font:11px Arial,sans-serif;color:#8a93a3;margin-top:18px;border-top:1px solid #eef0f4;padding-top:10px">Automatic DATAFORCE report, sent every Thursday. To book or ask questions, contact the El Al team.</div>
     </div></div>`;
 }
