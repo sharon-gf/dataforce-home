@@ -1197,7 +1197,18 @@ function mailHtml(send, only) {
   DATA.awbs.forEach(a => { (use[a.flight_date + '|' + a.exit] = use[a.flight_date + '|' + a.exit] || []).push(a); });
   const chip = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
     return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg<br><span style="color:#5b6577">${esc(inbound(a))}</span></div>`; };
-  const inbound = a => !a.connection || /^directo?$/i.test(a.connection) ? 'Direct' : String(a.connection).split(' ')[0];   // solo la aerolínea, sin la ruta
+  // Transportista del tramo anterior al de LY (donde hay que ir a buscar la carga). T + número = camión.
+  const prevLeg = a => { const L = a.legs || [], i = L.findIndex(l => String(l.carrier || '').toUpperCase() === 'LY'); return i > 0 ? L[i - 1] : null; };
+  const inbound = a => {
+    const p = prevLeg(a), c = p ? String(p.carrier || '').trim() : '';
+    if (!c) return 'Direct';
+    if (/^T\d+$/i.test(c)) {   // camión: "Truck" + nombre corto del transportista (llega en legs[].name cuando la API lo trae)
+      const n = String(p.name || '').replace(/\s*[-/(]\s*T\d+\)?\s*$/i, '').replace(/\b(LLC|INC|CORP|S\.?A\.?S?|LTDA?|CO)\b\.?/gi, '').replace(/\s+/g, ' ').trim();
+      const t = n ? n.split(' ').map(w => w.length <= 3 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ') : '';
+      return t ? 'Truck ' + (t.length > 16 ? t.slice(0, 16).trim() + '…' : t) : 'Truck';
+    }
+    return c.length > 12 ? c.slice(0, 12) + '…' : c;
+  };
   const chipBack = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
     return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg <span style="font-size:9px;color:#5b6577;background:#e6e9ef;border-radius:3px;padding:0 3px">Backlog</span></div>`; };
   function cal(st, name) {
@@ -1231,11 +1242,11 @@ function mailHtml(send, only) {
   let g = '';
   for (let i = 0; i < DAYS; i++) { const d = addDays(send, i);
     STATIONS.filter(st => st === only).forEach(st => (use[iso(d) + '|' + st] || []).slice().sort((a, b) => b.kg - a.kg).forEach((a, j) => {
-      g += `<tr><td style="${td}">${j === 0 ? `<b>${fmtDay(d)}</b>` : ''}</td><td style="${td}">${st}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${esc(a.origin)}</td>
+      g += `<tr><td style="${td}"><b>${fmtDay(d)}</b></td><td style="${td}">${st}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${esc(a.origin)}</td><td style="${td}">${esc(inbound(a))}</td><td style="${td};white-space:nowrap">${prevLeg(a) && prevLeg(a).date ? fmtDay(parseISO(prevLeg(a).date)) : '—'}</td>
         <td style="${td}"><span style="display:inline-block;width:4px;height:12px;background:${(MAIL_PC[a.product] || MAIL_PC.otros).bar};vertical-align:-2px;margin-right:6px"></span>${PRODUCT_LABEL[a.product] || esc(a.product)}</td><td style="${td};text-align:right">${nf(a.kg)}</td></tr>`; })); }
   const th = (t, r) => `<th style="padding:7px 10px;background:#0d1f3c;color:#fff;text-align:${r ? 'right' : 'left'};font-weight:700">${t}</th>`;
   const table = g ? `<div style="margin:22px 0 6px;font:700 15px Arial,sans-serif;color:#0d1f3c">Booked AWBs</div>
-    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Day')}${th('Exit')}${th('AWB')}${th('Origin')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${g}</tbody></table>`
+    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Day')}${th('Exit')}${th('AWB')}${th('Origin')}${th('Carrier')}${th('Arrives')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${g}</tbody></table>`
     : '<p style="font:13px Arial,sans-serif;color:#5b6577;margin-top:16px">No AWBs booked for these days.</p>';
   const pend = [];
   const backlog = pend.length ? `<div style="margin:16px 0 4px;font:700 14px Arial,sans-serif;color:#0d1f3c">Not flown yet from earlier flights (${pend.length} AWBs · ${nf(pend.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</div>
