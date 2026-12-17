@@ -675,17 +675,17 @@ function isPendingPast(a) {
   return a.status !== 'FLOWN' && d < TODAY && d >= addDays(TODAY, -BACKLOG_LOOKBACK);
 }
 function rollingMap() {
-  const usage = usageMap(), map = {}, first = {}, gaps = {};
+  // El backlog se arrastra por guías completas (las mismas que lista el detalle del día), no por fracciones de pallet
+  const usage = usageMap(), map = {}, first = {}, gaps = {}, Q = rollQueues();
+  const catOfList = l => { const c = zeroCat(); l.forEach(a => { c[catOf(a.product)] += pmcOf(a); }); return c; };
   STATIONS.forEach(st => {
-    let back = zeroCat();
-    DATA.awbs.filter(a => a.exit === st && isPendingPast(a)).forEach(a => { back[catOf(a.product)] += pmcOf(a); });
     for (let i = 0; i < ROLL_DAYS; i++) {
-      const d = addDays(TODAY, i), k = iso(d) + '|' + st;
+      const d = addDays(TODAY, i), k = iso(d) + '|' + st, q = Q[k], qn = Q[iso(addDays(d, 1)) + '|' + st];
+      const back = catOfList(q.back);
       const usedCat = catFromUsage(usage[k]), loadCat = addCat(back, usedCat);
       const ev = evalDay(st, d, loadCat), evDay = evalDay(st, d, usedCat);
       map[k] = { used: sumCat(usedCat), usedCat, c: capOn(st, d), backIn: sumCat(back), load: sumCat(loadCat), loadCat,
-                 ev, evDay, backOut: ev.excess };
-      back = ev.over;
+                 ev, evDay, backOut: qn ? sumCat(catOfList(qn.back)) : ev.excess };
     }
     // Estable = después del último vuelo que todavía arrastra carga; antes de eso solo hay huecos sueltos.
     const days = []; for (let i = 0; i < ROLL_DAYS; i++) days.push(addDays(TODAY, i));
@@ -1204,7 +1204,7 @@ function mailHtml(send, only) {
         const d = addDays(w, i);
         if (d < send || d > last) { tds += `<td style="width:14.28%;padding:6px 4px;border:1px solid #eef0f4;background:#fafbfc;vertical-align:top;font:12px Arial,sans-serif;color:#c3c8d2">${d.getDate()}</td>`; continue; }
         const off = isNoFly(d), q = Q[iso(d) + '|' + st] || { back: [], neu: (use[iso(d) + '|' + st] || []) };
-        const neu = q.neu.slice().sort((a, b) => b.kg - a.kg), back = off ? [] : q.back;
+        const neu = q.neu.slice().sort((a, b) => b.kg - a.kg), back = [];   // el correo muestra solo las guías reservadas para cada día, sin backlog
         const body = (off ? '<div style="font-size:11px;color:#8a93a3;margin-top:2px">No flight</div>' : '')
           + back.map(chipBack).join('') + neu.map(chip).join('')
           || '<div style="font-size:11px;color:#b0b6c2;margin-top:2px">—</div>';
@@ -1239,7 +1239,7 @@ function mailHtml(send, only) {
     <div style="padding:14px 22px 22px">
       <div style="font:13px Arial,sans-serif;color:#334155">Hi team, these are the AWBs booked on El Al for the next 10 days, exit from ${SN[only]}.</div>
       <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Can sell from: <b>${firstSellText(only)}</b></div>
-      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px">Each day shows all the AWBs for that flight: the ones booked for the day and the ones carried over from earlier flights (<span style="font-size:9px;color:#5b6577;background:#e6e9ef;border-radius:3px;padding:0 3px">Backlog</span>).</div>${backlog}${cal(only, SN[only] + ' (' + only + ')')}${table}
+      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px">Each day shows the AWBs booked for that flight.</div>${backlog}${cal(only, SN[only] + ' (' + only + ')')}${table}
       <div style="font:11px Arial,sans-serif;color:#8a93a3;margin-top:18px;border-top:1px solid #eef0f4;padding-top:10px">Automatic DATAFORCE report, sent every Thursday. To book or ask questions, contact the El Al team.</div>
     </div></div>`;
 }
