@@ -1216,6 +1216,13 @@ function mailHtml(send, only) {
     const both = p && s1 === 'FLOWN' && s2 === 'FLOWN', st = both ? ';color:#0b7a1f;font-weight:700' : '';
     return `<td style="${td};white-space:nowrap${st}">${p ? (FIRST_LEG_LABEL[s1] || esc(s1 || '—')) : '—'}</td><td style="${td};white-space:nowrap${st}">${FIRST_LEG_LABEL[s2] || esc(s2 || '—')}</td>`;
   };
+  // Fila en rojo: llega hoy y sigue Booked/Booked, o ya llegó (Flown/In warehouse) y lleva más de 3 días esperando
+  const lateRow = a => {
+    const p = prevLeg(a); if (!p) return false;
+    const s1 = String(p.status || '').toUpperCase(), s2 = String(a.status || '').toUpperCase(), t = transitDays(a);
+    if (s1 === 'BOOKED' && s2 === 'BOOKED' && p.date === iso(TODAY)) return true;
+    return s1 === 'FLOWN' && s2 === 'WHR' && typeof t === 'number' && t > 3;
+  };
   const inbound = a => {
     const p = prevLeg(a), c = p ? String(p.carrier || '').trim() : '';
     if (!c) return 'Direct';
@@ -1259,7 +1266,7 @@ function mailHtml(send, only) {
   let g = '';
   for (let i = 0; i < DAYS; i++) { const d = addDays(send, i);
     STATIONS.filter(st => st === only).forEach(st => (use[iso(d) + '|' + st] || []).slice().sort((a, b) => b.kg - a.kg).forEach((a, j) => {
-      g += `<tr><td style="${td};white-space:nowrap"><b>${fmtDay(d)}</b></td><td style="${td}">${st}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${esc(a.origin)}</td><td style="${td}">${esc(inbound(a))}</td><td style="${td};white-space:nowrap">${prevLeg(a) && prevLeg(a).date ? fmtDay(parseISO(prevLeg(a).date)) : '—'}</td><td style="${td};text-align:right">${transitDays(a)}</td>${legCells(a)}
+      g += `<tr${lateRow(a) ? ' bgcolor="#fde2e2" style="background:#fde2e2"' : ''}><td style="${td};white-space:nowrap"><b>${fmtDay(d)}</b></td><td style="${td}">${st}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${esc(a.origin)}</td><td style="${td}">${esc(inbound(a))}</td><td style="${td};white-space:nowrap">${prevLeg(a) && prevLeg(a).date ? fmtDay(parseISO(prevLeg(a).date)) : '—'}</td><td style="${td};text-align:right">${transitDays(a)}</td>${legCells(a)}
         <td style="${td};white-space:nowrap"><span style="display:inline-block;width:4px;height:12px;background:${(MAIL_PC[a.product] || MAIL_PC.otros).bar};vertical-align:-2px;margin-right:6px"></span>${PRODUCT_LABEL[a.product] || esc(a.product)}</td><td style="${td};text-align:right">${nf(a.kg)}</td></tr>`; })); }
   const th = (t, r) => `<th style="padding:7px 10px;background:#0d1f3c;color:#fff;text-align:${r ? 'right' : 'left'};font-weight:700">${t}</th>`;
   const table = g ? `<div style="margin:22px 0 6px;font:700 15px Arial,sans-serif;color:#0d1f3c">Booked AWBs</div>
