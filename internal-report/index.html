@@ -761,29 +761,30 @@
   .gf-kpi.neg b { color:#b42318; } .gf-kpi.pos b { color:var(--green); }
   .gf-card { border:1px solid var(--border); border-radius:8px; padding:14px 16px; margin-bottom:12px; break-inside:avoid; }
   .gf-card h2 { font-size:14.5px; color:#003b71; margin-bottom:2px; } .gf-card h2 small { font-weight:500; color:var(--text3); font-size:11.5px; }
-  .gf-card .sub { color:var(--text2); font-size:11.5px; margin-bottom:8px; }
+  .gf-card .sub { color:#9aa6b8; font-size:11.5px; margin-bottom:8px; }
   .gf-two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .gf-legend { display:flex; gap:14px; font-size:11px; color:var(--text2); margin:2px 0 4px; } .gf-legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
   .gf-chart { width:100%; height:auto; display:block; }
+  .gf-chart + .gf-wrap { margin-top:22px; border-top:1px solid #edf0f5; padding-top:4px; }
   .gf-chart text { font-family:Inter,sans-serif; font-size:10.5px; fill:#6b7a90; } .gf-chart .val { fill:#0d1f3c; font-weight:600; font-size:10px; }
   .gf-chart .grid { stroke:#edf0f5; } .gf-chart .zero { stroke:#9aa6b8; }
   .gf-wrap { overflow-x:auto; }
-  .gf-t { width:100%; border-collapse:collapse; font-size:11.5px; font-variant-numeric:tabular-nums; }
-  .gf-t th { background:none !important; text-align:right; font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--text3); padding:0 7px 6px; border-bottom:2px solid #003b71; white-space:nowrap; }
-  .gf-t th:first-child, .gf-t td:first-child { text-align:left; }
-  .gf-t td { text-align:right; padding:5px 7px; border-bottom:1px solid #edf0f5; white-space:nowrap; }
+  .gf-t { width:100%; table-layout:fixed; border-collapse:collapse; font-size:11.5px; font-variant-numeric:tabular-nums; }
+  .gf-t th { background:none !important; text-align:right; font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--text3); padding:10px 8px 6px; border-bottom:2px solid #003b71; white-space:nowrap; }
+  .gf-t th:first-child, .gf-t td:first-child { text-align:left; width:24%; white-space:normal; }
+  .gf-t td { text-align:right; padding:6px 8px; border-bottom:1px solid #edf0f5; white-space:nowrap; }
   .gf-t tr.grp td { background:#eef4fa; font-weight:700; color:#003b71; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; }
   .gf-t tr.tot td { font-weight:700; border-top:1.5px solid #003b71; }
   .gf-t td.neg { color:#b42318; } .gf-t td.cur, .gf-t th.cur { background:#eef3fb; } .gf-t td.mut { color:var(--text3); }
   .gf-t td.up { color:#b42318; font-weight:600; } .gf-t td.down { color:var(--green); font-weight:600; }
   .gf-t tr.alert td:first-child { box-shadow:inset 3px 0 0 #e8590c; }
-  .gf-t small { display:block; color:var(--text3); font-size:10px; }
+  .gf-t small { display:block; color:#a9b3c2; font-size:9px; }
   .gf-proj { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
   .gf-proj div { background:#f7f9fc; border:1px solid var(--border); border-radius:8px; padding:10px 12px; }
   .gf-proj span { font-size:10.5px; color:var(--text3); text-transform:uppercase; letter-spacing:.04em; font-weight:700; } .gf-proj b { display:block; font-size:19px; margin-top:2px; }
-  .gf-proj small { color:var(--text2); font-size:11px; }
-  .gf-hl ul { margin:4px 0 0 18px; display:grid; gap:5px; font-size:12.5px; color:var(--text1); }
-  .gf-hl textarea { width:100%; min-height:90px; border:1px solid var(--border); border-radius:6px; padding:8px 10px; font:inherit; font-size:12.5px; margin-top:10px; resize:vertical; }
+  .gf-proj small { color:#9aa6b8; font-size:11px; }
+  .gf-hl ul { margin:4px 0 0 18px; display:grid; gap:5px; font-size:12.5px; color:#8391a8; }
+  .gf-hl textarea { width:100%; min-height:90px; border:1px solid var(--border); border-radius:6px; padding:8px 10px; font:inherit; font-size:12.5px; color:#8391a8; margin-top:10px; resize:vertical; }
   .gf-hl .row { display:flex; gap:8px; align-items:center; margin-top:6px; } .gf-hl .row span { color:var(--text3); font-size:11px; }
   .gf-printing textarea, .gf-printing .gf-hl .row { display:none; }
   .gf-empty { text-align:center; padding:40px 20px; color:var(--text2); font-size:13px; }
@@ -1450,8 +1451,8 @@ const GF_GROUP = { "labor cost": "Personal", "housing expenses": "Oficina", "it 
   "sales & marketing expenses": "Viajes", "general expenses": "Gastos generales", "depreciation and amortization": "Depreciación", "marketing expenses": "Marketing" };
 let gf = null, gfSeq = 0, gfUpto = null;
 
-function gfMm(v, dec = 2) { if (v === null || v === undefined || Number.isNaN(v)) return "–"; const t = sclN(Math.abs(v) / 1e6, dec); return v < -0.5 ? `(${t})` : t; }
-function gfK(v) { if (!v) return "–"; const t = sclN(Math.abs(v) / 1000, 1); return v < 0 ? `(${t})` : t; }
+function gfMm(v, dec = 0) { if (v === null || v === undefined || Number.isNaN(v)) return "–"; const t = sclN(Math.abs(v) / 1000, dec); return v < -0.5 ? `(${t})` : t; }
+function gfK(v) { if (!v) return "–"; const t = sclN(Math.abs(v) / 1000, 0); return v < -500 ? `(${t})` : t; }
 function gfPct(a, b, dec = 1) { return b ? a / b * 100 : null; }
 function gfMonthLbl(m, long = false) { const [y, mm] = m.split("-").map(Number); return `${(long ? GF_MES_L : GF_MES)[mm - 1]}${long ? ` ${y}` : ""}`; }
 function gfSum(v, n) { return v.slice(0, n + 1).reduce((a, b) => a + b, 0); }
@@ -1492,7 +1493,7 @@ function gfBars(labels, series, opts = {}) {
   const ticks = sclNiceTicks(Math.max(Math.abs(max), Math.abs(min)));
   const step = (W - L - R) / labels.length, bw = Math.min(16, step * 0.8 / series.length);
   let g = ticks.flatMap(t => [t, -t]).filter((t, i, a) => a.indexOf(t) === i && t <= max * 1.001 && t >= min * 1.001)
-    .map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${L - 6}" y="${y(t) + 3.5}" text-anchor="end">${opts.fmt ? opts.fmt(t) : sclN(t / 1e6, 1)}</text>`).join("");
+    .map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${L - 6}" y="${y(t) + 3.5}" text-anchor="end">${opts.fmt ? opts.fmt(t) : sclN(t / 1000, 0)}</text>`).join("");
   g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" class="zero"/>`;
   labels.forEach((lab, i) => {
     const x0 = L + i * step + (step - bw * series.length) / 2;
@@ -1579,7 +1580,7 @@ function gfProjection(m, n) {
   const need = t => Math.max(0, (t / 100 * R - P) / (1 - t / 100));
   return `<div class="gf-card"><h2>Proyección al cierre de ${gf.data.year} <small>· si los ${left} meses que faltan son como el promedio de los últimos ${last3}</small></h2>
     <div class="gf-proj">
-      <div><span>Ingresos proyectados</span><b>${gfMm(R)}</b><small>MM MXN</small></div>
+      <div><span>Ingresos proyectados</span><b>${gfMm(R)}</b><small>miles de MXN</small></div>
       <div><span>Resultado sin T/C proyectado</span><b class="${P < 0 ? "t-neg" : ""}">${gfMm(P)}</b><small>margen ${sclN(gfPct(P, R), 1)} %</small></div>
       <div><span>Para cerrar en 0 %</span><b>${gfMm(need(0))}</b><small>más de factura de servicios en ${left === 1 ? "el mes" : `los ${left} meses`} que ${left === 1 ? "falta" : "faltan"}${left > 1 ? ` (${gfMm(need(0) / left)} por mes)` : ""}</small></div>
       <div><span>Para cerrar en ${GF_TARGET} %</span><b>${gfMm(need(GF_TARGET))}</b><small>más de factura de servicios${left > 1 ? ` (${gfMm(need(GF_TARGET) / left)} por mes)` : ""}</small></div>
@@ -1590,10 +1591,10 @@ function gfHighlights(m, n) {
   const mon = gf.data.months[n], out = [];
   const mg = gfPct(gfSum(m.gross, n), gfSum(m.inc, n)), ms = gfPct(gfSum(m.sinTc, n), gfSum(m.inc, n)), mm = gfPct(m.sinTc[n], m.inc[n]);
   out.push(`Margen operacional acumulado ${sclN(mg, 2)} % de los ingresos; sin efecto T/C el resultado es ${sclN(ms, 2)} % (meta ${GF_TARGET}–7 %).`);
-  out.push(`${GF_MES_L[n]}: resultado sin T/C de ${gfMm(m.sinTc[n])} MM, margen ${sclN(mm, 1)} % ${n ? `(${GF_MES_L[n - 1]}: ${sclN(gfPct(m.sinTc[n - 1], m.inc[n - 1]), 1)} %)` : ""}.`);
-  out.push(`Ingresos administrativos (factura de servicios) de ${gfMm(m.adm[n])} MM en ${GF_MES_L[n].toLowerCase()}, contra un overhead de ${gfMm(m.opex[n])} MM.`);
+  out.push(`${GF_MES_L[n]}: resultado sin T/C de ${gfMm(m.sinTc[n])} mil, margen ${sclN(mm, 1)} % ${n ? `(${GF_MES_L[n - 1]}: ${sclN(gfPct(m.sinTc[n - 1], m.inc[n - 1]), 1)} %)` : ""}.`);
+  out.push(`Ingresos administrativos (factura de servicios) de ${gfMm(m.adm[n])} mil en ${GF_MES_L[n].toLowerCase()}, contra un overhead de ${gfMm(m.opex[n])} mil.`);
   const fx = gfFx(mon), fxp = n ? gfFx(gf.data.months[n - 1]) : null;
-  out.push(`Efecto del tipo de cambio en ${GF_MES_L[n].toLowerCase()}: ${gfMm(m.tc[n])} MM${fx ? ` · T/C IATA ${sclN(fx, 2)}${fxp ? ` (${fx > fxp ? "sube" : "baja"} desde ${sclN(fxp, 2)})` : ""}` : ""}.`);
+  out.push(`Efecto del tipo de cambio en ${GF_MES_L[n].toLowerCase()}: ${gfMm(m.tc[n])} mil${fx ? ` · T/C IATA ${sclN(fx, 2)}${fxp ? ` (${fx > fxp ? "sube" : "baja"} desde ${sclN(fxp, 2)})` : ""}` : ""}.`);
   const big = m.fixed.map(l => { const avg = gfAvg(l, n); return { l, d: l.values[n] - avg, avg }; })
     .filter(x => x.avg && x.d > 10000 && x.d / Math.abs(x.avg) > 0.25).sort((a, b) => b.d - a.d)[0];
   if (big) out.push(`Costo que más sube vs su promedio: ${GF_ES[big.l.name.toLowerCase()] || big.l.name} (${gfK(big.l.values[n])} k vs ${gfK(big.avg)} k).`);
@@ -1614,7 +1615,7 @@ function renderGf() {
   const inc = gfSum(m.inc, n), pc = v => `${sclN(gfPct(v, inc), 2)} % de los ingresos`;
   const kpi = (label, v, sub, month, cls = "") => `<div class="gf-kpi ${cls}"><span>${label}</span><b>${gfMm(v)}</b><small>${sub}</small><small class="m">${GF_MES[n]}: ${gfMm(month)}</small></div>`;
   const labels = d.months.slice(0, n + 1).map((x, i) => GF_MES[i]);
-  const head = sub => `<header class="gf-head"><div><h1>G-Force México <span>· ${sub}</span></h1><p>Acumulado a ${GF_MES_L[n].toLowerCase()} ${d.year} · millones de pesos mexicanos (MM MXN), negativos entre paréntesis · ${esc(d.company)}</p></div><img src="../airline-reports/img/gsa-force.png" alt="GSA Force"></header>`;
+  const head = sub => `<header class="gf-head"><div><h1>G-Force México <span>· ${sub}</span></h1><p>Acumulado a ${GF_MES_L[n].toLowerCase()} ${d.year} · miles de pesos mexicanos (MXN), negativos entre paréntesis · ${esc(d.company)}</p></div><img src="../airline-reports/img/gsa-force.png" alt="GSA Force"></header>`;
   const fxNow = d.months.slice(0, n + 1).map(gfFx), fxPrev = d.months.slice(0, n + 1).map(x => gfFx(`${d.year - 1}-${x.slice(5)}`));
   const NAVY = "#003b71", SKY = "#7daed3", GREEN = "#2f6fa8", ORANGE = "#7daed3";
   const page1 = `<section class="gf-page">${head("Resultados")}
@@ -1627,18 +1628,18 @@ function renderGf() {
       ${kpi("Resultado con efecto T/C", gfSum(m.net, n), pc(gfSum(m.net, n)), m.net[n], gfSum(m.net, n) < 0 ? "neg" : "pos")}
     </div>
     <div class="gf-two">
-      <div class="gf-card"><h2>Ingresos y costos <small>· MM MXN por mes</small></h2><div class="sub">Casi iguales: la venta de Mercury y UPS se va entera a Miami con la factura de Luis.</div>
+      <div class="gf-card"><h2>Ingresos y costos <small>· miles de MXN por mes</small></h2><div class="sub">Casi iguales: la venta de Mercury y UPS se va entera a Miami con la factura de Luis.</div>
         ${gfBars(labels, [{ name: "Ingresos", values: m.inc.slice(0, n + 1), color: NAVY }, { name: "Costos", values: m.cost.slice(0, n + 1), color: SKY }])}</div>
-      <div class="gf-card"><h2>Margen operacional y overhead <small>· MM MXN por mes</small></h2><div class="sub">Lo que queda después de los costos, contra los gastos fijos de la oficina.</div>
+      <div class="gf-card"><h2>Margen operacional y overhead <small>· miles de MXN por mes</small></h2><div class="sub">Lo que queda después de los costos, contra los gastos fijos de la oficina.</div>
         ${gfBars(labels, [{ name: "Margen operacional", values: m.gross.slice(0, n + 1), color: NAVY }, { name: "Overhead", values: m.opex.slice(0, n + 1), color: ORANGE }])}</div>
     </div>
     <div class="gf-card"><h2>Margen del negocio sin efecto T/C <small>· % de los ingresos de cada mes</small></h2><div class="sub">Las autoridades mexicanas esperan un margen positivo; la meta es ${GF_TARGET}–7 %. Promedio a ${GF_MES_L[n].toLowerCase()}: <b>${sclN(gfPct(gfSum(m.sinTc, n), inc), 2)} %</b>.</div>
       ${gfBars(labels, [{ name: "Margen sin T/C", values: m.sinTc.slice(0, n + 1).map((v, i) => gfPct(v, m.inc[i]) || 0), color: v => (v < 0 ? "#d9a3a0" : GREEN) }], { w: 1100, h: 200, fmt: v => `${sclN(v, Math.abs(v) < 10 ? 1 : 0)} %`, lines: [{ v: GF_TARGET, color: NAVY, label: `meta ${GF_TARGET} %` }] })}
-      <div class="gf-wrap"><table class="gf-t"><thead>${gfHeadRow("MM MXN", n)}</thead><tbody>
+      <div class="gf-wrap"><table class="gf-t"><thead>${gfHeadRow("Miles MXN", n)}</thead><tbody>
         ${gfRow("Ingresos", m.inc, n)}${gfRow("Resultado sin efecto T/C", m.sinTc, n)}
         <tr><td>Margen</td><td class="cur"><b>${sclN(gfPct(gfSum(m.sinTc, n), inc), 1)} %</b></td>${gfCols(n).map(i => { const v = gfPct(m.sinTc[i], m.inc[i]); return `<td class="${v < 0 ? "neg" : ""}">${sclN(v, 1)} %</td>`; }).join("")}</tr>
       </tbody></table></div></div>
-    <div class="gf-card"><h2>Resultados por negocio <small>· MM MXN</small></h2><div class="sub">Mercury y UPS dan cero (lo que se vende es lo que se paga). Lo que deja margen es la comisión de UPS y la factura de servicios a GSA Force (ingresos administrativos).</div>
+    <div class="gf-card"><h2>Resultados por negocio <small>· miles de MXN</small></h2><div class="sub">Mercury y UPS dan cero (lo que se vende es lo que se paga). Lo que deja margen es la comisión de UPS y la factura de servicios a GSA Force (ingresos administrativos).</div>
       <div class="gf-wrap"><table class="gf-t"><thead>${gfHeadRow("", n)}</thead><tbody>
         <tr class="grp"><td colspan="${n + 3}">Mercury (guías 805)</td></tr>${gfRow("Ingresos", m.merInc, n)}${gfRow("Costos", m.merCost, n)}${gfRow("Diferencia", m.merInc.map((v, i) => v - m.merCost[i]), n, { cls: "tot" })}
         <tr class="grp"><td colspan="${n + 3}">UPS</td></tr>${gfRow("Ingresos", m.upsInc, n)}${gfRow("Costos", m.upsCost, n)}${gfRow("Comisión UPS", m.upsCom, n, { cls: "tot" })}
@@ -1651,10 +1652,10 @@ function renderGf() {
     <div class="gf-two">
       <div class="gf-card"><h2>Tipo de cambio IATA <small>· pesos por dólar</small></h2><div class="sub">Si el dólar sube, la deuda en dólares crece en pesos y se ve pérdida.</div>
         ${gfLineChart(labels, [{ name: String(d.year), values: fxNow, color: NAVY }, { name: String(d.year - 1), values: fxPrev, color: "#b8c2d1", dash: true, label: false }])}</div>
-      <div class="gf-card"><h2>Efecto del tipo de cambio en el resultado <small>· MM MXN por mes</small></h2><div class="sub">Diferencias de cambio realizadas y gastos bancarios. Acumulado: <b>${gfMm(gfSum(m.tc, n))}</b> MM.</div>
+      <div class="gf-card"><h2>Efecto del tipo de cambio en el resultado <small>· miles de MXN por mes</small></h2><div class="sub">Diferencias de cambio realizadas y gastos bancarios. Acumulado: <b>${gfMm(gfSum(m.tc, n))}</b> mil MXN.</div>
         ${gfBars(labels, [{ name: "Efecto T/C", values: m.tc.slice(0, n + 1), color: v => (v < 0 ? "#d9a3a0" : GREEN) }])}</div>
     </div>
-    <div class="gf-card"><h2>Cuentas de balance <small>· MM MXN al cierre de cada mes y su equivalente en USD con el T/C IATA del mes</small></h2>
+    <div class="gf-card"><h2>Cuentas de balance <small>· miles de MXN al cierre de cada mes y su equivalente en miles de USD con el T/C IATA del mes</small></h2>
       <div class="sub">La cuenta por pagar intercompañía (cerca de 1 millón de dólares) es la que mueve el resultado cuando cambia el tipo de cambio.</div>${gfBalance(m, n)}</div>
     ${gfProjection(m, n)}
     ${gfHighlights(m, n)}
