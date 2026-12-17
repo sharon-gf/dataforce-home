@@ -54,6 +54,8 @@
   .btn.primary { background:var(--indigo); border-color:var(--indigo); color:#fff; }
   .btn.small { padding:3px 8px; font-size:12px; font-weight:500; }
   .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .test-banner { background:#fde68a; color:#713f12; border:1px solid #f59e0b; border-radius:6px; padding:9px 12px; margin-bottom:12px; font-weight:600; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .test-banner a { color:#713f12; }
   .error { background:var(--red-bg); color:var(--red); border-radius:6px; padding:9px 12px; margin-bottom:12px; }
 
   .layout { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; }
@@ -144,6 +146,7 @@
         <button class="btn primary" type="button" id="newBtn">New invoice</button>
       </div>
     </div>
+    <div class="test-banner" id="testBanner" hidden><span>TEST MODE – nothing here is real. Invoices and vendors saved here stay apart from the real ones.</span><a href="./">Go to the real Vendor Manager</a></div>
     <div class="error" id="errorBox" hidden></div>
 
     <div class="layout" id="layout">
@@ -260,6 +263,8 @@ const STATUS_LABELS = { OPEN: "Open", SENT_TO_PAY: "Sent to pay", PAID: "Paid", 
 const COMPANY_LABELS = { "MERCURY": "Mercury", "GSA FORCE USA": "GSA Force USA", "GSA FORCE MEXICO": "GSA Force Mexico" };
 const DEFAULT_COMPANY = "MERCURY";
 const DEFAULT_TYPE = "AIRLINE";
+// Test mode: open the page with ?test=1. Everything is saved apart from the real invoices.
+const TEST_MODE = new URLSearchParams(window.location.search).get("test") === "1";
 const FIELDS = ["fAwb", "fCompany", "fCarrier", "fType", "fVendor", "fNumber", "fAmount", "fCurrency", "fStatus", "fInvoiceDate", "fReceiptDate", "fDueDate", "fRemark"];
 const state = { user: null, rows: [], companies: ["MERCURY", "GSA FORCE USA", "GSA FORCE MEXICO"], statuses: ["OPEN", "SENT_TO_PAY", "PAID", "NO_PAY"], locked: ["PAID"],
   carriers: [], vendors: [], booking: null, mode: "new", current: null, copyBase: null, editingVendor: null, selected: new Set() };
@@ -283,7 +288,9 @@ function setStatus(text) { $("statusText").textContent = text; }
 function showError(message) { $("errorBox").textContent = message || ""; $("errorBox").hidden = !message; }
 
 async function api(path, params, options) {
-  const qs = new URLSearchParams(Object.assign({ email: state.user.email }, params || {}));
+  // In test mode nothing is saved until the API has confirmed it keeps test data apart
+  if (TEST_MODE && options && options.method && !state.testOk) throw new Error("Test mode is not confirmed by the API: nothing was saved.");
+  const qs = new URLSearchParams(Object.assign({ email: state.user.email }, TEST_MODE ? { test: "true" } : {}, params || {}));
   const response = await fetch(`${API_BASE}/api/vendor_invoices${path}?${qs}`, options || {});
   let data = null;
   try { data = await response.json(); } catch (e) { data = null; }
@@ -306,6 +313,8 @@ async function load() {
   if ($("statusFilter").value) params.status = $("statusFilter").value;
   try {
     const data = await api("", params);
+    if (TEST_MODE && data.test !== true) throw new Error("Test mode is not available in the API yet: nothing was loaded.");
+    state.testOk = TEST_MODE && data.test === true;
     state.rows = data.rows || [];
     state.companies = data.companies || state.companies;
     state.statuses = data.statuses || state.statuses;
@@ -615,6 +624,11 @@ async function saveVendor() {
 
 function initPage() {
   state.user = getDataforceUser();
+  if (TEST_MODE) {
+    $("testBanner").hidden = false;
+    document.title = "TEST - " + document.title;
+    $("newBtn").textContent = "New test invoice";
+  }
   if (state.user) $("userLabel").textContent = state.user.name || state.user.email || "";
   $("searchBtn").addEventListener("click", load);
   $("q").addEventListener("keydown", e => { if (e.key === "Enter") load(); });
