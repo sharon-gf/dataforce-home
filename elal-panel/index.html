@@ -861,6 +861,7 @@ function weightMark(a) {
 
 
 // Tramo de llegada (el anterior al de LY) y su estado
+const FIRST_LEG_LABEL = { BOOKED: 'Booked', WHR: 'In warehouse', IN_ROUTE: 'In route', FLOWN: 'Flown', 'ON-HOLD': 'On hold', 'NO-SHOW': 'No show' };
 const FEED_LABEL = { BOOKED: 'Booked', WHR: 'In warehouse', IN_ROUTE: 'In route', FLOWN: 'Arrived', 'ON-HOLD': 'On hold', 'NO-SHOW': 'No show' };
 function feedLeg(a) { const L = a.legs || [], i = L.findIndex(l => String(l.carrier || '').toUpperCase() === 'LY'); return i > 0 ? L[i - 1] : null; }
 // Días de tránsito = desde que la carga llega a Miami/JFK (tramo anterior a LY) hasta el vuelo de El Al
@@ -1252,11 +1253,11 @@ function mailHtml(send, only) {
   let g = '';
   for (let i = 0; i < DAYS; i++) { const d = addDays(send, i);
     STATIONS.filter(st => st === only).forEach(st => (use[iso(d) + '|' + st] || []).slice().sort((a, b) => b.kg - a.kg).forEach((a, j) => {
-      g += `<tr><td style="${td};white-space:nowrap"><b>${fmtDay(d)}</b></td><td style="${td}">${st}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${esc(a.origin)}</td><td style="${td}">${esc(inbound(a))}</td><td style="${td};white-space:nowrap">${prevLeg(a) && prevLeg(a).date ? fmtDay(parseISO(prevLeg(a).date)) : '—'}</td><td style="${td};text-align:right">${transitDays(a)}</td><td style="${td};white-space:nowrap">${STATUS_LABEL[a.status] || esc(a.status || '')}</td>
+      g += `<tr><td style="${td};white-space:nowrap"><b>${fmtDay(d)}</b></td><td style="${td}">${st}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${esc(a.origin)}</td><td style="${td}">${esc(inbound(a))}</td><td style="${td};white-space:nowrap">${prevLeg(a) && prevLeg(a).date ? fmtDay(parseISO(prevLeg(a).date)) : '—'}</td><td style="${td};text-align:right">${transitDays(a)}</td><td style="${td};white-space:nowrap">${prevLeg(a) ? (FIRST_LEG_LABEL[prevLeg(a).status] || esc(prevLeg(a).status || '—')) : '—'}</td>
         <td style="${td};white-space:nowrap"><span style="display:inline-block;width:4px;height:12px;background:${(MAIL_PC[a.product] || MAIL_PC.otros).bar};vertical-align:-2px;margin-right:6px"></span>${PRODUCT_LABEL[a.product] || esc(a.product)}</td><td style="${td};text-align:right">${nf(a.kg)}</td></tr>`; })); }
   const th = (t, r) => `<th style="padding:7px 10px;background:#0d1f3c;color:#fff;text-align:${r ? 'right' : 'left'};font-weight:700">${t}</th>`;
   const table = g ? `<div style="margin:22px 0 6px;font:700 15px Arial,sans-serif;color:#0d1f3c">Booked AWBs</div>
-    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Day')}${th('Exit')}${th('AWB')}${th('Origin')}${th('Carrier')}${th('Arrival&nbsp;date')}${th('Transit&nbsp;days', 1)}${th('Status')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${g}</tbody></table>`
+    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Day')}${th('Exit')}${th('AWB')}${th('Origin')}${th('Carrier')}${th('Arrival&nbsp;date')}${th('Transit&nbsp;days', 1)}${th('First&nbsp;leg&nbsp;status')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${g}</tbody></table>`
     : '<p style="font:13px Arial,sans-serif;color:#5b6577;margin-top:16px">No AWBs booked for these days.</p>';
   const pend = [];
   const backlog = pend.length ? `<div style="margin:16px 0 4px;font:700 14px Arial,sans-serif;color:#0d1f3c">Not flown yet from earlier flights (${pend.length} AWBs · ${nf(pend.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</div>
