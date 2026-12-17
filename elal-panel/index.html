@@ -353,7 +353,7 @@ main[hidden] { display:none !important; }
   <section class="card">
     <div class="card-hdr">
       <span class="card-title">Sales team email</span>
-      <span class="card-sub">This is how the email the sales team gets on Thursdays will look, with the AWBs for the next 10 days. Preview only: automatic sending is not active yet.</span>
+      <span class="card-sub">This is how the email the sales team gets on Thursdays will look, with the AWBs for the next 10 days. One email per exit (Miami and New York): use the Copy button and paste it into your email. Automatic sending is not active yet.</span>
       <span class="spacer"></span>
       <div class="fld"><label for="mailDay">Send date</label><input id="mailDay" type="date"></div>
     </div>
@@ -1183,7 +1183,8 @@ function searchAwb(q) {
 // ── Correo a vendedores (vista) ─────────────────────────────────────────────
 const MAIL_PC = { berries:{bar:'#7b4fc9',bg:'#efe8fb'}, carne:{bar:'#c8323c',bg:'#fbe4e6'}, salmon:{bar:'#ef7d4f',bg:'#fdebe2'}, otros:{bar:'#3f7fbf',bg:'#e4eef8'} };
 function nextThursday(d) { return addDays(d, (3 - pyWeekday(d) + 7) % 7); }
-function mailHtml(send) {
+function mailHtml(send, only) {
+  const SN = { MIA: 'Miami', JFK: 'New York' };
   const DAYS = 10, last = addDays(send, DAYS - 1);
   const MESES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], d0month = send.getMonth();
   // Igual que el tablero: cada día con sus cifras (Backlog, New, Total, Cap, Over) y todas sus guías: las de backlog que le llegan y las nuevas
@@ -1222,7 +1223,7 @@ function mailHtml(send) {
   const td = 'padding:6px 10px;border-bottom:1px solid #eef0f4';
   let g = '';
   for (let i = 0; i < DAYS; i++) { const d = addDays(send, i);
-    STATIONS.forEach(st => (use[iso(d) + '|' + st] || []).slice().sort((a, b) => b.kg - a.kg).forEach((a, j) => {
+    STATIONS.filter(st => st === only).forEach(st => (use[iso(d) + '|' + st] || []).slice().sort((a, b) => b.kg - a.kg).forEach((a, j) => {
       g += `<tr><td style="${td}">${j === 0 ? `<b>${fmtDay(d)}</b>` : ''}</td><td style="${td}">${st}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${esc(a.origin)}</td>
         <td style="${td}"><span style="display:inline-block;width:4px;height:12px;background:${(MAIL_PC[a.product] || MAIL_PC.otros).bar};vertical-align:-2px;margin-right:6px"></span>${PRODUCT_LABEL[a.product] || esc(a.product)}</td><td style="${td};text-align:right">${nf(a.kg)}</td></tr>`; })); }
   const th = (t, r) => `<th style="padding:7px 10px;background:#0d1f3c;color:#fff;text-align:${r ? 'right' : 'left'};font-weight:700">${t}</th>`;
@@ -1233,18 +1234,33 @@ function mailHtml(send) {
   const backlog = pend.length ? `<div style="margin:16px 0 4px;font:700 14px Arial,sans-serif;color:#0d1f3c">Not flown yet from earlier flights (${pend.length} AWBs · ${nf(pend.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</div>
     <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Booked for')}${th('Exit')}${th('AWB')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${pend.map(a => `<tr><td style="${td}">${fmtDay(parseISO(a.flight_date))}</td><td style="${td}">${a.exit}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${PRODUCT_LABEL[a.product] || esc(a.product)}</td><td style="${td};text-align:right">${nf(a.kg)}</td></tr>`).join('')}</tbody></table>` : '';
   return `<div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #dde0e8;border-radius:8px;overflow:hidden">
-    <div style="background:#0d1f3c;padding:16px 22px"><div style="font:700 18px Arial,sans-serif;color:#fff">El Al · AWBs to fly</div>
+    <div style="background:#0d1f3c;padding:16px 22px"><div style="font:700 18px Arial,sans-serif;color:#fff">El Al · AWBs to fly from ${SN[only]} (${only})</div>
       <div style="font:13px Arial,sans-serif;color:#c9d3e6;margin-top:3px">${fmtDay(send)} to ${fmtDay(last)}</div></div>
     <div style="padding:14px 22px 22px">
-      <div style="font:13px Arial,sans-serif;color:#334155">Hi team, these are the AWBs booked on El Al for the next 10 days, by exit from Miami and New York.</div>
-      <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Can sell from: <b>Miami ${firstSellText('MIA')}</b> · <b>New York ${firstSellText('JFK')}</b></div>
-      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px">Each day shows all the AWBs for that flight: the ones booked for the day and the ones carried over from earlier flights (<span style="font-size:9px;color:#5b6577;background:#e6e9ef;border-radius:3px;padding:0 3px">Backlog</span>).</div>${backlog}${cal('MIA', 'Miami (MIA)')}${cal('JFK', 'New York (JFK)')}${table}
+      <div style="font:13px Arial,sans-serif;color:#334155">Hi team, these are the AWBs booked on El Al for the next 10 days, exit from ${SN[only]}.</div>
+      <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Can sell from: <b>${firstSellText(only)}</b></div>
+      ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px">Each day shows all the AWBs for that flight: the ones booked for the day and the ones carried over from earlier flights (<span style="font-size:9px;color:#5b6577;background:#e6e9ef;border-radius:3px;padding:0 3px">Backlog</span>).</div>${backlog}${cal(only, SN[only] + ' (' + only + ')')}${table}
       <div style="font:11px Arial,sans-serif;color:#8a93a3;margin-top:18px;border-top:1px solid #eef0f4;padding-top:10px">Automatic DATAFORCE report, sent every Thursday. To book or ask questions, contact the El Al team.</div>
     </div></div>`;
 }
 function renderMail() {
   const v = document.getElementById('mailDay').value;
-  document.getElementById('mailOut').innerHTML = mailHtml(v ? parseISO(v) : nextThursday(TODAY));
+  const send = v ? parseISO(v) : nextThursday(TODAY);
+  document.getElementById('mailOut').innerHTML = STATIONS.map(st => `<div class="mail-one">
+    <div style="display:flex;align-items:center;gap:10px;margin:14px 0 8px"><b>Email ${st === 'MIA' ? 'Miami' : 'New York'} (${st})</b>
+      <button class="btn" onclick="copyMail('${st}', this)">Copy ${st} email</button></div>
+    <div id="mail_${st}">${mailHtml(send, st)}</div></div>`).join('');
+}
+// Copia el correo con su formato (para pegar en Gmail/Outlook) y como texto de respaldo
+async function copyMail(st, btn) {
+  const el = document.getElementById('mail_' + st), html = el.innerHTML, txt = el.innerText;
+  try {
+    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([txt], { type: 'text/plain' }) })]);
+    else throw 0;
+  } catch (e) {   // respaldo: seleccionar y copiar
+    const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); sel.removeAllRanges();
+  }
+  const t = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = t; }, 1800);
 }
 // ── Insights: estadística del pasado por día de la semana (pedido de Felipe, 15 dic) ─────────
 // Todo sale de guías reales. Fecha del vuelo = fecha del tramo LY; fecha reservada = FLIGHT_DATE original del tramo.
