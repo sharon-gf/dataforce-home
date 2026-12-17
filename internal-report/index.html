@@ -770,8 +770,8 @@
   .gf-chart .grid { stroke:#edf0f5; } .gf-chart .zero { stroke:#9aa6b8; }
   .gf-wrap { overflow-x:auto; }
   .gf-t { width:100%; table-layout:fixed; border-collapse:collapse; font-size:11.5px; font-variant-numeric:tabular-nums; }
-  .gf-t th { background:none !important; text-align:right; font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--text3); padding:10px 8px 6px; border-bottom:2px solid #003b71; white-space:nowrap; }
-  .gf-t th:first-child, .gf-t td:first-child { text-align:left; width:24%; white-space:normal; }
+  .gf-t th { background:none !important; text-align:right; font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--text3); padding:10px 8px 6px; border-bottom:2px solid #003b71; white-space:normal; vertical-align:bottom; line-height:1.25; }
+  .gf-t th:first-child, .gf-t td:first-child { text-align:left; width:24%; white-space:normal; } .gf-ovh th:first-child, .gf-ovh td:first-child { width:17%; } .gf-ovh svg { max-width:100%; }
   .gf-t td { text-align:right; padding:6px 8px; border-bottom:1px solid #edf0f5; white-space:nowrap; }
   .gf-t tr.grp td { background:#eef4fa; font-weight:700; color:#003b71; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; }
   .gf-t tr.tot td { font-weight:700; border-top:1.5px solid #003b71; }
@@ -1565,12 +1565,12 @@ function gfFixedTable(m, n) {
   });
   const tot = m.opex;
   rows.push(`<tr class="tot"><td>Total overhead</td><td></td><td class="mut">${gfK(gfSum(tot, n - 1) / Math.max(1, n))}</td><td></td><td class="cur">${gfK(gfSum(tot, n))}</td>${gfCols(n).map(i => `<td>${gfK(tot[i])}</td>`).join("")}</tr>`);
-  return `<div class="gf-wrap"><table class="gf-t"><thead><tr><th>Cuenta</th><th style="text-align:left">Tendencia</th><th>Prom. mes<br><small>meses anteriores</small></th><th>${GF_MES[n]} vs prom.</th><th class="cur">Acum.</th>${gfCols(n).map(i => `<th>${GF_MES[i]}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  return `<div class="gf-wrap"><table class="gf-t gf-ovh"><colgroup><col style="width:17%"><col style="width:8%"><col style="width:8%"><col style="width:7%"></colgroup><thead><tr><th>Cuenta</th><th style="text-align:left">Tendencia</th><th>Prom. mes<br><small>meses ant.</small></th><th>${GF_MES[n]} vs prom.</th><th class="cur">Acum.</th>${gfCols(n).map(i => `<th>${GF_MES[i]}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
 
 function gfBalance(m, n) {
   const ms = gf.data.bs_months;
-  const rows = m.bs.map(([label, v]) => `<tr><td>${esc(label)}</td>${gfCols(n).map(i => { const fx = gfFx(ms[i]); return `<td class="${v[i] < -0.5 ? "neg" : ""}">${gfMil(v[i])}${fx ? `<small>USD ${gfMil(v[i] / fx)}</small>` : ""}</td>`; }).join("")}</tr>`).join("");
+  const rows = m.bs.map(([label, v]) => `<tr><td>${esc(label)}</td>${gfCols(n).map(i => { const fx = gfFx(ms[i]); return `<td class="${v[i] < -0.5 ? "neg" : ""}">${gfMm(v[i])}${fx ? `<small>USD ${gfMil(v[i] / fx)}</small>` : ""}</td>`; }).join("")}</tr>`).join("");
   return `<div class="gf-wrap"><table class="gf-t"><thead><tr><th>Al cierre de cada mes</th>${gfCols(n).map(i => `<th>${GF_MES[i]}<br><small>T/C ${gfFx(ms[i]) ? sclN(gfFx(ms[i]), 2) : "–"}</small></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -1657,7 +1657,7 @@ function renderGf() {
       <div class="gf-card"><h2>Efecto del tipo de cambio en el resultado <small>· MM MXN por mes</small></h2><div class="sub">Diferencias de cambio realizadas y gastos bancarios. Acumulado: <b>${gfMm(gfSum(m.tc, n))}</b> MM.</div>
         ${gfBars(labels, [{ name: "Efecto T/C", values: m.tc.slice(0, n + 1), color: v => (v < 0 ? "#d9a3a0" : GREEN) }])}</div>
     </div>
-    <div class="gf-card"><h2>Cuentas de balance <small>· miles de MXN al cierre de cada mes y su equivalente en miles de USD con el T/C IATA del mes</small></h2>
+    <div class="gf-card"><h2>Cuentas de balance <small>· MM MXN al cierre de cada mes y su equivalente en miles de USD con el T/C IATA del mes</small></h2>
       <div class="sub">La cuenta por pagar intercompañía (cerca de 1 millón de dólares) es la que mueve el resultado cuando cambia el tipo de cambio.</div>${gfBalance(m, n)}</div>
     ${gfProjection(m, n)}
     ${gfHighlights(m, n)}
