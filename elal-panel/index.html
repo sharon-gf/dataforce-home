@@ -860,6 +860,15 @@ function weightMark(a) {
 }
 
 
+// Tramo de llegada (el anterior al de LY) y su estado
+const FEED_LABEL = { BOOKED: 'Booked', WHR: 'In warehouse', IN_ROUTE: 'In route', FLOWN: 'Arrived', 'ON-HOLD': 'On hold', 'NO-SHOW': 'No show' };
+function feedLeg(a) { const L = a.legs || [], i = L.findIndex(l => String(l.carrier || '').toUpperCase() === 'LY'); return i > 0 ? L[i - 1] : null; }
+// Días de tránsito = desde que la carga llega a Miami/JFK (tramo anterior a LY) hasta el vuelo de El Al
+function transitDays(a) {
+  const f = feedLeg(a);
+  if (!f || !f.date || !a.flight_date) return '—';
+  return Math.max(0, Math.round((parseISO(a.flight_date) - parseISO(f.date)) / 86400000));
+}
 function renderDayDetail(key) {
   const box = document.getElementById('dayDetail');
   if (!key) { box.innerHTML = ''; return; }
@@ -871,11 +880,12 @@ function renderDayDetail(key) {
   let nums, note, lists;
   const awbRows = l => l.slice().sort((a, b) => b.kg - a.kg).map(a => `<tr>
     <td><a class="awb-link" onclick="openAwbKey('${awbKey(a)}')">${a.pfx}-${esc(a.awb)}</a></td><td>${esc(a.customer)}</td><td>${esc(a.origin)}</td><td>${esc(a.connection)}</td>
+    <td>${feedLeg(a) && feedLeg(a).date ? fmtDay(parseISO(feedLeg(a).date)) : '—'}</td><td>${feedLeg(a) ? (FEED_LABEL[feedLeg(a).status] || esc(feedLeg(a).status || '—')) : 'Direct'}</td><td class="n">${transitDays(a)}</td>
     <td>${PRODUCT_LABEL[a.product]}</td><td class="n">${nf(a.kg)}${weightMark(a)}</td><td class="n">${nf(pmcOf(a),2)}</td>
     <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
-  const totRow = (k, l) => `<tr class="total"><td>${k}</td><td>${l.length} AWB${l.length === 1 ? '' : 's'}</td><td></td><td></td><td></td><td class="n">${nf(l.reduce((t, a) => t + a.kg, 0))}</td><td class="n">${nf(l.reduce((t, a) => t + pmcOf(a), 0), 2)}</td><td></td></tr>`;
+  const totRow = (k, l) => `<tr class="total"><td>${k}</td><td>${l.length} AWB${l.length === 1 ? '' : 's'}</td><td></td><td></td><td></td><td></td><td></td><td></td><td class="n">${nf(l.reduce((t, a) => t + a.kg, 0))}</td><td class="n">${nf(l.reduce((t, a) => t + pmcOf(a), 0), 2)}</td><td></td></tr>`;
   const tbl = (h, l, extra) => `<h4 class="pop-h">${h} (${l.length} AWB${l.length === 1 ? '' : 's'} · ${nf(l.reduce((t, a) => t + a.kg, 0))} kg · ${nf(l.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</h4>` +
-    (l.length ? `<div class="tbl-wrap"><table class="dt"><thead><tr><th>AWB</th><th>Customer</th><th>Origin</th><th>Connection</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th>Status</th></tr></thead><tbody>${awbRows(l)}${totRow('Total', l)}${extra ? totRow(extra[0], extra[1]) : ''}</tbody></table></div>` : '<p class="muted">None.</p>');
+    (l.length ? `<div class="tbl-wrap"><table class="dt"><thead><tr><th>AWB</th><th>Customer</th><th>Origin</th><th>Connection</th><th>Arrives</th><th>Inbound status</th><th class="n">Transit days</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th>Status</th></tr></thead><tbody>${awbRows(l)}${totRow('Total', l)}${extra ? totRow(extra[0], extra[1]) : ''}</tbody></table></div>` : '<p class="muted">None.</p>');
   if (x.past) {
     nums = row('Moved', nf(x.moved, 1)) + row('Cap', nf(x.cap, 0)) +
       row('Diff', `<span style="color:${x.diff > 0.05 ? '#0b7a1f' : x.diff < -0.05 ? '#b42318' : 'inherit'}">${x.diff > 0.05 ? '+' : ''}${nf(x.diff, 1)}</span>`, 'tot');
@@ -1242,11 +1252,11 @@ function mailHtml(send, only) {
   let g = '';
   for (let i = 0; i < DAYS; i++) { const d = addDays(send, i);
     STATIONS.filter(st => st === only).forEach(st => (use[iso(d) + '|' + st] || []).slice().sort((a, b) => b.kg - a.kg).forEach((a, j) => {
-      g += `<tr><td style="${td}"><b>${fmtDay(d)}</b></td><td style="${td}">${st}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${esc(a.origin)}</td><td style="${td}">${esc(inbound(a))}</td><td style="${td};white-space:nowrap">${prevLeg(a) && prevLeg(a).date ? fmtDay(parseISO(prevLeg(a).date)) : '—'}</td>
+      g += `<tr><td style="${td}"><b>${fmtDay(d)}</b></td><td style="${td}">${st}</td><td style="${td};white-space:nowrap">${a.pfx}-${esc(a.awb)}</td><td style="${td}">${esc(a.origin)}</td><td style="${td}">${esc(inbound(a))}</td><td style="${td};white-space:nowrap">${prevLeg(a) && prevLeg(a).date ? fmtDay(parseISO(prevLeg(a).date)) : '—'}</td><td style="${td};text-align:right">${transitDays(a)}</td><td style="${td};white-space:nowrap">${STATUS_LABEL[a.status] || esc(a.status || '')}</td>
         <td style="${td}"><span style="display:inline-block;width:4px;height:12px;background:${(MAIL_PC[a.product] || MAIL_PC.otros).bar};vertical-align:-2px;margin-right:6px"></span>${PRODUCT_LABEL[a.product] || esc(a.product)}</td><td style="${td};text-align:right">${nf(a.kg)}</td></tr>`; })); }
   const th = (t, r) => `<th style="padding:7px 10px;background:#0d1f3c;color:#fff;text-align:${r ? 'right' : 'left'};font-weight:700">${t}</th>`;
   const table = g ? `<div style="margin:22px 0 6px;font:700 15px Arial,sans-serif;color:#0d1f3c">Booked AWBs</div>
-    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Day')}${th('Exit')}${th('AWB')}${th('Origin')}${th('Carrier')}${th('Arrives')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${g}</tbody></table>`
+    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Day')}${th('Exit')}${th('AWB')}${th('Origin')}${th('Carrier')}${th('Arrival date')}${th('Transit days', 1)}${th('Status')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${g}</tbody></table>`
     : '<p style="font:13px Arial,sans-serif;color:#5b6577;margin-top:16px">No AWBs booked for these days.</p>';
   const pend = [];
   const backlog = pend.length ? `<div style="margin:16px 0 4px;font:700 14px Arial,sans-serif;color:#0d1f3c">Not flown yet from earlier flights (${pend.length} AWBs · ${nf(pend.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</div>
