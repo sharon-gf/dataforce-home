@@ -1209,8 +1209,9 @@ function mailHtml(send, only) {
   const Q = rollQueues();
   const use = {};
   DATA.awbs.forEach(a => { (use[a.flight_date + '|' + a.exit] = use[a.flight_date + '|' + a.exit] || []).push(a); });
-  const chip = a => { const c = MAIL_PC[a.product] || MAIL_PC.otros;
-    return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:#0d1f3c;line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg<br><span style="color:#5b6577">${esc(inbound(a))}</span></div>`; };
+  // Días pasados: guías en gris para no confundirlas con las que vienen
+  const chip = (a, past) => { const c = past ? { bg: '#e9ebef', bar: '#aab0bb' } : (MAIL_PC[a.product] || MAIL_PC.otros);
+    return `<div style="margin:3px 0 0;padding:3px 5px;background:${c.bg};border-left:4px solid ${c.bar};font:10.5px Arial,sans-serif;color:${past ? '#8a93a3' : '#0d1f3c'};line-height:1.3;white-space:nowrap;overflow:hidden"><b>${a.pfx}-${esc(a.awb)}</b><br>${nf(a.kg)} kg<br><span style="color:#5b6577">${esc(inbound(a))}</span></div>`; };
   // Transportista del tramo anterior al de LY (donde hay que ir a buscar la carga). T + número = camión.
   const prevLeg = a => { const L = a.legs || [], i = L.findIndex(l => String(l.carrier || '').toUpperCase() === 'LY'); return i > 0 ? L[i - 1] : null; };
   // 1 Leg = tramo de llegada (antes de LY) · 2 Leg = tramo de El Al. Si los dos están volados, ambos en verde.
@@ -1246,16 +1247,20 @@ function mailHtml(send, only) {
       for (let i = 0; i < 7; i++) {
         const d = addDays(w, i);
         if (d < send || d > last) { tds += `<td style="width:14.28%;padding:6px 4px;border:1px solid #eef0f4;background:#fafbfc;vertical-align:top;font:12px Arial,sans-serif;color:#c3c8d2">${d.getDate()}</td>`; continue; }
-        const off = isNoFly(d), q = Q[iso(d) + '|' + st] || { back: [], neu: (use[iso(d) + '|' + st] || []) };
+        const past = d < TODAY, isToday = iso(d) === iso(TODAY), off = isNoFly(d), q = Q[iso(d) + '|' + st] || { back: [], neu: (use[iso(d) + '|' + st] || []) };
         const neu = q.neu.slice().sort((a, b) => b.kg - a.kg), back = [];   // el correo muestra solo las guías reservadas para cada día, sin backlog
         const dayKg = neu.reduce((t, a) => t + a.kg, 0);
         const body = (off ? '<div style="font-size:11px;color:#8a93a3;margin-top:2px">No flight</div>' : '')
-          + (neu.length ? `<div style="font:700 10.5px Arial,sans-serif;color:#0d1f3c;margin-top:1px">Total ${nf(dayKg)} kg</div>` : '')
-          + back.map(chipBack).join('') + neu.map(chip).join('')
+          + (neu.length ? `<div style="font:700 10.5px Arial,sans-serif;color:${past ? "#8a93a3" : "#0d1f3c"};margin-top:1px">Total ${nf(dayKg)} kg</div>` : '')
+          + back.map(chipBack).join('') + neu.map(a => chip(a, past)).join('')
           || '<div style="font-size:11px;color:#b0b6c2;margin-top:2px">—</div>';
         const x = off ? null : dayNums(st, d), ln = (k, v, col) => `<tr><td style="padding:0;font:10.5px Arial,sans-serif;color:#5b6577">${k}</td><td style="padding:0;text-align:right;font:700 10.5px Arial,sans-serif;color:${col || '#0d1f3c'}">${v}</td></tr>`;
         const needTxt = '';   // sin cifras: solo las guías
-        tds += `<td style="width:14.28%;padding:6px 4px;border:1px solid #e3e6ec;background:${off ? '#f1f2f5' : '#fff'};vertical-align:top;font:12px Arial,sans-serif"><div style="font-size:14px;font-weight:700;color:#0d1f3c">${d.getDate()}</div>${needTxt}${body}</td>`;
+        const cellBg = past ? 'background-color:#eceef2;background-image:repeating-linear-gradient(135deg,#eceef2 0 6px,#e1e4ea 6px 12px)' : 'background:' + (off ? '#f1f2f5' : '#fff');
+        const cellBorder = isToday ? 'border:3px solid #1a56db' : 'border:1px solid #e3e6ec';
+        const dayLbl = isToday ? `<span style="font-size:14px;font-weight:700;color:#1a56db">${d.getDate()}</span> <span style="display:inline-block;padding:1px 6px;background:#1a56db;color:#fff;border-radius:8px;font:700 10px Arial,sans-serif;vertical-align:2px">TODAY</span>`
+          : `<span style="font-size:14px;font-weight:700;color:${past ? '#8a93a3' : '#0d1f3c'}">${d.getDate()}</span>`;
+        tds += `<td ${past ? 'bgcolor="#eceef2" ' : ''}style="width:14.28%;padding:6px 4px;${cellBorder};${cellBg};vertical-align:top;font:12px Arial,sans-serif;${past ? 'color:#8a93a3' : ''}"><div>${dayLbl}</div>${needTxt}${body}</td>`;
       }
       rows += `<tr>${tds}</tr>`;
     }
