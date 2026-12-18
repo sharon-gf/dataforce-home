@@ -339,6 +339,11 @@ main[hidden] { display:none !important; }
         <div class="tbl-wrap"><table class="dt" id="rulesTbl"></table></div>
         <button class="btn ghost sm" id="ruleAdd" style="margin-top:6px">+ Add row</button>
       </div>
+      <div style="margin-top:14px">
+        <div class="card-title" style="font-size:12px">Order of the exits</div>
+        <p class="muted" style="margin:3px 0 6px">Order of the rows in the occupancy board (also used in the email and the booking check). Use the arrows and press Save: it applies to everyone.</p>
+        <div id="ordBox" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
       <div style="margin-top:12px; display:flex; gap:10px; align-items:center">
         <button class="btn" id="cfgSave">Save</button>
         <span id="msg"></span>
@@ -467,6 +472,26 @@ function isMark(r) { return r.from === RULES_MARK.from && r.to === RULES_MARK.to
 function normalizeRules(cfg) {
   const rules = cfg.capacity_rules || [];
   cfg.capacity_rules = rules.some(isMark) ? rules.filter(r => !isMark(r)) : JSON.parse(JSON.stringify(RULES_BASE));
+  applyOrder(cfg.station_order);
+}
+// Orden de las salidas guardado en Settings (las que no estén en la lista quedan al final, en su orden de siempre)
+const STATIONS_BASE = STATIONS.slice();
+function applyOrder(order) {
+  const o = (order || []).filter(st => STATIONS_BASE.includes(st));
+  const out = o.concat(STATIONS_BASE.filter(st => !o.includes(st)));
+  STATIONS.splice(0, STATIONS.length, ...out);
+}
+let ORDER_EDIT = [];
+function renderOrder() {
+  const btn = (i, dir, txt, off) => `<button class="btn ghost sm" style="padding:0 6px" ${off ? 'disabled' : ''} onclick="moveOrder(${i},${dir})">${txt}</button>`;
+  document.getElementById('ordBox').innerHTML = ORDER_EDIT.map((st, i) =>
+    `<span style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line,#dde0e8);border-radius:6px;padding:3px 6px;background:#fff">
+      <b style="font-size:12px;color:var(--muted,#5b6577)">${i + 1}.</b> <b>${st}</b> <span class="muted" style="font-size:11px">${stName(st)}</span>
+      ${btn(i, -1, '◀', i === 0)}${btn(i, 1, '▶', i === ORDER_EDIT.length - 1)}</span>`).join('');
+}
+function moveOrder(i, dir) {
+  const j = i + dir; if (j < 0 || j >= ORDER_EDIT.length) return;
+  [ORDER_EDIT[i], ORDER_EDIT[j]] = [ORDER_EDIT[j], ORDER_EDIT[i]]; renderOrder();
 }
 function catOf(product) { return product === 'carne' ? 'carne' : product === 'salmon' ? 'salmon' : 'other'; }
 function zeroCat() { return { carne: 0, salmon: 0, other: 0 }; }
@@ -1056,6 +1081,7 @@ function fillConfig() {
   const off = (CFG.no_flight_weekdays || []).map(Number);
   document.getElementById('wdBox').innerHTML = WEEKDAYS.map((w, i) =>
     `<label><input type="checkbox" value="${i}" ${off.includes(i) ? 'checked' : ''}>${w}</label>`).join('');
+  ORDER_EDIT = STATIONS.slice(); renderOrder();
   const allRules = CFG.capacity_rules || [];
   const current = allRules.filter(r => !r.to);
   RULES_EDIT = JSON.parse(JSON.stringify(current)).map(r => ({ station: r.station, weekdays: r.weekdays, total: +r.other || 0,
@@ -1115,6 +1141,7 @@ async function saveConfig() {
     },
     no_flight_weekdays: [...document.querySelectorAll('#wdBox input:checked')].map(x => Number(x.value)),
     capacity_rules: buildRules(),
+    station_order: ORDER_EDIT.slice(),
   };
   btn.disabled = true; document.getElementById('msg').textContent = 'Saving…';
   try {
