@@ -225,7 +225,7 @@ main[hidden] { display:none !important; }
   <!-- 1. CALCULADORA -->
   <section class="card">
     <details class="awbs" id="calcBox"><summary><span class="card-title">Does this booking fit?</span>
-      <span class="card-sub">Checks whether it fits via Miami and New York on the day you pick and, if not, the first day with space.</span></summary>
+      <span class="card-sub">Checks whether it fits via each exit (Miami, New York, Newark, Paris, London, Los Angeles) on the day you pick and, if not, the first day with space.</span></summary>
     <div class="calc-form" style="margin-top:10px">
       <div class="fld"><label for="cProduct">Product</label>
         <select id="cProduct">
@@ -353,7 +353,7 @@ main[hidden] { display:none !important; }
   <section class="card">
     <div class="card-hdr">
       <span class="card-title">Sales team email</span>
-      <span class="card-sub">This is how the email the sales team gets on Thursdays will look, with the AWBs for this week and next week (Monday to Sunday). One email per exit (Miami and New York): use the Copy button and paste it into your email. Automatic sending is not active yet.</span>
+      <span class="card-sub">This is how the email the sales team gets on Thursdays will look, with the AWBs for this week and next week (Monday to Sunday). One email per exit (Miami and New York, plus Newark, Paris, London or Los Angeles when they have AWBs those weeks): use the Copy button and paste it into your email. Automatic sending is not active yet.</span>
       <span class="spacer"></span>
       <div class="fld"><label for="mailDay">Week of</label><input id="mailDay" type="date"></div>
     </div>
@@ -371,7 +371,7 @@ main[hidden] { display:none !important; }
     </div>
     <div class="ins-ctl">
       <span class="lbl">Exit:</span>
-      <button class="btn ghost sm ins-btn" data-st="MIA">Miami (MIA)</button><button class="btn ghost sm ins-btn" data-st="JFK">New York (JFK)</button>
+      <button class="btn ghost sm ins-btn" data-st="MIA">Miami (MIA)</button><button class="btn ghost sm ins-btn" data-st="JFK">New York (JFK)</button><button class="btn ghost sm ins-btn" data-st="EWR">Newark (EWR)</button><button class="btn ghost sm ins-btn" data-st="CDG">Paris (CDG)</button><button class="btn ghost sm ins-btn" data-st="LHR">London (LHR)</button><button class="btn ghost sm ins-btn" data-st="LAX">Los Angeles (LAX)</button>
       <span class="lbl">Period:</span>
       <button class="btn ghost sm ins-btn" data-p="56">Last 8 weeks</button><button class="btn ghost sm ins-btn" data-p="91">3 months</button><button class="btn ghost sm ins-btn" data-p="182">6 months</button><button class="btn ghost sm ins-btn" data-p="365">12 months</button>
       <span class="lbl" id="insRange"></span>
@@ -410,7 +410,12 @@ main[hidden] { display:none !important; }
 <script src="../permission-guard.js"></script>
 <script>
 const API = "https://dataforce-api-test-911713216717.us-east1.run.app";
-const STATIONS = ["MIA", "JFK"];
+// Salidas El Al hacia TLV. EWR, CDG, LHR y LAX agregadas el 18 dic 2026 con capacidad 0 (se llena en Settings).
+const STATIONS = ["MIA", "JFK", "EWR", "CDG", "LHR", "LAX"];
+const ST_NAME = { MIA: 'Miami', JFK: 'New York', EWR: 'Newark', CDG: 'Paris', LHR: 'London', LAX: 'Los Angeles' };
+const stName = st => ST_NAME[st] || st;
+// El modelo de pronóstico de Insights se entrenó solo con Miami y Nueva York (las otras salidas no tienen historia suficiente)
+const FC_ST = ["MIA", "JFK"];
 const PRODUCT_LABEL = { berries: "Berries", carne: "Meat", salmon: "Salmon", otros: "Other" };
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]; // índice = weekday de Python
 const STATUS_LABEL = { FLOWN: "Flown", BOOKED: "Booked", WHR: "In warehouse", "ON-HOLD": "On hold" };
@@ -762,7 +767,7 @@ function renderRebook() {
   REBOOK_MOVED = movedList(plan);
   document.getElementById('rbSum').innerHTML = STATIONS.map(st => {
     const m = REBOOK_MOVED.filter(x => x.a.exit === st);
-    return `<div class="sum-card" style="cursor:default;border-left-color:var(--navy)"><div class="k">${st === 'MIA' ? 'Miami (MIA)' : 'New York (JFK)'}</div>
+    return `<div class="sum-card" style="cursor:default;border-left-color:var(--navy)"><div class="k">${stName(st)} (${st})</div>
       <div class="v">${m.length} <span style="font-size:12px;font-weight:500">guía${m.length === 1 ? '' : 's'} se moverían</span></div>
       <div class="s">${nf(m.reduce((t, x) => t + pmcOf(x.a), 0), 1)} PMC · se puede vender desde: <b>${firstSellText(st)}</b></div></div>`;
   }).join('');
@@ -842,6 +847,10 @@ function renderBoard() {
         tip = `${st} ${fmtDay(d)}${vc ? ' · ' + CAT_LABEL[vc].toLowerCase() : ''}\n${!vc && ob > 0.05 ? 'Full: ' + nf(ob, 1) + ' PMC move to the next flight' : fs.label}\nB backlog: ${nf(R, 1)} PMC · N new bookings: ${nf(N, 1)} PMC · T total: ${nf(T, 1)} PMC` +
           `\nCapacity: ${capText(st, d)}${ob > 0.05 ? `\nMoves to the next flight: ${nf(ob, 1)} PMC (${outL ? outL.length + ' AWBs' : ''})` : ''}${ob > 0.05 && empty > 0.05 ? `\n${nf(empty, 1)} PMC stay empty: no other whole AWB fits` : ''}` + (catLine(r.loadCat, r.ev) ? `\nBy product: ${catLine(r.loadCat, r.ev)}` : '');
       } else if (r && r.backIn > 0.001) tip += ` · ${nf(r.backIn, 1)} PMC of backlog move to the next flight`;
+      // Salida sin capacidad cargada y sin guías ese día (EWR, CDG, LHR, LAX por ahora): gris neutro, ni verde ni rojo
+      if (s.cls === 'day' && capOn(st, d) === 0 && !DATA.awbs.some(a => a.exit === st && a.flight_date === iso(d)) && !(r && (r.backIn > 0.001 || r.used > 0.001))) {
+        style = 'background:#f4f5f7;border-color:#dde0e6;color:#9aa1ad'; tip = `${st} ${fmtDay(d)}: no capacity set yet (Settings) and no AWBs`;
+      }
       html += `<td class="cell ${s.cls} ${tl(d)} ${selectedCell === key ? 'sel' : ''}" ${clickable ? `data-key="${key}"` : ''} style="${style}" title="${esc(tip)}">${inner}</td>`;
     });
     html += '</tr>';
@@ -864,7 +873,7 @@ function weightMark(a) {
 const FIRST_LEG_LABEL = { BOOKED: 'Booked', WHR: 'In warehouse', IN_ROUTE: 'In route', FLOWN: 'Flown', 'ON-HOLD': 'On hold', 'NO-SHOW': 'No show' };
 const FEED_LABEL = { BOOKED: 'Booked', WHR: 'In warehouse', IN_ROUTE: 'In route', FLOWN: 'Arrived', 'ON-HOLD': 'On hold', 'NO-SHOW': 'No show' };
 function feedLeg(a) { const L = a.legs || [], i = L.findIndex(l => String(l.carrier || '').toUpperCase() === 'LY'); return i > 0 ? L[i - 1] : null; }
-// Días de tránsito = desde que la carga llega a Miami/JFK (tramo anterior a LY) hasta el vuelo de El Al
+// Días de tránsito = desde que la carga llega a la salida (MIA, JFK, etc.) (tramo anterior a LY) hasta el vuelo de El Al
 function arrivalDay(a) { const f = feedLeg(a); return a.arrival_date || (f && f.date) || null; }
 // Llegada a MIA/JFK con hora (ETA de CargoSystem, si la API la trae)
 function arrivalText(a) { const d = arrivalDay(a); return d ? fmtDay(parseISO(d)) + (a.arrival_time ? ' ' + a.arrival_time : '') : '—'; }
@@ -879,7 +888,7 @@ function renderDayDetail(key) {
   const [day, st] = key.split('|');
   const d = parseISO(day), x = dayNums(st, d);
   if (!x) { box.innerHTML = ''; return; }
-  const title = `<div class="dd-title">${st === 'MIA' ? 'Miami' : 'New York'} · ${fmtDay(d)}${x.past ? ' <span class="muted" style="font-weight:400;font-size:12px">(history)</span>' : ''}</div>`;
+  const title = `<div class="dd-title">${stName(st)} · ${fmtDay(d)}${x.past ? ' <span class="muted" style="font-weight:400;font-size:12px">(history)</span>' : ''}</div>`;
   const row = (k, v, cls = '') => `<div class="dd-row ${cls}"><span>${k}</span><b>${v}</b></div>`;
   let nums, note, lists;
   const awbRows = l => l.slice().sort((a, b) => b.kg - a.kg).map(a => `<tr>
@@ -1140,7 +1149,7 @@ function summaryGroups(day) {
   g.push({ key: 'arrTlv', k: 'Arrived in Tel Aviv', color: 'var(--navy)', note: 'flew the day before',
     list: DATA.awbs.filter(a => a.flight_date === prev && a.status === 'FLOWN') });
   if (hasLegs) {
-    g.push({ key: 'arrUs', k: 'Arrived in Miami / New York', color: '#3f7fbf', note: "that day's connecting flight",
+    g.push({ key: 'arrUs', k: 'Arrived at the exit airport', color: '#3f7fbf', note: "that day's connecting flight",
       list: DATA.awbs.filter(a => (a.legs || []).some(l => l.carrier !== 'LY' && l.des === a.exit && l.date === d && ['FLOWN','IN_ROUTE'].includes(l.status))) });
   }
   if (hasCreated) {
@@ -1157,7 +1166,7 @@ function openSummary(day) {
   const cards = g.map(x => `<button class="sum-card${x.key === SUM_SEL ? ' on' : ''}" style="border-left-color:${x.color}" onclick="SUM_SEL='${x.key}';openSummary()">
       <div class="k">${x.k}</div><div class="v">${x.list.length} <span style="font-size:12px;font-weight:500">AWB${x.list.length === 1 ? '' : 's'}</span></div>
       <div class="s">${nf(x.list.reduce((t, a) => t + a.kg, 0))} kg${x.note ? ' · ' + x.note : ''}</div></button>`).join('');
-  const note = hasLegs ? '' : '<div class="sum-note">Arrivals in Miami / New York and new bookings appear once the new API version is published.</div>';
+  const note = hasLegs ? '' : '<div class="sum-note">Arrivals at the exit airport and new bookings appear once the new API version is published.</div>';
   document.getElementById('popTitle').textContent = `Daily summary · ${fmtDay(SUM_DAY)}`;
   document.getElementById('popSub').innerHTML = `<label class="muted" style="font-size:11px">Show another day <input type="date" id="sumDay" value="${iso(SUM_DAY)}" onchange="openSummary(parseISO(this.value))"></label>`;
   document.getElementById('popBody').innerHTML = `<div class="sum-cards">${cards}</div>${note}
@@ -1202,7 +1211,7 @@ function searchAwb(q) {
 const MAIL_PC = { berries:{bar:'#7b4fc9',bg:'#efe8fb'}, carne:{bar:'#c8323c',bg:'#fbe4e6'}, salmon:{bar:'#ef7d4f',bg:'#fdebe2'}, otros:{bar:'#3f7fbf',bg:'#e4eef8'} };
 function nextThursday(d) { return addDays(d, (3 - pyWeekday(d) + 7) % 7); }
 function mailHtml(send, only) {
-  const SN = { MIA: 'Miami', JFK: 'New York' };
+  const SN = ST_NAME;
   const DAYS = 14, last = addDays(send, DAYS - 1);   // esta semana y la siguiente (lunes a domingo)
   const MESES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], d0month = send.getMonth();
   // Igual que el tablero: cada día con sus cifras (Backlog, New, Total, Cap, Over) y todas sus guías: las de backlog que le llegan y las nuevas
@@ -1296,8 +1305,10 @@ function mailHtml(send, only) {
 function renderMail() {
   const v = document.getElementById('mailDay').value;
   const send = mondayOf(v ? parseISO(v) : TODAY);
-  document.getElementById('mailOut').innerHTML = STATIONS.map(st => `<div class="mail-one">
-    <div style="display:flex;align-items:center;gap:10px;margin:14px 0 8px"><b>Email ${st === 'MIA' ? 'Miami' : 'New York'} (${st})</b>
+  // Miami y Nueva York siempre; las otras salidas solo si tienen guías esas dos semanas
+  const last = addDays(send, 13), inWin = st => DATA.awbs.some(a => a.exit === st && a.flight_date >= iso(send) && a.flight_date <= iso(last));
+  document.getElementById('mailOut').innerHTML = STATIONS.filter(st => FC_ST.includes(st) || inWin(st)).map(st => `<div class="mail-one">
+    <div style="display:flex;align-items:center;gap:10px;margin:14px 0 8px"><b>Email ${stName(st)} (${st})</b>
       <button class="btn" onclick="copyMail('${st}', this)">Copy ${st} email</button></div>
     <div id="mail_${st}">${mailHtml(send, st)}</div></div>`).join('');
 }
@@ -1364,7 +1375,7 @@ function insStats(days) {
   });
 }
 function insFindings(st, stats, days, from) {
-  const out = [], name = st === 'MIA' ? 'Miami' : 'New York', ok = stats.filter(r => r.sched && r.n >= 6);
+  const out = [], name = stName(st), ok = stats.filter(r => r.sched && r.n >= 6);
   // Capacidad no usada en el período, en dólares de ganancia GSA (ganancia media por PMC volado en los 12 meses)
   const flown = INS_AWBS.filter(a => a.status === 'FLOWN'), pm = flown.reduce((t, a) => t + pmcOf(a), 0);
   const margin = pm > 0 ? flown.reduce((t, a) => t + (+a.gsa_profit || 0), 0) / pm : 0;
@@ -1541,10 +1552,10 @@ function fcBuild() {
   const rowsH = {};
   for (let h = 1; h <= 21; h++) {
     rowsH[h] = [];
-    for (const st of STATIONS) for (let x = START; x < T; x++) if (isFlight(x)) { const r = feats(st, x, x - h); r.h = h; r.y = Y[st][x]; rowsH[h].push(r); }
+    for (const st of FC_ST) for (let x = START; x < T; x++) if (isFlight(x)) { const r = feats(st, x, x - h); r.h = h; r.y = Y[st][x]; rowsH[h].push(r); }
   }
   function model(tr) {
-    const F = {}; STATIONS.forEach(s => { let a = 0, b = 0; tr.forEach(r => { if (r.st === s) { a += Math.min(r.B, r.y); b += r.y; } }); F[s] = Math.min(1, a / Math.max(1e-9, b)); });
+    const F = {}; FC_ST.forEach(s => { let a = 0, b = 0; tr.forEach(r => { if (r.st === s) { a += Math.min(r.B, r.y); b += r.y; } }); F[s] = Math.min(1, a / Math.max(1e-9, b)); });
     const nm = k => { const v = tr.map(r => r[k]).filter(v => v === v); return v.length ? mean(v) : 0; }, mu = { ma4: nm('ma4'), lvl: nm('lvl') };
     const des = r => { const rem = 1 - F[r.st], ma = r.ma4 === r.ma4 ? r.ma4 : mu.ma4, lv = r.lvl === r.lvl ? r.lvl : mu.lvl;
       return [1, r.B, rem * ma, rem * lv, r.K, r.Bn, r.st === 'JFK' ? 1 : 0, (r.wd === 5 || r.wd === 6) ? 1 : 0]; };
@@ -1559,7 +1570,7 @@ function fcBuild() {
   // Prueba fuera de muestra con origen móvil (igual que el estudio): calienta 2 meses y mide los siguientes
   const WARM = T - 318, TEST0 = T - 259, done = [];
   const rows = [];
-  STATIONS.forEach(st => { for (let x = WARM; x < T; x++) if (isFlight(x)) FC_H.forEach(h => rows.push(rowsH[h].find(r => r.st === st && r.x === x))); });
+  FC_ST.forEach(st => { for (let x = WARM; x < T; x++) if (isFlight(x)) FC_H.forEach(h => rows.push(rowsH[h].find(r => r.st === st && r.x === x))); });
   rows.sort((a, b) => a.x - b.x || a.h - b.h);
   const weeks = [...new Set(rows.map(r => r.x - r.wd))].sort((a, b) => a - b);
   for (const wk of weeks) for (const h of FC_H) {
@@ -1583,7 +1594,7 @@ function fcBuild() {
     const x = T + h; if (nofly.includes(wdOf(x))) continue;
     const hb = FC_H.reduce((b, v) => Math.abs(v - h) < Math.abs(b - h) || (Math.abs(v - h) === Math.abs(b - h) && v > b) ? v : b, FC_H[0]);
     const m = model(rowsH[h]), pastAll = done.filter(o => o.h === hb), res = pastAll.slice(-240).map(o => o.y - o.p), a = aciAlpha(pastAll);
-    STATIONS.forEach(st => { const r = feats(st, x, T), c = capOf(st, x); live[st].push({ ...predict(m, r, res, a, c), x, h, B: r.B, cap: c, alpha: a }); });
+    FC_ST.forEach(st => { const r = feats(st, x, T), c = capOf(st, x); live[st].push({ ...predict(m, r, res, a, c), x, h, B: r.B, cap: c, alpha: a }); });
   }
   // Ganancia GSA por PMC volado en los 12 meses (para poner el espacio vacío en dólares)
   const fl = INS_AWBS.filter(a => a.status === 'FLOWN'), pm = fl.reduce((t, a) => t + a.kg / kpp(a.product), 0);
@@ -1602,6 +1613,7 @@ function fcRender() {
     return `<span class="ins-tag ${c}">${v} %</span>`;
   };
   const lvl = INS_COST / (1 + INS_COST);   // vendedor de diarios: vender mientras P(cabe) >= costo / (margen + costo)
+  if (!FC.live[INS_ST]) { box.innerHTML = `<p class="muted">The forecast is only available for Miami and New York: ${stName(INS_ST)} has too little flight history to train it.</p>`; accBox.innerHTML = ''; return; }
   const rows = FC.live[INS_ST].map(o => { const d = dnDate(o.x), room = o.cap - npQuant(o.samp, lvl);
     return `<tr><td><b>${fmtDay(d)}</b></td><td class="n">${o.h}</td><td class="n">${nf(o.B, 1)}</td><td class="n"><b>${nf(o.p, 1)}</b></td>
       <td class="n">${nf(o.lo, 1)} – ${nf(o.hi, 1)}</td><td class="n">${nf(o.cap, 0)}</td><td>${tag(o)}</td>
