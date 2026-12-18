@@ -353,9 +353,9 @@ main[hidden] { display:none !important; }
   <section class="card">
     <div class="card-hdr">
       <span class="card-title">Sales team email</span>
-      <span class="card-sub">This is how the email the sales team gets on Thursdays will look, with the AWBs for the next 10 days. One email per exit (Miami and New York): use the Copy button and paste it into your email. Automatic sending is not active yet.</span>
+      <span class="card-sub">This is how the email the sales team gets on Thursdays will look, with the AWBs for this week and next week (Monday to Sunday). One email per exit (Miami and New York): use the Copy button and paste it into your email. Automatic sending is not active yet.</span>
       <span class="spacer"></span>
-      <div class="fld"><label for="mailDay">Send date</label><input id="mailDay" type="date"></div>
+      <div class="fld"><label for="mailDay">Week of</label><input id="mailDay" type="date"></div>
     </div>
     <div class="mail-frame" id="mailOut"></div>
   </section>
@@ -1203,7 +1203,7 @@ const MAIL_PC = { berries:{bar:'#7b4fc9',bg:'#efe8fb'}, carne:{bar:'#c8323c',bg:
 function nextThursday(d) { return addDays(d, (3 - pyWeekday(d) + 7) % 7); }
 function mailHtml(send, only) {
   const SN = { MIA: 'Miami', JFK: 'New York' };
-  const DAYS = 10, last = addDays(send, DAYS - 1);
+  const DAYS = 14, last = addDays(send, DAYS - 1);   // esta semana y la siguiente (lunes a domingo)
   const MESES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], d0month = send.getMonth();
   // Igual que el tablero: cada día con sus cifras (Backlog, New, Total, Cap, Over) y todas sus guías: las de backlog que le llegan y las nuevas
   const Q = rollQueues();
@@ -1282,7 +1282,7 @@ function mailHtml(send, only) {
     <div style="background:#0d1f3c;padding:16px 22px"><div style="font:700 18px Arial,sans-serif;color:#fff">El Al · AWBs to fly from ${SN[only]} (${only})</div>
       <div style="font:13px Arial,sans-serif;color:#c9d3e6;margin-top:3px">${fmtDay(send)} to ${fmtDay(last)}</div></div>
     <div style="padding:14px 22px 22px">
-      <div style="font:13px Arial,sans-serif;color:#334155">Hi team, these are the AWBs booked on El Al for the next 10 days, exit from ${SN[only]}.</div>
+      <div style="font:13px Arial,sans-serif;color:#334155">Hi team, these are the AWBs booked on El Al for this week and next week, exit from ${SN[only]}.</div>
       <div style="margin:10px 0 4px;padding:9px 12px;background:#f4f6f9;border-radius:6px;font:13px Arial,sans-serif;color:#0d1f3c">Can sell from: <b>${firstSellText(only)}</b></div>
       ${legend}<div style="font:11px Arial,sans-serif;color:#5b6577;margin-top:4px">Each day shows the total kilos and the AWBs booked for that flight, with the airline the cargo arrives on (where to pick it up).</div>${backlog}${cal(only, SN[only] + ' (' + only + ')')}${table}
       <div style="font:11px Arial,sans-serif;color:#8a93a3;margin-top:18px;border-top:1px solid #eef0f4;padding-top:10px">Automatic DATAFORCE report, sent every Thursday. To book or ask questions, contact the El Al team.</div>
@@ -1290,7 +1290,7 @@ function mailHtml(send, only) {
 }
 function renderMail() {
   const v = document.getElementById('mailDay').value;
-  const send = v ? parseISO(v) : nextThursday(TODAY);
+  const send = mondayOf(v ? parseISO(v) : TODAY);
   document.getElementById('mailOut').innerHTML = STATIONS.map(st => `<div class="mail-one">
     <div style="display:flex;align-items:center;gap:10px;margin:14px 0 8px"><b>Email ${st === 'MIA' ? 'Miami' : 'New York'} (${st})</b>
       <button class="btn" onclick="copyMail('${st}', this)">Copy ${st} email</button></div>
@@ -1654,7 +1654,7 @@ async function init() {
     document.getElementById('cfgSave').onclick = saveConfig;
     document.getElementById('ruleAdd').onclick = () => { RULES_EDIT.push({ station: 'MIA', weekdays: [], total: 0, carne: null, salmon: null }); renderRules(); };
     document.querySelectorAll('.tabs .tab').forEach(b => b.onclick = () => showView(b.dataset.view));
-    document.getElementById('mailDay').value = iso(nextThursday(TODAY));
+    document.getElementById('mailDay').value = iso(TODAY);
     document.getElementById('mailDay').onchange = renderMail;
     document.querySelectorAll('.ins-btn').forEach(b => b.onclick = () => { if (b.dataset.st) INS_ST = b.dataset.st; if (b.dataset.p) INS_DAYS = +b.dataset.p; renderInsights(); });
     document.getElementById('insCsv').onclick = insCsv;
