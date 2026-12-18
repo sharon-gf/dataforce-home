@@ -889,7 +889,7 @@ function renderDayDetail(key) {
     <td>${STATUS_LABEL[a.status] || esc(a.status)}</td></tr>`).join('');
   const totRow = (k, l) => `<tr class="total"><td>${k}</td><td>${l.length} AWB${l.length === 1 ? '' : 's'}</td><td></td><td></td><td></td><td></td><td></td><td></td><td class="n">${nf(l.reduce((t, a) => t + a.kg, 0))}</td><td class="n">${nf(l.reduce((t, a) => t + pmcOf(a), 0), 2)}</td><td></td></tr>`;
   const tbl = (h, l, extra) => `<h4 class="pop-h">${h} (${l.length} AWB${l.length === 1 ? '' : 's'} · ${nf(l.reduce((t, a) => t + a.kg, 0))} kg · ${nf(l.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</h4>` +
-    (l.length ? `<div class="tbl-wrap"><table class="dt"><thead><tr><th>AWB</th><th>Customer</th><th>Origin</th><th>Connection</th><th>Arrival date</th><th>Inbound status</th><th class="n">Transit days</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th>Status</th></tr></thead><tbody>${awbRows(l)}${totRow('Total', l)}${extra ? totRow(extra[0], extra[1]) : ''}</tbody></table></div>` : '<p class="muted">None.</p>');
+    (l.length ? `<div class="tbl-wrap"><table class="dt"><thead><tr><th>AWB</th><th>Customer</th><th>Origin</th><th>Connection</th><th>Arrival date ${st}</th><th>Inbound status</th><th class="n">Transit days</th><th>Product</th><th class="n">Kg</th><th class="n">PMC</th><th>Status</th></tr></thead><tbody>${awbRows(l)}${totRow('Total', l)}${extra ? totRow(extra[0], extra[1]) : ''}</tbody></table></div>` : '<p class="muted">None.</p>');
   if (x.past) {
     nums = row('Moved', nf(x.moved, 1)) + row('Cap', nf(x.cap, 0)) +
       row('Diff', `<span style="color:${x.diff > 0.05 ? '#0b7a1f' : x.diff < -0.05 ? '#b42318' : 'inherit'}">${x.diff > 0.05 ? '+' : ''}${nf(x.diff, 1)}</span>`, 'tot');
@@ -1278,7 +1278,7 @@ function mailHtml(send, only) {
         <td style="${td};white-space:nowrap"><span style="display:inline-block;width:4px;height:12px;background:${(MAIL_PC[a.product] || MAIL_PC.otros).bar};vertical-align:-2px;margin-right:6px"></span>${PRODUCT_LABEL[a.product] || esc(a.product)}</td><td style="${td};text-align:right">${nf(a.kg)}</td></tr>`; })); }
   const th = (t, r) => `<th style="padding:7px 10px;background:#0d1f3c;color:#fff;text-align:${r ? 'right' : 'left'};font-weight:700">${t}</th>`;
   const table = g ? `<div style="margin:22px 0 6px;font:700 15px Arial,sans-serif;color:#0d1f3c">Booked AWBs</div>
-    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Day')}${th('Exit')}${th('AWB')}${th('Origin')}${th('Carrier')}${th('Arrival&nbsp;date')}${th('Transit&nbsp;days', 1)}${th('1&nbsp;Leg')}${th('2&nbsp;Leg')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${g}</tbody></table>`
+    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font:12px Arial,sans-serif;color:#0d1f3c"><thead><tr>${th('Day')}${th('Exit')}${th('AWB')}${th('Origin')}${th('Carrier')}${th('Arrival&nbsp;date&nbsp;' + only)}${th('Transit&nbsp;days', 1)}${th('1&nbsp;Leg')}${th('2&nbsp;Leg')}${th('Product')}${th('Kg', 1)}</tr></thead><tbody>${g}</tbody></table>`
     : '<p style="font:13px Arial,sans-serif;color:#5b6577;margin-top:16px">No AWBs booked for these days.</p>';
   const pend = [];
   const backlog = pend.length ? `<div style="margin:16px 0 4px;font:700 14px Arial,sans-serif;color:#0d1f3c">Not flown yet from earlier flights (${pend.length} AWBs · ${nf(pend.reduce((t, a) => t + pmcOf(a), 0), 1)} PMC)</div>
