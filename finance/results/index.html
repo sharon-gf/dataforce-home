@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" type="image/jpeg" href="../../favicon.jpg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DATAFORCE - Resultados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f2f8fc; --line:#e2e8f1; --navy:#003b71; --sky:#7daed3; --text1:#0d1f3c; --text2:#3d4f68; --text3:#64748b; --red:#b42318; --green:#2e7d32; --content-width:1280px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { min-height:100%; background:var(--bg); color:var(--text1); font-family:'Inter',sans-serif; font-size:13px; overflow-anchor:none; }
+  button, select { font:inherit; }
+  .header { background:#0d1f3c; padding:8px 16px; display:grid; grid-template-columns:1fr 1.4fr 1fr; align-items:center; gap:10px; }
+  .logo-link { color:#fff; text-decoration:none; display:inline-flex; align-items:center; gap:9px; width:max-content; }
+  .df-mark { width:28px; height:28px; border:1px solid rgba(122,174,213,.7); border-radius:4px; display:grid; place-items:center; color:#7aaed5; font-size:12px; font-weight:700; }
+  .logo-word { display:flex; flex-direction:column; gap:1px; } .logo-main { font-size:18px; letter-spacing:.13em; font-weight:600; line-height:1; } .logo-sub { color:#7aaed5; font-size:9px; letter-spacing:.24em; text-transform:uppercase; }
+  .hdr-mid { text-align:center; } .header-title { color:#7aaed5; letter-spacing:.12em; font-size:17px; font-weight:500; }
+  .header-right { color:#fff; display:flex; align-items:center; justify-content:flex-end; gap:12px; font-size:11px; }
+  .logout { border:1px solid #7aaed5; color:#7aaed5; background:transparent; border-radius:3px; padding:4px 10px; cursor:pointer; font-size:10px; }
+  .page { width:min(var(--content-width),100%); margin:0 auto; padding:18px 16px 60px; }
+  .card { background:#fff; border-radius:14px; box-shadow:0 1px 2px rgba(0,59,113,.05), 0 6px 20px rgba(0,59,113,.05); }
+  .controls { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; }
+  .controls .spacer { flex:1; } .btn { height:34px; border:1px solid #c5dbeb; background:#fff; border-radius:17px; padding:0 15px; font-weight:600; color:var(--text2); cursor:pointer; }
+  .field > span { display:block; font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--text3); margin-bottom:4px; }
+  select { height:34px; border:1px solid #c5dbeb; border-radius:17px; background:#fff; padding:0 12px; color:var(--text1); font-weight:600; }
+  .seg { display:inline-flex; background:#dceaf5; border-radius:17px; padding:3px; } .seg button { height:28px; border:0; background:none; border-radius:14px; padding:0 15px; font-weight:600; color:var(--text2); cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:#fff; color:var(--navy); box-shadow:0 1px 3px rgba(0,59,113,.18); }
+  .note { margin:10px 0 0; color:var(--text3); font-size:12px; } .note.err { color:var(--red); font-weight:600; }
+  .cap { margin:24px 0 14px; } h1 { font-size:30px; font-weight:800; letter-spacing:-.8px; } .cap span { display:block; color:var(--text3); font-size:13.5px; margin-top:2px; }
+  .top { display:grid; grid-template-columns:330px 1fr; gap:14px; margin-bottom:14px; }
+  .hero { background:var(--sky); color:var(--navy); border-radius:14px; padding:20px 22px; display:flex; flex-direction:column; justify-content:space-between; }
+  .hero > span { font-size:13px; font-weight:700; color:var(--navy); } .hero > b { font-size:46px; letter-spacing:-1.8px; line-height:1.15; margin:4px 0 12px; font-variant-numeric:tabular-nums; }
+  .hero small { display:flex; justify-content:space-between; font-size:12.5px; color:var(--navy); border-top:1px solid rgba(255,255,255,.55); padding:6px 0; } .hero small span { font-weight:700; }
+  .kpis { display:grid; grid-template-columns:repeat(5,1fr); padding:18px 4px; } .kpi { padding:2px 18px; border-left:1px solid var(--line); } .kpi:first-child { border-left:0; }
+  .kpi > span { font-size:12.5px; font-weight:600; color:var(--text3); } .kpi b { display:block; font-size:26px; letter-spacing:-.7px; margin:6px 0 14px; font-variant-numeric:tabular-nums; }
+  .kpi small { display:block; font-size:11.5px; color:var(--text3); margin-top:7px; } .kpi small span { display:block; font-size:13px; color:var(--text1); font-weight:600; } .kpi small span.good { color:var(--green); } .kpi small span.bad { color:var(--red); }
+  .share { display:grid; gap:13px; margin-top:12px; } .share .r { display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px; } .share .r b { font-variant-numeric:tabular-nums; }
+  .share .b { display:flex; gap:2px; height:15px; border-radius:4px; overflow:hidden; background:#eef0f3; } .share .b i { display:block; height:100%; }
+  .good { color:var(--green); font-weight:600; } .bad { color:var(--red); font-weight:600; }
+  .charts { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-bottom:14px; } .charts.a { grid-template-columns:1.75fr 1fr; }
+  .card.p { padding:18px 20px; min-width:0; } .card.full { margin-bottom:14px; } .card h2 { font-size:16px; letter-spacing:-.2px; color:var(--navy); } .card h2 small { font-weight:500; font-size:11.5px; color:var(--text3); }
+  .cardhead { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; } 
+  .legend { display:flex; gap:13px; margin:6px 0 2px; font-size:11px; color:var(--text2); flex-wrap:wrap; } .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; } .legend i.ln { height:0; width:15px; border-top:2.5px solid; border-radius:0; vertical-align:3px; }
+  svg.ch { width:100%; height:auto; display:block; } .ch text { font-size:10.5px; fill:#64748b; font-family:Inter,sans-serif; }
+  .wrap { overflow-x:auto; } table { width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+  th { text-align:right; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--text3); padding:9px 8px 6px; border-bottom:1px solid #b9c1cd; white-space:nowrap; }
+  td { text-align:right; padding:6px 8px; border-bottom:1px solid #edf0f5; white-space:nowrap; } th:first-child, td:first-child { text-align:left; } td:first-child { white-space:normal; }
+  .acc { background:#eff6fb; font-weight:700; } tr.tot td { font-weight:700; } tr.res td { font-weight:700; background:#d3e6f3; color:var(--navy); } tr.res td.good { color:#1f6426; } tr.pct td { color:var(--text3); }
+  td.neg { color:var(--red) !important; } td.good { color:var(--green); } td.bad { color:var(--red); }
+  #pl td:first-child { width:38%; } tr.l0 td { font-weight:700; color:var(--navy); font-size:13px; } tr.l1 td { font-weight:600; } tr.l2 td, tr.l3 td { color:var(--text2); }
+  .tg { border:0; background:none; font:inherit; color:inherit; cursor:pointer; padding:0; text-align:left; } .tg::before { content:"▸"; display:inline-block; width:15px; } .tg[aria-expanded="true"]::before { content:"▾"; } .leaf { padding-left:15px; }
+  button:focus-visible, select:focus-visible { outline:2px solid #1a56db; outline-offset:2px; }
+  .empty { padding:40px !important; text-align:center; color:var(--text3); }
+  @media (max-width:1050px) { .top, .charts, .charts.a { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(3,1fr); row-gap:18px; } .hero > b { margin:8px 0 12px; } }
+  @media (max-width:560px) { .kpis { grid-template-columns:repeat(2,1fr); } .header { grid-template-columns:1fr auto; } .hdr-mid { display:none; } }
+</style>
+<script>window.DATAFORCE_SHELL = {"title":"Resultados","userNameId":"userLabel"};</script>
+<link rel="stylesheet" href="../../dataforce-shell.css">
+<script src="../../dataforce-shell.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <a class="logo-link" href="https://dataforce.gsaforce.com/"><span class="df-mark">DF</span><span class="logo-word"><span class="logo-main">DATAFORCE</span><span class="logo-sub">GSA Force</span></span></a>
+    <div class="hdr-mid"><div class="header-title">RESULTADOS</div></div>
+    <div class="header-right"><span id="userLabel"></span><button class="logout" type="button" onclick="signOut()">Sign out</button></div>
+  </div>
+  <main class="page">
+    <section>
+      <div class="controls">
+        <div class="field"><span>Empresa</span><div class="seg" id="co" role="group" aria-label="Empresa"><button type="button" data-v="total">Total</button><button type="button" data-v="mercury">Mercury</button><button type="button" data-v="gsaforce">GSA Force</button></div></div>
+        <label class="field"><span>Año</span><select id="year"></select></label>
+        <div class="field"><span>Ver</span><div class="seg" id="mode" role="group" aria-label="Período"><button type="button" data-v="ytd">Acumulado</button><button type="button" data-v="month">Un mes</button></div></div>
+        <label class="field" id="monthField"><span>Mes</span><select id="month"></select></label>
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="upBtn" title="Los mismos Excel de Mercury, GSA Force y kilos. Se pueden elegir varios a la vez.">Subir Excel</button><input type="file" id="upFile" accept=".xlsx" multiple hidden>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+    </section>
+    <div id="report"><div class="card p empty">Cargando…</div></div>
+  </main>
+</div>
+<script src="../../permission-guard.js"></script>
+<script>
+// 21 dec 2026: Felipe's results page (meeting with Sharon, 18 dec): Mercury and GSA Force added
+// together or one by one, without another login. The figures come from the API; none are in this repo.
+const API_BASE = "https://dataforce-api-test-911713216717.us-east1.run.app";
+const API_KEY = "We1ykcoHgFV16LPduzqw7qGJlMBPGE06U5L7y5Hg_6I";
+const MES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const MES_L = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const CO = { mercury: "Mercury", gsaforce: "GSA Force" };
+const CUR = "#7daed3", PREV = "#d5dde5", INK = "#003b71", CO_COLOR = { mercury: "#003b71", gsaforce: "#7daed3" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let data = null;
+const st = { co: "total", year: 0, mode: "ytd", month: 0 };
+const open = new Set();
+
+function signOut() { sessionStorage.removeItem("df_user"); sessionStorage.removeItem("df_permissions"); window.location.href = "https://dataforce.gsaforce.com/"; }
+
+// ---- figures
+const cos = () => st.co === "total" ? Object.keys(CO) : [st.co];
+const key = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
+const rec = (c, k) => data.companies[c].months[k];
+// a month counts only when every chosen company has it, so the total never mixes periods
+const monthsOf = (y, list = cos()) => MES.map((_, i) => i + 1).filter(m => list.every(c => rec(c, key(y, m))));
+
+function sums(y, months, field = "v") {
+  const list = cos();
+  if (!months.length || !months.every(m => list.every(c => { const r = rec(c, key(y, m)); return r && (field === "v" || r.budget); }))) return null;
+  const t = { revenue: 0, cogs: 0, opex: 0, other: 0, kilos: 0 };
+  months.forEach(m => list.forEach(c => {
+    const r = rec(c, key(y, m));
+    r.lines.forEach(l => { t[l.s] += l[field] || 0; });
+    t.kilos = field === "v" && t.kilos !== null && r.kilos != null ? t.kilos + r.kilos : null;
+  }));
+  t.gross = t.revenue - t.cogs; t.net = t.gross - t.opex; t.final = t.net - t.other;
+  return t;
+}
+
+// Section > company (only in Total) > group > account
+function tree(cols) {
+  const root = { kids: new Map() };
+  cols.forEach(({ id, y, months, field, ok }) => {
+    if (!ok) return;
+    months.forEach(m => cos().forEach(c => rec(c, key(y, m)).lines.forEach(l => {
+      const v = l[field]; if (!v) return;
+      const path = [[l.s, l.s], ...(st.co === "total" ? [[c, CO[c]]] : []), ...(l.g ? [[l.g, l.g]] : []), [`#${l.c || l.n.toLowerCase()}`, NAMES[l.n] || l.n]];
+      let n = root;
+      path.forEach(([k, name]) => { if (!n.kids.has(k)) n.kids.set(k, { name, kids: new Map(), v: {} }); n = n.kids.get(k); n.v[id] = (n.v[id] || 0) + v; });
+    })));
+  });
+  return root;
+}
+const NAMES = { "Minority Interest": "Minority Interest (parte del otro socio)", "Frn Incomre Tax Exense": "Foreign income tax", "Frn Income Tax Exense": "Foreign income tax", "Operting Lease Expense": "Operating Lease Expense" };
+
+// ---- formats: USD in thousands, kilos in tonnes
+function n(v, d = 1) { if (v === null || v === undefined || Number.isNaN(v)) return "–"; const t = Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); return v < 0 && Number(t.replace(/,/g, "")) !== 0 ? `(${t})` : t; }
+const k = (v, d = 1) => v === null || v === undefined ? "–" : n(v / 1000, d);
+const pct = (a, b) => b ? a / b * 100 : null;
+const chg = (a, b) => a === null || !b ? null : (a - b) / Math.abs(b) * 100;
+const neg = v => v < -0.5 ? "neg" : "";
+const tone = (d, cost) => !d ? "" : (d > 0) !== !!cost ? "good" : "bad";
+const signed = (v, d = 1) => v === null ? "–" : `${Math.abs(v) < 0.5 / 10 ** d ? "" : v > 0 ? "+" : "−"}${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+
+// ---- charts: always the whole year; the chosen month only gets a soft band
+function chart(series, o) {
+  const W = o.w || 520, H = 230, L = 46, R = 6, T = 12, B = 24, all = series.flatMap(s => s.values).filter(v => v !== null);
+  if (!all.length) return `<p class="empty">Sin datos</p>`;
+  const max = Math.max(0, ...all), min = Math.min(0, ...all), raw = (max - min) / 4 || 1, mag = 10 ** Math.floor(Math.log10(raw)), st1 = [1, 2, 2.5, 5, 10].find(x => x * mag >= raw) * mag;
+  const lo = Math.floor(min / st1) * st1, hi = Math.ceil(max / st1) * st1, y = v => T + (H - T - B) * (hi - v) / (hi - lo), step = (W - L - R) / 12;
+  const bars = series.filter(s => !s.line), bw = Math.min(o.w ? 19 : 14, step * .8 / bars.length);
+  let g = o.mark ? `<rect x="${L + (o.mark - 1) * step}" y="${T - 6}" width="${step}" height="${H - T - B + 6}" rx="3" fill="#e8f2fa"/>` : "";
+  for (let v = lo; v <= hi + st1 / 2; v += st1) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${Math.abs(v) < st1 / 100 ? "#9aa6b8" : "#edf0f5"}"/><text x="${L - 5}" y="${y(v) + 3.5}" text-anchor="end">${o.axis(v)}</text>`;
+  MES.forEach((m, i) => {
+    bars.forEach((s, j) => { const v = s.values[i]; if (v === null) return; g += `<rect x="${L + i * step + (step - bw * bars.length) / 2 + j * bw}" y="${Math.min(y(v), y(0))}" width="${bw - 1}" height="${Math.max(.6, Math.abs(y(v) - y(0)))}" rx="1.5" fill="${s.color}"><title>${esc(s.name)} ${m}: ${o.tip(v)}</title></rect>`; });
+    g += `<text x="${L + (i + .5) * step}" y="${H - 7}" text-anchor="middle">${m}</text>`;
+  });
+  series.filter(s => s.line).forEach(s => {
+    const p = s.values.map((v, i) => v === null ? null : [L + (i + .5) * step, y(v)]);
+    let d = "", pen = false; p.forEach(q => { if (q) { d += `${pen ? "L" : "M"}${q[0]},${q[1]}`; pen = true; } else pen = false; });
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4"/>` + p.map((q, i) => q ? `<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="${s.color}"><title>${esc(s.name)} ${MES[i]}: ${o.tip(s.values[i])}</title></circle>` : "").join("");
+  });
+  const shown = series.filter(s => s.values.some(v => v !== null));
+  return `<div class="legend">${shown.map(s => `<span><i class="${s.line ? "ln" : ""}" style="${s.line ? "border-color" : "background"}:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div><svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}">${g}</svg>`;
+}
+
+function render() {
+  const y = st.year, py = y - 1, months = monthsOf(y);
+  document.querySelectorAll("#co button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === st.co));
+  document.querySelectorAll("#mode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === st.mode));
+  $("monthField").hidden = st.mode !== "month";
+  if (!months.length) { $("report").innerHTML = `<div class="card p empty">${st.co === "total" ? `En ${y} no hay ningún mes que tengan las dos empresas.` : `No hay meses cargados para ${y}.`}</div>`; return; }
+  if (!months.includes(st.month)) st.month = months[months.length - 1];
+  $("month").innerHTML = months.map(m => `<option value="${m}" ${m === st.month ? "selected" : ""}>${MES_L[m - 1]}</option>`).join("");
+  const range = l => !l.length ? "sin meses" : l.every((m, i) => !i || m === l[i - 1] + 1) ? (l.length > 1 ? `${MES[l[0] - 1]}–${MES[l[l.length - 1] - 1]}` : MES[l[0] - 1]) : l.map(m => MES[m - 1]).join(", ");
+  const own = Object.keys(CO).map(c => [c, monthsOf(y, [c])]);
+  $("note").classList.remove("err");
+  $("note").textContent = `Meses cargados de ${y}: ${own.map(([c, l]) => `${CO[c]} ${range(l)}`).join(" · ")}.` + (st.co === "total" && own.some(([, l]) => l.length !== months.length) ? ` El total suma solo ${range(months)}, los meses que tienen las dos empresas.` : "");
+
+  const mon = st.mode === "month", sel = mon ? [st.month] : months;
+  const cur = sums(y, sel), bud = sums(y, sel, "b"), prev = sums(py, sel);
+  const vs = (label, a, ref, cost) => { const c = ref ? chg(a, ref) : null; return `<small>${label}<span class="${tone(c, cost)}">${c === null ? "sin dato" : `${signed(c)} %`}</span></small>`; };
+  const money = v => v < 0 ? `($${k(-v, 0)})` : `$${k(v, 0)}`, perKg = f => cur.kilos ? `$${n(cur[f] / cur.kilos, 2)}` : "–";
+  const kpi = (label, f, o = {}) => `<div class="kpi"><span>${label}</span><b class="${neg(cur[f]) ? "bad" : ""}">${cur[f] === null ? "–" : o.t ? k(cur[f], 0) : money(cur[f])}</b>${vs("vs budget", cur[f], bud && bud[f], o.cost)}${vs(`vs ${py}`, cur[f], prev && prev[f], o.cost)}${o.kg ? `<small>por kilo<span>${perKg(f)}</span></small>` : ""}</div>`;
+  const per = (yy, f, field = "v") => MES.map((_, i) => { const s = sums(yy, [i + 1], field); return s ? f(s) : null; });
+  const mark = mon ? st.month : 0, usd = v => `$${k(v)} mil`;
+  const months1 = months.map(m => sums(y, [m])), ytd = sums(y, months);
+  const row = (label, f, cls = "", fmt = k) => `<tr class="${cls}"><td>${label}</td><td class="acc ${neg(f(ytd))}">${fmt(f(ytd))}</td>${months1.map(s => `<td class="${neg(f(s))}">${fmt(f(s))}</td>`).join("")}</tr>`;
+  const hv = ref => { const c = ref ? chg(cur.net, ref.net) : null; return c === null ? "sin dato" : `${signed(c)} %`; };
+  const p1 = v => v === null ? "–" : `${n(v)} %`;
+  const diff = (label, yy, field) => { const d = l => { const a = sums(y, l), b = sums(yy, l, field); return a && b ? a.net - b.net : null; }; const cell = (v, c = "") => `<td class="${c} ${tone(v)}">${v === null ? "–" : signed(v / 1000)}</td>`; return `<tr class="pct"><td>${label}</td>${cell(d(months), "acc")}${months.map(m => cell(d([m]))).join("")}</tr>`; };
+
+  $("report").innerHTML = `
+    <div class="cap"><h1>${st.co === "total" ? "Mercury + GSA Force" : CO[st.co]}</h1><span>${mon ? `Solo ${MES_L[st.month - 1]} ${y}` : `Acumulado ${range(months)} ${y}`} · miles de USD</span></div>
+    <div class="top">
+      <section class="hero"><span>Net Profit</span><b>${money(cur.net)}</b><div>${[["por kilo", perKg("net")], ["del revenue", p1(pct(cur.net, cur.revenue))], ["vs budget", hv(bud)], [`vs ${py}`, hv(prev)]].map(([a, b]) => `<small>${a}<span>${b}</span></small>`).join("")}</div></section>
+      <section class="card kpis">${kpi("Revenue", "revenue")}${kpi("COGS", "cogs", { cost: 1 })}${kpi("Gross Profit", "gross", { kg: 1 })}${kpi("Opex", "opex", { cost: 1 })}${kpi("Toneladas", "kilos", { t: 1 })}</section>
+    </div>
+    <div class="charts a">
+      <section class="card p"><h2>Gross Profit <small>· miles de USD por mes</small></h2>${chart([{ name: String(py), values: per(py, s => s.gross), color: PREV }, { name: String(y), values: per(y, s => s.gross), color: CUR }, { name: "Budget", values: per(y, s => s.gross, "b"), color: INK, line: 1 }], { w: 760, mark, axis: v => n(v / 1000, 0), tip: usd, label: "Gross Profit por mes" })}</section>
+      <section class="card p">${share(y, sel, cur)}</section>
+    </div>
+    <div class="charts">
+      <section class="card p"><h2>Márgenes <small>· % del revenue</small></h2>${chart([{ name: "Gross Profit %", values: per(y, s => pct(s.gross, s.revenue)), color: CUR }, { name: "Net Profit %", values: per(y, s => pct(s.net, s.revenue)), color: INK }], { mark, axis: v => `${n(v, 0)} %`, tip: v => `${n(v)} %`, label: "Márgenes por mes" })}</section>
+      <section class="card p"><h2>Toneladas <small>· por mes</small></h2>${chart([{ name: String(py), values: per(py, s => s.kilos), color: PREV }, { name: String(y), values: per(y, s => s.kilos), color: CUR }], { mark, axis: v => n(v / 1000, 0), tip: v => `${k(v)} t`, label: "Toneladas por mes" })}</section>
+    </div>
+    <section class="card p full"><h2>Evolución mensual <small>· miles de USD</small></h2><div class="wrap"><table><thead><tr><th></th><th class="acc">Acum.</th>${months.map(m => `<th>${MES[m - 1]}</th>`).join("")}</tr></thead><tbody>
+      ${row("Revenue", s => s.revenue)}${row("COGS", s => s.cogs)}${row("Gross Profit", s => s.gross, "tot")}${row("Gross Profit %", s => pct(s.gross, s.revenue), "pct", p1)}${row("Opex", s => s.opex)}${row("Net Profit", s => s.net, "tot")}${row("Net Profit %", s => pct(s.net, s.revenue), "pct", p1)}${row("Toneladas", s => s.kilos)}
+      ${diff("Net Profit vs budget", y, "b")}${diff(`Net Profit vs ${py}`, py)}
+    </tbody></table></div></section>
+    <section class="card p full"><div class="cardhead"><h2>Profit &amp; Loss <small>· ${mon ? `solo ${MES_L[st.month - 1]}` : `acumulado ${range(months)}`} ${y} · miles de USD</small></h2><button type="button" id="all" class="btn">Abrir todo</button></div><div class="wrap">${pl(y, py, sel, months, cur, bud, prev, ytd, mon)}</div></section>`;
+  sync();
+}
+
+// Total: how much each company brings. One company: where each 100 dollars of revenue go.
+function share(y, sel, cur) {
+  if (st.co !== "total") {
+    const rows = [["COGS", cur.cogs, PREV], ["Opex", cur.opex, INK], ["Net Profit", cur.net, CUR]];
+    return `<h2>De cada $100 de revenue</h2><div class="share">${rows.map(([l, v, c]) => `<div><div class="r"><span>${l}</span><b>$${n(pct(v, cur.revenue))}</b></div><div class="b"><i style="width:${Math.max(0, Math.min(100, pct(v, cur.revenue) || 0))}%;background:${c}"></i></div></div>`).join("")}</div>`;
+  }
+  const by = {};
+  Object.keys(CO).forEach(c => { st.co = c; by[c] = sums(y, sel); }); st.co = "total";
+  const f = [["Revenue", "revenue"], ["Gross Profit", "gross"], ["Net Profit", "net"], ["Toneladas", "kilos"]].filter(([, x]) => cur[x] !== null);
+  return `<h2>Cuánto aporta cada empresa</h2><div class="legend">${Object.keys(CO).map(c => `<span><i style="background:${CO_COLOR[c]}"></i>${CO[c]}</span>`).join("")}</div><div class="share">${f.map(([l, x]) => {
+    const neg1 = Object.keys(CO).some(c => by[c][x] < 0);
+    return `<div><div class="r"><span>${l}</span><b>${Object.keys(CO).map(c => neg1 ? k(by[c][x], 0) : `${n(pct(by[c][x], cur[x]), 0)} %`).join(" · ")}</b></div><div class="b">${neg1 ? "" : Object.keys(CO).map(c => `<i title="${CO[c]}: ${k(by[c][x])}" style="width:${pct(by[c][x], cur[x])}%;background:${CO_COLOR[c]}"></i>`).join("")}</div></div>`;
+  }).join("")}</div>`;
+}
+
+function pl(y, py, sel, months, cur, bud, prev, ytd, mon) {
+  const t = tree([{ id: "cur", y, months: sel, field: "v", ok: true }, { id: "bud", y, months: sel, field: "b", ok: !!bud }, { id: "prev", y: py, months: sel, field: "v", ok: !!prev }, { id: "ytd", y, months, field: "v", ok: true }]);
+  const cells = (v, cost) => {
+    const c = v.cur || 0, b = bud ? v.bud || 0 : null, p = prev ? v.prev || 0 : null, d = x => x === null ? `<td>–</td>` : `<td class="${Math.abs(c - x) < 50 ? "" : tone(c - x, cost)}">${signed((c - x) / 1000)}</td>`;
+    return `<td class="acc ${neg(c)}">${k(c)}</td><td>${k(b)}</td>${d(b)}<td>${k(p)}</td>${d(p)}<td>${k((v.ytd || 0) / months.length)}</td>`;
+  };
+  const out = [];
+  const walk = (node, path, lvl, cost) => {
+    const id = path.join("|"), kids = [...node.kids.entries()];
+    out.push(`<tr class="l${lvl}" data-p="${esc(id)}"><td style="padding-left:${8 + lvl * 18}px">${kids.length ? `<button type="button" class="tg" data-t="${esc(id)}" aria-expanded="false">${esc(node.name)}</button>` : `<span class="leaf">${esc(node.name)}</span>`}</td>${cells(node.v, cost)}</tr>`);
+    kids.forEach(([kk, x]) => walk(x, [...path, kk], lvl + 1, cost));
+  };
+  const sec = (s, name, cost) => { const x = t.kids.get(s); if (x) { x.name = name; walk(x, [s], 0, cost); } };
+  const res = (label, f) => out.push(`<tr class="res"><td>${label}</td>${cells({ cur: cur[f], bud: bud && bud[f], prev: prev && prev[f], ytd: ytd[f] })}</tr>`);
+  sec("revenue", "Revenue"); sec("cogs", "COGS", 1); res("Gross Profit", "gross"); sec("opex", "Opex", 1); res("Net Profit", "net");
+  sec("other", "Después del Net Profit (intereses, impuestos y parte del otro socio)", 1); res("Resultado final", "final");
+  return `<table id="pl"><thead><tr><th>Cuenta</th><th class="acc">${mon ? MES[st.month - 1] : "Acum."}</th><th>Budget</th><th>Dif.</th><th>${py}</th><th>Dif.</th><th>Prom. mensual</th></tr></thead><tbody>${out.join("")}</tbody></table>`;
+}
+
+// Opens and closes rows in place, without drawing the page again, so it does not jump.
+function sync() {
+  document.querySelectorAll("#pl tr[data-p]").forEach(tr => { const p = tr.dataset.p.split("|"); tr.hidden = !p.slice(0, -1).every((_, i) => open.has(p.slice(0, i + 1).join("|"))); });
+  const b = [...document.querySelectorAll("#pl .tg")];
+  b.forEach(x => x.setAttribute("aria-expanded", open.has(x.dataset.t)));
+  $("all").textContent = b.every(x => open.has(x.dataset.t)) ? "Cerrar todo" : "Abrir todo";
+}
+$("report").addEventListener("click", e => {
+  const b = e.target.closest(".tg");
+  if (b) open.has(b.dataset.t) ? open.delete(b.dataset.t) : open.add(b.dataset.t);
+  else if (e.target.id === "all") { const ids = [...document.querySelectorAll("#pl .tg")].map(x => x.dataset.t), all = ids.every(x => open.has(x)); ids.forEach(x => all ? open.delete(x) : open.add(x)); }
+  else return;
+  sync();
+});
+["co", "mode"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b && data) { st[id] = b.dataset.v; render(); } }));
+$("year").addEventListener("change", e => { st.year = Number(e.target.value); st.month = 0; render(); });
+$("month").addEventListener("change", e => { st.month = Number(e.target.value); render(); });
+
+const email = () => encodeURIComponent((getDataforceUser() || {}).email || "");
+async function load() {
+  const r = await fetch(`${API_BASE}/api/finance/results?email=${email()}`, { headers: { "x-api-key": API_KEY } });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || "No se pudo cargar");
+  data = body;
+  const years = [...new Set(Object.values(data.companies).flatMap(c => Object.keys(c.months).map(x => Number(x.slice(0, 4)))))].sort().reverse();
+  if (!years.includes(st.year)) st.year = years[0] || new Date().getFullYear();
+  $("year").innerHTML = (years.length ? years : [st.year]).map(y => `<option ${y === st.year ? "selected" : ""}>${y}</option>`).join("");
+  if (years.length) render(); else $("report").innerHTML = `<div class="card p empty">Todavía no hay archivos. Súbelos con el botón <b>Subir Excel</b>.</div>`;
+}
+async function init() {
+  const u = getDataforceUser() || {};
+  $("userLabel").textContent = u.name || u.email || "";
+  try { await load(); } catch (e) { $("upBtn").hidden = true; $("report").innerHTML = `<div class="card p empty">${esc(e.message)}</div>`; }
+}
+$("upBtn").addEventListener("click", () => $("upFile").click());
+$("upFile").addEventListener("change", async e => {
+  const files = [...e.target.files], bad = [];
+  e.target.value = "";
+  if (!files.length) return;
+  $("upBtn").disabled = true; $("note").classList.remove("err");
+  for (const [i, f] of files.entries()) {
+    $("note").textContent = `Subiendo ${i + 1} de ${files.length}: ${f.name}…`;
+    try {
+      const form = new FormData(); form.append("file", f);
+      const r = await fetch(`${API_BASE}/api/finance/results/upload?email=${email()}`, { method: "POST", headers: { "x-api-key": API_KEY }, body: form });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : "no se pudo subir");
+    } catch (err) { bad.push(`${f.name}: ${err.message}`); }
+  }
+  $("upBtn").disabled = false;
+  try { await load(); } catch (err) { bad.push(err.message); }
+  if (bad.length) { $("note").classList.add("err"); $("note").textContent = `No se cargaron: ${bad.join(" · ")}`; }
+});
+checkModuleAccess("finance", init);
+</script>
+</body>
+</html>

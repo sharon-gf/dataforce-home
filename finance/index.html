@@ -254,6 +254,19 @@ main {
     <p class="module-subtitle">Choose a finance dashboard to open the external statement workspace.</p>
 
     <div class="finance-grid">
+      <a class="finance-card results" id="resultsCard" href="./results/" hidden style="display:none">
+        <div class="finance-logo finance-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg>
+        </div>
+        <div>
+          <div class="finance-name">Results</div>
+          <div class="finance-desc">Mercury and GSA Force together or one by one</div>
+        </div>
+        <div class="finance-arrow">
+          <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h6M5.5 2.5L8 5l-2.5 2.5"/></svg>
+        </div>
+      </a>
+
       <a class="finance-card mercury" href="https://mercury-dashboard-compass.lovable.app/" target="_blank" rel="noopener noreferrer">
         <div class="finance-logo">
           <img src="../assets/mercury-logo.png" alt="Mercury Americas">
@@ -325,6 +338,9 @@ function initFinance() {
   const user = getDataforceUser();
   const userLabel = document.getElementById('userLabel');
   if (userLabel && user) userLabel.textContent = user.name || user.email || '';
+  // Results: the API decides who sees it
+  fetch(`${API_BASE}/api/finance/results/access?email=${encodeURIComponent((user && user.email) || '')}`, { headers: { 'x-api-key': API_KEY } })
+    .then(r => r.ok ? r.json() : {}).then(a => { if (a.ok) { const c = document.getElementById('resultsCard'); c.hidden = false; c.style.display = ''; } }).catch(() => {});
 }
 
 checkModuleAccess('finance', initFinance);
