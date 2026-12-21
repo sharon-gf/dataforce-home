@@ -512,10 +512,15 @@ async function load(keepScroll) {
   setStatus('Loading');
   try {
     const q = new URLSearchParams({ email:user().email || '', year:document.getElementById('fYear').value });
+    if (S.todos) q.set('all', '1');  // toda la empresa solo con la casilla: así el módulo abre más rápido
     const res = await fetch(`${API_BASE}/api/sales_goals?${q}`, { headers:{ 'x-api-key':API_KEY } });
     const body = await res.json().catch(() => ({}));
     if (seq !== reqSeq) return;
     if (!res.ok) throw new Error(body.detail || `Error ${res.status}`);
+    // link directo a un vendedor que no está en la lista de siempre: se pide toda la empresa una vez
+    if (!S.todos && S.sel && S.sel.size && ![...S.sel].some(c => (body.sellers || []).some(x => x.code === c))) {
+      S.todos = true; load(keepScroll); loadBreakdown(); return;
+    }
     D = body; D.allSellers = D.sellers || [];
     if (S.sel && D.allSellers.some(s => s.extra && S.sel.has(s.code))) S.todos = true;  // link directo a un vendedor nuevo
     document.getElementById('fTodos').checked = !!S.todos;
@@ -535,6 +540,7 @@ async function loadBreakdown() {
   const seq = ++bdSeq; B = null;
   try {
     const q = new URLSearchParams({ email:user().email || '', year:document.getElementById('fYear').value });
+    if (S.todos) q.set('all', '1');
     const res = await fetch(`${API_BASE}/api/sales_goals/breakdown?${q}`, { headers:{ 'x-api-key':API_KEY } });
     const body = await res.json().catch(() => ({}));
     if (seq !== bdSeq) return;
@@ -634,9 +640,8 @@ document.getElementById('fGsa').addEventListener('change', e => { S.gsa = e.targ
 document.getElementById('fYear').addEventListener('change', () => { S.f = {}; load(); loadBreakdown(); });
 // 16 dic: por defecto el módulo queda como siempre (los vendedores con metas); la casilla agrega el resto.
 document.getElementById('fTodos').addEventListener('change', e => {
-  S.todos = e.target.checked; if (!D) return;
-  D.sellers = S.todos ? D.allSellers : D.allSellers.filter(s => !s.extra);
-  S.sel = null; S.back = null; S.gsa = 'ALL'; render();
+  S.todos = e.target.checked;
+  S.sel = null; S.back = null; S.gsa = 'ALL'; load(); loadBreakdown();
 });
 
 async function checkSalesGoalsAccess(initFunction) {
