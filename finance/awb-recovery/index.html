@@ -1220,6 +1220,11 @@ function mbAwbs(r) {
   return (r.found || []).map(a => ({ awb: a, kind: "found", marked: mbMarked(r, a) }))
     .concat((r.not_pending || []).map(a => ({ awb: a, kind: "not_pending" })));
 }
+// The copy the module keeps of an AWB is not the whole master: the label the user sees
+const MB_COPY_PROBLEMS = { house: ["House AWB", "The emails only brought the forwarder's house AWB. The robot keeps searching the master."],
+  incomplete: ["Incomplete copy", "The copy is cut or cannot be read. The robot keeps searching the whole AWB."],
+  checking: ["Checking copy", "The robot has not finished the double check of this copy. Wait for it before marking."] };
+const mbProblem = x => x.copy_problem === "checking" && (x.marked || x.retrieved) ? null : MB_COPY_PROBLEMS[x.copy_problem] || null;
 const mbToMark = x => x.in_cs !== false && !x.marked && !x.retrieved;
 // The robot's colour: green = AWBs to mark in CS, orange = AWBs read but none to mark,
 // red = error, grey with ✓ = marked with Mark CS from this module and nothing left to mark (shows
@@ -1230,6 +1235,7 @@ function mbRobot(r) {
   if (r.label === "error" || r.error) return { cls: "red", tip: r.error || "The robot could not read an AWB" };
   const awbs = mbAwbs(r);
   const toMark = awbs.filter(mbToMark);
+  if (toMark.length && toMark.every(mbProblem)) return { cls: "orange", tip: `${mbProblem(toMark[0])[0]}: ${mbProblem(toMark[0])[1]}` };
   if (toMark.length) return { cls: "green", tip: `${toMark.length} AWB${toMark.length === 1 ? "" : "s"} to mark in Cargo System` };
   const marked = awbs.filter(x => x.marked).length;
   if (marked) return { cls: "done", tip: `${marked} AWB${marked === 1 ? "" : "s"} marked with Mark CS, nothing left to mark` };
@@ -1247,13 +1253,15 @@ function mbRobotPanel(r) {
   const line = x => {
     const cs = (r.cs || {})[x.awb];
     const csNote = mbToMark(x) && cs && cs.state !== "marked" ? `<div class="mb-cs-note ${cs.state === "error" ? "err" : ""}">${esc(cs.text)}</div>` : "";
-    const tag = mbToMark(x) ? ` <span class="mb-st ${cs && cs.state === "error" ? "err" : "mark"}" title="${esc(cs ? cs.text : "")}">To mark</span>${csNote}` : "";
+    const bad = mbProblem(x);
+    const badTag = bad ? ` <span class="mb-kg" title="${esc(bad[1])}">${esc(bad[0])}</span>` : "";
+    const tag = mbToMark(x) && !(bad && !cs) ? ` <span class="mb-st ${cs && cs.state === "error" ? "err" : "mark"}" title="${esc(cs ? cs.text : "")}">To mark</span>${csNote}` : "";
     const recovered = x.retrieved ? `<span class="mb-yes">✓ Yes</span>` : x.marked ? `<span class="mb-yes">✓ Marked by Dataforce${test}</span>` : `<span class="mb-no">No</span>`;
     const fileName = x.file_name || "Open the page";
     const page = x.file ? `<span class="mb-page" data-awbfile="${esc(x.awb)}" data-id="${esc(r.id)}" title="${esc(fileName)}: only the page of this AWB">📄 ${esc(fileName)}</span>` : (r.pages_checked ? `<span class="muted" title="The robot read this email again and this AWB is not the copy of an AWB in any file (a phone, a manifest...)">Page not found</span>` : `<span class="muted" title="The robot is keeping the pages of the emails it read before">Getting the page…</span>`);
     const kg = x.kilos_changed ? `<div class="mb-cs-note err">Kilos changed. ${esc(x.kilos_changed)}</div>` : "";
     if (x.in_cs === false) return `<tr><td class="awb">${esc(x.awb)}${kg}</td><td colspan="4"><span class="mb-st notp">Not found in Cargo System</span></td><td>${page}</td></tr>`;
-    return `<tr><td class="awb">${esc(x.awb)}${mbBookingLink(r, x.awb)}${tag}${kg}</td><td>${esc(x.gsa || "-")}</td><td>${esc(x.bill || "-")}</td><td>${esc(x.seg || "-")}</td><td>${recovered}</td><td>${page}</td></tr>`;
+    return `<tr><td class="awb">${esc(x.awb)}${mbBookingLink(r, x.awb)}${badTag}${tag}${kg}</td><td>${esc(x.gsa || "-")}</td><td>${esc(x.bill || "-")}</td><td>${esc(x.seg || "-")}</td><td>${recovered}</td><td>${page}</td></tr>`;
   };
   const err = r.error ? `<div class="mb-err-text">${esc(r.error)}</div>` : "";
   const table = awbs.length ? `<table class="mb-awb-table"><thead><tr><th>AWB</th><th>GSA</th><th>Billing status</th><th>Segment status</th><th>Recovered</th><th>File</th></tr></thead><tbody>${awbs.map(line).join("")}</tbody></table>` : "";
@@ -1277,7 +1285,8 @@ function mbSubject(r) {
   const m = /^\[Dataforce AWB Recovery\]\s*(\d{3}-\d{8})\s*\|\s*(.*)$/.exec(full);
   const changed = mbAwbs(r).filter(x => x.kilos_changed);
   const kg = changed.length ? `<span class="mb-kg" title="${esc(changed.map(x => `${x.awb}. ${x.kilos_changed}`).join("\n"))}">Kilos changed</span>` : "";
-  return `<div class="mb-line">${m ? `<span class="mb-num">${esc(m[1])}</span>` : ""}${kg}<div class="mb-subj" title="${esc(full)}">${esc(m ? m[2] || "(no subject)" : full)} <span class="mb-snip">${esc(r.snippet || "")}</span></div></div>`;
+  const bads = [...new Set(mbAwbs(r).map(mbProblem).filter(Boolean))].map(b => `<span class="mb-kg" title="${esc(b[1])}">${esc(b[0])}</span>`).join("");
+  return `<div class="mb-line">${m ? `<span class="mb-num">${esc(m[1])}</span>` : ""}${bads}${kg}<div class="mb-subj" title="${esc(full)}">${esc(m ? m[2] || "(no subject)" : full)} <span class="mb-snip">${esc(r.snippet || "")}</span></div></div>`;
 }
 function mbFolderCell(r) {
   const folder = r.folder || mb.label;
@@ -1316,7 +1325,9 @@ async function markInCargoSystem(ids) {
   const awbs = [...new Set(rows.flatMap(r => mbAwbs(r).filter(mbToMark).map(x => x.awb)))].sort();
   if (!awbs.length) { setMbMsg("The selected emails have no AWB to mark of your GSAs.", "err"); return; }
   const where = mb.csTest ? "the TEST Cargo System (beta)" : "Cargo System";
-  if (!confirm(`Mark ${awbs.length} AWB${awbs.length === 1 ? "" : "s"} as recovered in ${where}?\n\n${awbs.join("\n")}\n\nThis cannot be undone.`)) return;
+  const bad = [...new Set(rows.flatMap(r => mbAwbs(r).filter(x => mbToMark(x) && mbProblem(x)).map(x => `${x.awb}: ${mbProblem(x)[0]}`)))];
+  const warn = bad.length ? `\n\nCAREFUL, these do not have a checked master yet:\n${bad.join("\n")}` : "";
+  if (!confirm(`Mark ${awbs.length} AWB${awbs.length === 1 ? "" : "s"} as recovered in ${where}?\n\n${awbs.join("\n")}${warn}\n\nThis cannot be undone.`)) return;
   mb.marking = true; renderMailbox();
   setMbMsg(`Marking ${fmt(awbs.length)} AWB${awbs.length === 1 ? "" : "s"} in ${where}…`);
   try {
