@@ -777,6 +777,13 @@
   .gf-t tr.tot td { font-weight:700; border-top:1.5px solid #003b71; }
   .gf-t td.neg { color:#b42318; } .gf-t td.cur, .gf-t th.cur { background:#eef3fb; } .gf-t td.mut { color:var(--text3); }
   .gf-t td.up { color:#b42318; font-weight:600; } .gf-t td.down { color:var(--green); font-weight:600; }
+  /* 21 dec, Felipe: overhead by group, the detail opens with a click */
+  .gf-t tr.gfg td { background:#f4f8fc; font-weight:700; color:#003b71; } .gf-t tr.gfg td.cur { background:#e6eef8; } .gf-t tr.gfg td.up { color:#b42318; } .gf-t tr.gfg td.down { color:var(--green); }
+  .gfg button { border:0; background:none; padding:0; font:inherit; color:inherit; text-align:left; cursor:pointer; } .gfg button::before { content:"▸"; display:inline-block; width:14px; } .gfg button[aria-expanded="true"]::before { content:"▾"; }
+  .gf-t tr.gfd td:first-child { padding-left:22px; } .gf-t tr.gfd[hidden] { display:none; }
+  .gf-cardhead { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; } .gf-cardhead .tool-btn { flex:none; } .gf-printing .gf-cardhead .tool-btn { display:none; }
+  .gf-kpicap { font-size:12.5px; font-weight:700; color:#003b71; margin-bottom:8px; }
+  .gf-seg { display:inline-flex; } .gf-seg button { height:32px; border:1px solid var(--border); padding:0 14px; background:#fff; color:var(--text2); font:inherit; font-weight:600; cursor:pointer; } .gf-seg button:first-child { border-radius:4px 0 0 4px; } .gf-seg button:last-child { border-radius:0 4px 4px 0; border-left:0; } .gf-seg button[aria-pressed="true"] { background:#003b71; border-color:#003b71; color:#fff; }
   .gf-t tr.alert td:first-child { box-shadow:inset 3px 0 0 #e8590c; }
   .gf-t small { display:block; color:#a9b3c2; font-size:9px; }
   .gf-proj { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
@@ -839,7 +846,8 @@
     <section class="panel">
       <div class="gf-bar">
         <div class="field"><label for="gfYear">Año</label><select id="gfYear"></select></div>
-        <div class="field"><label for="gfMonth">Acumulado a</label><select id="gfMonth"></select></div>
+        <div class="field"><label for="gfMonth">Mes</label><select id="gfMonth"></select></div>
+        <div class="field"><label>Números grandes</label><div class="gf-seg" id="gfMode" role="group" aria-label="Números grandes"><button type="button" data-mode="ytd" aria-pressed="true">Acumulado del año</button><button type="button" data-mode="month" aria-pressed="false">Solo el mes</button></div></div>
         <span class="spacer"></span>
         <button class="tool-btn" id="gfUploadBtn" type="button" title="Excel de estados financieros del contador, ya revisado">Subir Excel del mes</button>
         <input type="file" id="gfFile" accept=".xlsx" hidden>
@@ -1453,6 +1461,8 @@ const GF_ES = {
 const GF_GROUP = { "labor cost": "Personal", "housing expenses": "Oficina", "it expenses": "TI", "car expenses": "Auto",
   "sales & marketing expenses": "Viajes", "general expenses": "Gastos generales", "depreciation and amortization": "Depreciación", "marketing expenses": "Marketing" };
 let gf = null, gfSeq = 0, gfUpto = null;
+let gfMode = "ytd";          // big numbers: "ytd" (accumulated) or "month"; the rest is always accumulated
+const gfOpen = new Set();    // overhead groups with their detail open
 
 function gfMm(v, dec = 2) { if (v === null || v === undefined || Number.isNaN(v)) return "–"; const t = sclN(Math.abs(v) / 1e6, dec); return v < -0.5 ? `(${t})` : t; }
 // Balance table only (cony, 17 dec): thousands of MXN and thousands of USD.
@@ -1490,6 +1500,11 @@ function gfModel() {
 
 function gfFx(m) { return (gf.fx || {})[m] || null; }
 
+// Soft band behind the month chosen with "Solo el mes".
+function gfMark(i, L, step, T, bottom) {
+  return i === null || i === undefined ? "" : `<rect class="mark" x="${L + i * step}" y="${T - 8}" width="${step}" height="${bottom - T + 8}" rx="4" fill="#e3edf8"/>`;
+}
+
 // Grouped monthly bars (one axis), negatives below zero; months left to right like a time line.
 function gfBars(labels, series, opts = {}) {
   const W = opts.w || 560, H = opts.h || 220, L = 44, R = 10, T = 16, B = 24;
@@ -1499,6 +1514,7 @@ function gfBars(labels, series, opts = {}) {
   const step = (W - L - R) / labels.length, bw = Math.min(16, step * 0.8 / series.length);
   let g = ticks.flatMap(t => [t, -t]).filter((t, i, a) => a.indexOf(t) === i && t <= max * 1.001 && t >= min * 1.001)
     .map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${L - 6}" y="${y(t) + 3.5}" text-anchor="end">${opts.fmt ? opts.fmt(t) : sclN(t / 1e6, 1)}</text>`).join("");
+  g = gfMark(opts.mark, L, step, T, H - B) + g;
   g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" class="zero"/>`;
   labels.forEach((lab, i) => {
     const x0 = L + i * step + (step - bw * series.length) / 2;
@@ -1515,23 +1531,27 @@ function gfLineChart(labels, series, opts = {}) {
   const W = 560, H = opts.h || 220, L = 44, R = 14, T = 16, B = 24;
   const all = series.flatMap(s => s.values).filter(v => v !== null);
   if (!all.length) return `<p class="sub">Sin tipo de cambio IATA para estos meses.</p>`;
-  const lo = Math.floor(Math.min(...all) - 0.3), hi = Math.ceil(Math.max(...all) + 0.3), y = v => T + (H - T - B) * (hi - v) / (hi - lo);
+  const tick = opts.step || 0.5, fmt = opts.fmt || (v => sclN(v, 2)), ref = (opts.lines || []).map(l => l.v);
+  const lo = opts.step ? Math.floor(Math.min(0, ...all, ...ref) / tick) * tick : Math.floor(Math.min(...all) - 0.3);
+  const hi = opts.step ? Math.ceil((Math.max(0, ...all, ...ref) + 0.1) / tick) * tick : Math.ceil(Math.max(...all) + 0.3), y = v => T + (H - T - B) * (hi - v) / (hi - lo);
   const step = (W - L - R) / labels.length;
-  let g = "";
-  for (let t = lo; t <= hi; t += 0.5) g += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${L - 6}" y="${y(t) + 3.5}" text-anchor="end">${sclN(t, 1)}</text>`;
+  let g = gfMark(opts.mark, L, step, T, H - B);
+  for (let t = lo; t <= hi; t += tick) g += `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" class="${opts.step && t === 0 ? "zero" : "grid"}"/><text x="${L - 6}" y="${y(t) + 3.5}" text-anchor="end">${opts.step ? opts.axis(t) : sclN(t, 1)}</text>`;
+  (opts.lines || []).forEach(l => { g += `<line x1="${L}" x2="${W - R}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${l.color}" stroke-dasharray="4 3"/><text x="${W - R}" y="${y(l.v) - 4}" text-anchor="end" style="fill:${l.color}">${esc(l.label)}</text>`; });
   labels.forEach((lab, i) => { g += `<text x="${L + i * step + step / 2}" y="${H - 8}" text-anchor="middle">${lab}</text>`; });
   series.forEach(s => {
     const pts = s.values.map((v, i) => v === null ? null : [L + i * step + step / 2, y(v)]);
     g += `<polyline fill="none" stroke="${s.color}" stroke-width="2" ${s.dash ? 'stroke-dasharray="4 3"' : ""} points="${pts.filter(Boolean).map(p => p.join(",")).join(" ")}"/>`;
-    pts.forEach((p, i) => { if (p) g += `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="${s.color}"><title>${esc(s.name)} ${labels[i]}: ${sclN(s.values[i], 2)}</title></circle>`; });
+    pts.forEach((p, i) => { if (p) g += `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="${s.color}"><title>${esc(s.name)} ${labels[i]}: ${fmt(s.values[i])}</title></circle>`; });
     const lastI = pts.map((p, i) => p ? i : -1).filter(i => i >= 0).pop();
-    if (lastI !== undefined && s.label !== false) g += `<text x="${pts[lastI][0]}" y="${pts[lastI][1] - 8}" text-anchor="middle" class="val">${sclN(s.values[lastI], 2)}</text>`;
+    if (lastI !== undefined && s.label !== false) g += `<text x="${pts[lastI][0]}" y="${pts[lastI][1] - 8}" text-anchor="middle" class="val">${fmt(s.values[lastI])}</text>`;
   });
   return `<div class="gf-legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")}</div><svg viewBox="0 0 ${W} ${H}" class="gf-chart">${g}</svg>`;
 }
 
-// Month columns, most recent first (cony's rule for tables), up to the chosen month.
-function gfCols(n) { return Array.from({ length: n + 1 }, (_, i) => n - i); }
+// Month columns from January to the last one, like a time line (asked for this report, 21 dec;
+// the other reports keep the most recent month first).
+function gfCols(n) { return Array.from({ length: n + 1 }, (_, i) => i); }
 function gfRow(label, vals, n, opts = {}) {
   const cls = v => (v < -0.5 && opts.red !== false ? "neg" : "");
   const f = opts.fmt || gfMm;
@@ -1549,26 +1569,48 @@ function gfAvg(l, n) {
   return idx.length ? idx.reduce((a, i) => a + l.values[i], 0) / idx.length : 0;
 }
 
-function gfFixedTable(m, n) {
-  const rows = [];
-  let grp = "";
+function gfSpark(v, n) {
+  const vals = v.slice(0, n + 1), mx = Math.max(...vals.map(Math.abs), 1), w = 70, h = 18;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline fill="none" stroke="#1a56db" stroke-width="1.4" points="${vals.map((x, i) => `${(i / Math.max(1, n)) * (w - 4) + 2},${h - 2 - (x / mx) * (h - 4)}`).join(" ")}"/></svg>`;
+}
+// One line per group with its total; the accounts of the group open with a click.
+function gfGroups(m, n) {
+  const groups = new Map();
   m.fixed.forEach(l => {
-    const g = GF_GROUP[l.section.toLowerCase()] || l.section;
-    if (g !== grp) { grp = g; rows.push(`<tr class="grp"><td colspan="${n + 5}">${esc(g)}</td></tr>`); }
-    const v = l.values, avg = gfAvg(l, n), last = v[n];
-    const ch = avg ? (last - avg) / Math.abs(avg) * 100 : null;
-    const alert = ch !== null && ch > 25 && last - avg > 10000;
-    const spark = (() => {
-      const vals = v.slice(0, n + 1), mx = Math.max(...vals.map(Math.abs), 1), w = 70, h = 18;
-      return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline fill="none" stroke="#1a56db" stroke-width="1.4" points="${vals.map((x, i) => `${(i / Math.max(1, n)) * (w - 4) + 2},${h - 2 - (x / mx) * (h - 4)}`).join(" ")}"/></svg>`;
-    })();
-    rows.push(`<tr class="${alert ? "alert" : ""}"><td>${esc(GF_ES[l.name.toLowerCase()] || l.name)}${gfBimonthly(l) ? `<small>se paga cada 2 meses</small>` : ""}</td><td>${spark}</td><td class="mut">${gfK(avg)}</td>
+    const name = GF_GROUP[l.section.toLowerCase()] || l.section;
+    if (!groups.has(name)) groups.set(name, { name, lines: [], avg: 0, values: gf.data.months.map(() => 0) });
+    const g = groups.get(name), avg = gfAvg(l, n);
+    g.lines.push({ l, avg });
+    g.avg += avg;
+    l.values.forEach((v, i) => { g.values[i] += v || 0; });
+  });
+  return [...groups.values()];
+}
+function gfFixedTable(m, n) {
+  const cells = (v, avg) => {
+    const last = v[n], ch = avg ? (last - avg) / Math.abs(avg) * 100 : null;
+    return { alert: ch !== null && ch > 25 && last - avg > 10000,
+      html: `<td>${gfSpark(v, n)}</td><td class="mut">${gfK(avg)}</td>
       <td class="${ch === null ? "" : ch > 25 ? "up" : ch < -25 ? "down" : ""}">${ch === null || !last ? "–" : `${ch > 0 ? "▲" : "▼"} ${sclN(Math.abs(ch), 0)} %`}</td>
-      <td class="cur"><b>${gfK(gfSum(v, n))}</b></td>${gfCols(n).map(i => `<td>${gfK(v[i])}</td>`).join("")}</tr>`);
+      <td class="cur"><b>${gfK(gfSum(v, n))}</b></td>${gfCols(n).map(i => `<td>${gfK(v[i])}</td>`).join("")}` };
+  };
+  const rows = gfGroups(m, n).map(g => {
+    const open = gfOpen.has(g.name), lines = g.lines.map(({ l, avg }) => ({ l, c: cells(l.values, avg) })), c = cells(g.values, g.avg);
+    // the mark goes up to the group when any of its accounts has it, so it shows while closed
+    return `<tr class="gfg ${lines.some(x => x.c.alert) ? "alert" : ""}"><td><button type="button" data-gfg="${esc(g.name)}" aria-expanded="${open}">${esc(g.name)}</button></td>${c.html}</tr>`
+      + lines.map(({ l, c }) => `<tr class="gfd ${c.alert ? "alert" : ""}" data-gfd="${esc(g.name)}" ${open ? "" : "hidden"}><td>${esc(GF_ES[l.name.toLowerCase()] || l.name)}${gfBimonthly(l) ? `<small>se paga cada 2 meses</small>` : ""}</td>${c.html}</tr>`).join("");
   });
   const tot = m.opex;
   rows.push(`<tr class="tot"><td>Total overhead</td><td></td><td class="mut">${gfK(gfSum(tot, n - 1) / Math.max(1, n))}</td><td></td><td class="cur">${gfK(gfSum(tot, n))}</td>${gfCols(n).map(i => `<td>${gfK(tot[i])}</td>`).join("")}</tr>`);
   return `<div class="gf-wrap"><table class="gf-t gf-ovh"><colgroup><col style="width:17%"><col style="width:8%"><col style="width:8%"><col style="width:7%"></colgroup><thead><tr><th>Cuenta</th><th style="text-align:left">Tendencia</th><th>Prom. mes<br><small>meses ant.</small></th><th>${GF_MES[n]} vs prom.</th><th class="cur">Acum.</th>${gfCols(n).map(i => `<th>${GF_MES[i]}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+}
+// Shows or hides the rows in place (no redraw), so the page does not jump.
+function gfSyncGroups() {
+  const btns = [...gfEls.report.querySelectorAll("[data-gfg]")];
+  btns.forEach(b => b.setAttribute("aria-expanded", gfOpen.has(b.dataset.gfg)));
+  gfEls.report.querySelectorAll("[data-gfd]").forEach(tr => { tr.hidden = !gfOpen.has(tr.dataset.gfd); });
+  const all = document.getElementById("gfAll");
+  if (all) all.textContent = btns.every(b => gfOpen.has(b.dataset.gfg)) ? "Cerrar todo" : "Abrir todo";
 }
 
 function gfBalance(m, n) {
@@ -1616,57 +1658,68 @@ function renderGf() {
     return;
   }
   const d = gf.data, m = gfModel(), last = d.months.indexOf(d.last_month);
-  const n = gfUpto === null || gfUpto > last ? last : gfUpto;
-  const inc = gfSum(m.inc, n), pc = v => `${sclN(gfPct(v, inc), 2)} % de los ingresos`;
-  const kpi = (label, v, sub, month, cls = "") => `<div class="gf-kpi ${cls}"><span>${label}</span><b>${gfMm(v)}</b><small>${sub}</small><small class="m">${GF_MES[n]}: ${gfMm(month)}</small></div>`;
+  // With "Solo el mes" only the big numbers and the highlights follow the chosen month; charts
+  // and tables keep every month (Sharon, 18 dec: a chart with one month says nothing).
+  const mon = gfMode === "month", sel = gfUpto === null || gfUpto > last ? last : gfUpto, n = mon ? last : sel, mark = mon ? sel : null;
+  const inc = gfSum(m.inc, n);
+  // big numbers: the chosen month or the accumulated one; the small line shows the other
+  const kpi = (label, vals, cls = "") => {
+    const ytd = gfSum(vals, n), v = mon ? vals[sel] : ytd, base = mon ? m.inc[sel] : inc;
+    return `<div class="gf-kpi ${cls || (v < 0 ? "neg" : "pos")}"><span>${label}</span><b>${gfMm(v)}</b><small>${vals === m.inc ? "100 % de la facturación" : `${sclN(gfPct(v, base), 2)} % de los ingresos`}</small><small class="m">${mon ? `Acum. a ${GF_MES[n]}: ${gfMm(ytd)}` : `${GF_MES[n]}: ${gfMm(vals[n])}`}</small></div>`;
+  };
   const labels = d.months.slice(0, n + 1).map((x, i) => GF_MES[i]);
   const head = sub => `<header class="gf-head"><div><h1>G-Force México <span>· ${sub}</span></h1><p>Acumulado a ${GF_MES_L[n].toLowerCase()} ${d.year} · millones de pesos mexicanos (MM MXN), negativos entre paréntesis · ${esc(d.company)}</p></div><img src="../airline-reports/img/gsa-force.png" alt="GSA Force"></header>`;
   const fxNow = d.months.slice(0, n + 1).map(gfFx), fxPrev = d.months.slice(0, n + 1).map(x => gfFx(`${d.year - 1}-${x.slice(5)}`));
   const NAVY = "#003b71", SKY = "#7daed3", GREEN = "#2f6fa8", ORANGE = "#7daed3";
+  const monthPc = labels.map((_, i) => gfPct(m.sinTc[i], m.inc[i]) || 0), accPc = labels.map((_, i) => gfPct(gfSum(m.sinTc, i), gfSum(m.inc, i)) || 0);
   const page1 = `<section class="gf-page">${head("Resultados")}
+    <div class="gf-kpicap">${mon ? `Solo ${GF_MES_L[sel].toLowerCase()} ${d.year}` : `Acumulado enero a ${GF_MES_L[n].toLowerCase()} ${d.year}`}</div>
     <div class="gf-kpis">
-      ${kpi("Ingresos", inc, "100 % de la facturación", m.inc[n])}
-      ${kpi("Costos", gfSum(m.cost, n), pc(gfSum(m.cost, n)), m.cost[n])}
-      ${kpi("Margen operacional", gfSum(m.gross, n), pc(gfSum(m.gross, n)), m.gross[n], "pos")}
-      ${kpi("Overhead", gfSum(m.opex, n), pc(gfSum(m.opex, n)), m.opex[n])}
-      ${kpi("Resultado sin efecto T/C", gfSum(m.sinTc, n), pc(gfSum(m.sinTc, n)), m.sinTc[n], gfSum(m.sinTc, n) < 0 ? "neg" : "pos")}
-      ${kpi("Resultado con efecto T/C", gfSum(m.net, n), pc(gfSum(m.net, n)), m.net[n], gfSum(m.net, n) < 0 ? "neg" : "pos")}
+      ${kpi("Ingresos", m.inc, "plain")}
+      ${kpi("Costos", m.cost, "plain")}
+      ${kpi("Margen operacional", m.gross)}
+      ${kpi("Overhead", m.opex, "plain")}
+      ${kpi("Resultado sin efecto T/C", m.sinTc)}
+      ${kpi("Resultado con efecto T/C", m.net)}
     </div>
     <div class="gf-two">
       <div class="gf-card"><h2>Ingresos y costos <small>· MM MXN por mes</small></h2><div class="sub">Casi iguales: la venta de Mercury y UPS se va entera a Miami con la factura de Luis.</div>
-        ${gfBars(labels, [{ name: "Ingresos", values: m.inc.slice(0, n + 1), color: NAVY }, { name: "Costos", values: m.cost.slice(0, n + 1), color: SKY }])}</div>
+        ${gfBars(labels, [{ name: "Ingresos", values: m.inc.slice(0, n + 1), color: NAVY }, { name: "Costos", values: m.cost.slice(0, n + 1), color: SKY }], { mark })}</div>
       <div class="gf-card"><h2>Margen operacional y overhead <small>· MM MXN por mes</small></h2><div class="sub">Lo que queda después de los costos, contra los gastos fijos de la oficina.</div>
-        ${gfBars(labels, [{ name: "Margen operacional", values: m.gross.slice(0, n + 1), color: NAVY }, { name: "Overhead", values: m.opex.slice(0, n + 1), color: ORANGE }])}</div>
+        ${gfBars(labels, [{ name: "Margen operacional", values: m.gross.slice(0, n + 1), color: NAVY }, { name: "Overhead", values: m.opex.slice(0, n + 1), color: ORANGE }], { mark })}</div>
     </div>
-    <div class="gf-card"><h2>Margen del negocio sin efecto T/C <small>· % de los ingresos de cada mes</small></h2><div class="sub">Las autoridades mexicanas esperan un margen positivo; la meta es ${GF_TARGET}–7 %. Promedio a ${GF_MES_L[n].toLowerCase()}: <b>${sclN(gfPct(gfSum(m.sinTc, n), inc), 2)} %</b>.</div>
-      ${gfBars(labels, [{ name: "Margen sin T/C", values: m.sinTc.slice(0, n + 1).map((v, i) => gfPct(v, m.inc[i]) || 0), color: v => (v < 0 ? "#d9a3a0" : GREEN) }], { w: 1100, h: 200, fmt: v => `${sclN(v, Math.abs(v) < 10 ? 1 : 0)} %`, lines: [{ v: GF_TARGET, color: NAVY, label: `meta ${GF_TARGET} %` }] })}
-      <div class="gf-wrap"><table class="gf-t"><thead>${gfHeadRow("MM MXN", n)}</thead><tbody>
-        ${gfRow("Ingresos", m.inc, n)}${gfRow("Resultado sin efecto T/C", m.sinTc, n)}
-        <tr><td>Margen</td><td class="cur"><b>${sclN(gfPct(gfSum(m.sinTc, n), inc), 1)} %</b></td>${gfCols(n).map(i => { const v = gfPct(m.sinTc[i], m.inc[i]); return `<td class="${v < 0 ? "neg" : ""}">${sclN(v, 1)} %</td>`; }).join("")}</tr>
-      </tbody></table></div></div>
+    <div class="gf-two">
+      <div class="gf-card"><h2>Margen de cada mes <small>· % de los ingresos, sin efecto T/C</small></h2><div class="sub">Lo que gana o pierde el negocio en cada mes, contra la meta de ${GF_TARGET}–7 %.</div>
+        ${gfBars(labels, [{ name: "Margen del mes", values: monthPc, color: v => (v < 0 ? "#d9a3a0" : GREEN) }], { mark, fmt: v => `${sclN(v, Math.abs(v) < 10 ? 1 : 0)} %`, lines: [{ v: GF_TARGET, color: NAVY, label: `meta ${GF_TARGET} %` }] })}</div>
+      <div class="gf-card"><h2>Margen acumulado del año <small>· % de los ingresos, sin efecto T/C</small></h2><div class="sub">Cómo se acerca el año a la meta. A ${GF_MES_L[n].toLowerCase()}: <b>${sclN(accPc[n], 2)} %</b>.</div>
+        ${gfLineChart(labels, [{ name: "Margen acumulado", values: accPc, color: NAVY }], { mark, step: 5, axis: v => `${sclN(v)} %`, fmt: v => `${sclN(v, 1)} %`, lines: [{ v: GF_TARGET, color: "#2f6fa8", label: `meta ${GF_TARGET} %` }] })}</div>
+    </div>
     <div class="gf-card"><h2>Resultados por negocio <small>· MM MXN</small></h2><div class="sub">Mercury y UPS dan cero (lo que se vende es lo que se paga). Lo que deja margen es la comisión de UPS y la factura de servicios a GSA Force (ingresos administrativos).</div>
       <div class="gf-wrap"><table class="gf-t"><thead>${gfHeadRow("", n)}</thead><tbody>
         <tr class="grp"><td colspan="${n + 3}">Mercury (guías 805)</td></tr>${gfRow("Ingresos", m.merInc, n)}${gfRow("Costos", m.merCost, n)}${gfRow("Diferencia", m.merInc.map((v, i) => v - m.merCost[i]), n, { cls: "tot" })}
         <tr class="grp"><td colspan="${n + 3}">UPS</td></tr>${gfRow("Ingresos", m.upsInc, n)}${gfRow("Costos", m.upsCost, n)}${gfRow("Comisión UPS", m.upsCom, n, { cls: "tot" })}
         <tr class="grp"><td colspan="${n + 3}">Oficina México</td></tr>${gfRow("Ingresos administrativos (factura de servicios)", m.adm, n)}${gfRow("Otros costos (logística, flete local)", m.otherCost.map(v => -v), n)}${gfRow("Overhead", m.opex.map(v => -v), n)}
+        <tr class="grp"><td colspan="${n + 3}">Total empresa</td></tr>${gfRow("Ingresos", m.inc, n)}${gfRow("Resultado sin efecto T/C", m.sinTc, n)}
+        <tr class="tot"><td>Margen</td>${[accPc[n], ...gfCols(n).map(i => monthPc[i])].map((v, i) => `<td class="${i ? "" : "cur"} ${v < 0 ? "neg" : ""}">${sclN(v, 1)} %</td>`).join("")}</tr>
       </tbody></table></div></div>
   </section>`;
   const page2 = `<section class="gf-page">${head("Costos, tipo de cambio y balance")}
-    <div class="gf-card"><h2>Costos fijos (overhead) <small>· miles de MXN por mes</small></h2><div class="sub">Cómo va cada gasto en el tiempo. Se marca en naranjo la cuenta que en ${GF_MES_L[n].toLowerCase()} quedó más de 25 % sobre su promedio de los meses anteriores.</div>
+    <div class="gf-card"><div class="gf-cardhead"><h2>Costos fijos (overhead) <small>· miles de MXN por mes</small></h2><button class="tool-btn" type="button" id="gfAll">Abrir todo</button></div><div class="sub">Haz clic en un grupo para ver su detalle. Se marca en naranjo la cuenta que en ${GF_MES_L[n].toLowerCase()} quedó más de 25 % sobre su promedio de los meses anteriores.</div>
       ${gfFixedTable(m, n)}</div>
     <div class="gf-two">
       <div class="gf-card"><h2>Tipo de cambio IATA <small>· pesos por dólar</small></h2><div class="sub">Si el dólar sube, la deuda en dólares crece en pesos y se ve pérdida.</div>
-        ${gfLineChart(labels, [{ name: String(d.year), values: fxNow, color: NAVY }, { name: String(d.year - 1), values: fxPrev, color: "#b8c2d1", dash: true, label: false }])}</div>
+        ${gfLineChart(labels, [{ name: String(d.year), values: fxNow, color: NAVY }, { name: String(d.year - 1), values: fxPrev, color: "#b8c2d1", dash: true, label: false }], { mark })}</div>
       <div class="gf-card"><h2>Efecto del tipo de cambio en el resultado <small>· MM MXN por mes</small></h2><div class="sub">Diferencias de cambio realizadas y gastos bancarios. Acumulado: <b>${gfMm(gfSum(m.tc, n))}</b> MM.</div>
-        ${gfBars(labels, [{ name: "Efecto T/C", values: m.tc.slice(0, n + 1), color: v => (v < 0 ? "#d9a3a0" : GREEN) }])}</div>
+        ${gfBars(labels, [{ name: "Efecto T/C", values: m.tc.slice(0, n + 1), color: v => (v < 0 ? "#d9a3a0" : GREEN) }], { mark })}</div>
     </div>
     <div class="gf-card"><h2>Cuentas de balance <small>· MM MXN al cierre de cada mes y su equivalente en miles de USD con el T/C IATA del mes</small></h2>
       <div class="sub">La cuenta por pagar intercompañía (cerca de 1 millón de dólares) es la que mueve el resultado cuando cambia el tipo de cambio.</div>${gfBalance(m, n)}</div>
     ${gfProjection(m, n)}
-    ${gfHighlights(m, n)}
+    ${gfHighlights(m, sel)}
   </section>`;
   gfEls.report.innerHTML = page1 + page2;
   document.getElementById("gfNoteSave").addEventListener("click", saveGfNote);
+  gfSyncGroups();
 }
 
 function gfInfo() {
@@ -1754,7 +1807,7 @@ async function exportGfPdf() {
       doc.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, w, h);
     }
     const n = gfUpto ?? gf.data.months.indexOf(gf.data.last_month);
-    doc.save(`G-Force Mexico ${GF_MES[n]}-${gf.data.year}.pdf`);
+    doc.save(`G-Force Mexico ${GF_MES[n]}-${gf.data.year}${gfMode === "month" ? " (solo el mes)" : ""}.pdf`);
     gfInfo();
   } finally {
     gfEls.report.classList.remove("gf-printing");
@@ -1763,6 +1816,22 @@ async function exportGfPdf() {
 
 gfEls.year.addEventListener("change", () => loadGf(gfEls.year.value));
 gfEls.month.addEventListener("change", () => { gfUpto = Number(gfEls.month.value); renderGf(); });
+document.getElementById("gfMode").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mode]");
+  if (!b) return;
+  gfMode = b.dataset.mode;
+  document.querySelectorAll("#gfMode button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderGf();
+});
+gfEls.report.addEventListener("click", e => {
+  const b = e.target.closest("[data-gfg]");
+  if (b) gfOpen.has(b.dataset.gfg) ? gfOpen.delete(b.dataset.gfg) : gfOpen.add(b.dataset.gfg);
+  else if (e.target.closest("#gfAll")) {
+    const names = [...gfEls.report.querySelectorAll("[data-gfg]")].map(x => x.dataset.gfg), all = names.every(x => gfOpen.has(x));
+    names.forEach(x => all ? gfOpen.delete(x) : gfOpen.add(x));
+  } else return;
+  gfSyncGroups();
+});
 document.getElementById("gfUploadBtn").addEventListener("click", () => gfEls.file.click());
 gfEls.file.addEventListener("change", e => uploadGf(e.target.files[0]));
 document.getElementById("gfPdfBtn").addEventListener("click", exportGfPdf);
