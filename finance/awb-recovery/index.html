@@ -261,7 +261,7 @@
   .s-child td.c-name { padding-left:34px; font-weight:500; }
   .c-table input[type=checkbox] { width:15px; height:15px; vertical-align:middle; }
   .found { color:var(--teal); font-weight:700; }
-  .st-ready { color:var(--amber); font-weight:700; } .st-marked { color:var(--teal); font-weight:700; }
+  .st-ready { color:var(--amber); font-weight:700; } .st-marked { color:var(--teal); font-weight:700; } .st-house { display:inline-block; padding:1px 7px; border-radius:9px; background:#fdecea; color:#b3261e; font-size:11px; font-weight:700; white-space:nowrap; }
   .c-bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
   .c-bar input[type=search] { width:260px; }
   .c-bar select { width:200px; }
@@ -466,7 +466,7 @@
 <div class="modal-back" id="recBack" hidden>
   <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="recTitle">
     <h2 id="recTitle">AWB Found</h2>
-    <div class="muted" style="margin-bottom:12px">AWBs the robot found in the emails sent to awbrecovery@. "Ready to mark": still to be marked as recovered in CargoSystem. "Marked": CargoSystem already shows it.</div>
+    <div class="muted" style="margin-bottom:12px">AWBs the robot found in the emails sent to awbrecovery@. "Ready to mark": still to be marked as recovered in CargoSystem. "Marked": CargoSystem already shows it. "House AWB": the emails only brought the forwarder's house.</div>
     <div class="c-bar"><input type="search" id="recSearch" placeholder="Search AWB or customer" aria-label="Search"><span class="muted" id="recCount"></span></div>
     <div class="c-wrap"><table class="c-table"><thead><tr><th>AWB</th><th>Station (CargoSystem)</th><th>Parent</th><th>Found</th><th>Sent by</th><th>Status</th><th>File</th></tr></thead><tbody id="recBody"></tbody></table></div>
     <div class="m-foot"><span class="msg" id="recMsg"></span><button class="btn" id="recClose" type="button">Close</button></div>
@@ -1053,7 +1053,7 @@ function renderRecovered() {
   $("recCount").textContent = `${fmt(rows.length)} AWBs · ${fmt(ready)} ready to mark in CargoSystem`;
   $("recBody").innerHTML = rows.map(r => `<tr><td class="awb">${esc(r.awb)}</td><td class="c-name" title="${esc(r.customer)}">${esc(r.customer)}</td><td>${esc(r.parent || "")}</td>
     <td>${r.found_at ? esc(isoDate(new Date(r.found_at))) : ""}</td><td><span class="c-used" title="${esc(r.sender || "")}">${esc(r.sender || "")}</span></td>
-    <td><span class="${r.status === "Ready to mark" ? "st-ready" : "st-marked"}">${esc(r.status)}</span></td>
+    <td><span class="${r.status === "Ready to mark" ? "st-ready" : "st-marked"}">${esc(r.status)}</span>${r.house ? ` <span class="st-house" title="The emails only brought the forwarder's house AWB">House AWB</span>` : ""}</td>
     <td><button class="btn" type="button" data-file="${esc(r.awb)}">Open</button></td></tr>`).join("") || `<tr><td colspan="7" class="empty">No AWBs found by the robot yet.</td></tr>`;
 }
 async function openRecoveredFile(awb) {

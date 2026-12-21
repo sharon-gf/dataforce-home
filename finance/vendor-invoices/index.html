@@ -55,6 +55,7 @@
   .btn.small { padding:3px 8px; font-size:12px; font-weight:500; }
   .btn:disabled { opacity:.5; cursor:not-allowed; }
   .test-banner { background:#fde68a; color:#713f12; border:1px solid #f59e0b; border-radius:6px; padding:9px 12px; margin-bottom:12px; font-weight:600; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .test-banner[hidden] { display:none; }
   .test-banner a { color:#713f12; }
   .error { background:var(--red-bg); color:var(--red); border-radius:6px; padding:9px 12px; margin-bottom:12px; }
 
@@ -170,7 +171,7 @@
             <thead><tr>
               <th class="check"><input type="checkbox" id="checkAll" aria-label="Tick all"></th>
               <th>ID</th><th>Company</th><th>Vendor</th><th>Invoice #</th><th class="num">Amount</th><th>Currency</th><th>AWB</th>
-              <th>Invoice date</th><th>Invoice received</th><th>Due date</th><th class="num">CS</th><th class="num">Kilos</th><th>Prefix</th>
+              <th>Invoice date</th><th>Invoice received</th><th>Due date</th><th class="num">CS</th><th title="1: the AWB exists in Cargo System. 0: it does not">CS Chk AWB</th><th>CS Billing Status</th><th class="num">Kilos</th><th>Prefix</th>
               <th>Remark</th><th>Status</th>
             </tr></thead>
             <tbody id="rows"></tbody>
@@ -200,7 +201,7 @@
                 <div class="field"><label for="fCompany">Company</label><select id="fCompany"></select></div>
                 <div class="field"><label for="fType">Type</label><select id="fType"><option value="AIRLINE">AIRLINE</option><option value="TRUCK">TRUCK</option></select></div>
               </div>
-              <div class="field"><label for="fCarrier">Cargo System carrier</label><select id="fCarrier"></select></div>
+              <div class="field"><label for="fCarrier">CS carrier (optional)</label><select id="fCarrier"></select></div>
               <div class="field"><label for="fVendor">Vendor (as on the invoice)</label><input id="fVendor" list="vendorList" autocomplete="off"></div>
               <div class="field"><label for="fNumber">Invoice #</label><input id="fNumber"></div>
               <div class="two">
@@ -341,9 +342,12 @@ function fillStatusFilter() {
   sel.innerHTML = `<option value="">All</option>` + state.statuses.map(s => `<option value="${s}">${esc(STATUS_LABELS[s] || s)}</option>`).join("");
   sel.value = keep;
 }
+// 1: the AWB is in Cargo System, 0: it is not, empty: not checked
+function csCheck(r) { return r.in_booking == null ? "" : (r.in_booking ? "1" : "0"); }
 function csCell(r) {
   if (r.provision == null) {
     let why = "No data";
+    if (!r.carrier_code) return `<td class="num muted" title="Saved without a Cargo System carrier: there is no provision to compare with">No CS carrier</td>`;
     if (r.in_booking === false) why = "AWB not in CS";
     else if (r.carrier_in_booking === false) why = "Carrier not on AWB";
     return `<td class="num muted">${esc(why)}</td>`;
@@ -356,7 +360,7 @@ function csCell(r) {
 function render() {
   const open = state.current && $("panel").hidden === false ? String(state.current.id) : "";
   if (!state.rows.length) {
-    $("rows").innerHTML = `<tr><td colspan="16" class="empty">No invoices in this range. Use New invoice to enter one.</td></tr>`;
+    $("rows").innerHTML = `<tr><td colspan="18" class="empty">No invoices in this range. Use New invoice to enter one.</td></tr>`;
   } else {
     $("rows").innerHTML = state.rows.map(r => {
       const id = String(r.id);
@@ -366,7 +370,7 @@ function render() {
         <td>${esc(id)}</td><td>${esc(COMPANY_LABELS[r.company] || r.company)}</td><td>${esc(r.vendor)}</td>
         <td>${esc(r.invoice_number)}</td><td class="num">${money(r.amount)}</td><td>${esc(r.currency)}</td>
         <td>${esc(awbNumber(r))}</td><td>${showDate(r.invoice_date)}</td><td>${showDate(r.receipt_date)}</td><td>${showDate(r.due_date)}</td>
-        ${csCell(r)}<td class="num">${kilos(r.kg)}</td><td>${esc(awbPrefix(r))}</td>
+        ${csCell(r)}<td>${csCheck(r)}</td><td>${esc(r.booking_status || "")}</td><td class="num">${kilos(r.kg)}</td><td>${esc(awbPrefix(r))}</td>
         <td class="remark" title="${esc(r.remark || "")}">${esc(r.remark || "")}</td>
         <td><span class="pill ${esc(r.status)}">${esc(STATUS_LABELS[r.status] || r.status)}</span></td></tr>`;
     }).join("");
@@ -386,9 +390,9 @@ function selectedRows() { return state.rows.filter(r => state.selected.has(Strin
 
 // Copy: the ticked rows with the same columns as the table, to paste in Excel
 async function copyRows() {
-  const head = ["ID", "Company", "Vendor", "Invoice #", "Amount", "Currency", "AWB", "Invoice date", "Invoice received", "Due date", "CS", "Kilos", "Prefix", "Remark", "Status"];
+  const head = ["ID", "Company", "Vendor", "Invoice #", "Amount", "Currency", "AWB", "Invoice date", "Invoice received", "Due date", "CS", "CS Chk AWB", "CS Billing Status", "Kilos", "Prefix", "Remark", "Status"];
   const lines = [head].concat(selectedRows().map(r => [r.id, COMPANY_LABELS[r.company] || r.company, r.vendor, r.invoice_number, r.amount ?? "", r.currency,
-    awbNumber(r), showDate(r.invoice_date), showDate(r.receipt_date), showDate(r.due_date), r.provision ?? "", r.kg ?? "", awbPrefix(r),
+    awbNumber(r), showDate(r.invoice_date), showDate(r.receipt_date), showDate(r.due_date), r.provision ?? "", csCheck(r), r.booking_status || "", r.kg ?? "", awbPrefix(r),
     String(r.remark || "").replace(/\s+/g, " "), STATUS_LABELS[r.status] || r.status]));
   const text = lines.map(l => l.map(v => String(v ?? "").replace(/\t/g, " ")).join("\t")).join("\n");
   try {
@@ -413,11 +417,11 @@ async function loadCatalogs() {
 function carrierOptions(selected) {
   const inBooking = (state.booking && state.booking.carriers) || [];
   const codes = new Set(inBooking.map(c => c.carrier_code));
-  let html = `<option value="">Choose…</option>`;
+  let html = `<option value="">CS carrier – not in Cargo System</option>`;
   if (inBooking.length) {
     html += `<optgroup label="On this AWB">` + inBooking.map(c => `<option value="${esc(c.carrier_code)}">${esc(c.carrier_name || c.carrier_code)} (${esc(c.carrier_code)}) · ${money(c.cost)}</option>`).join("") + `</optgroup>`;
   }
-  html += `<optgroup label="All carriers">` + state.carriers.filter(c => !codes.has(c.carrier_code))
+  html += `<optgroup label="All CS carriers">` + state.carriers.filter(c => !codes.has(c.carrier_code))
     .map(c => `<option value="${esc(c.carrier_code)}">${esc(c.carrier_name || c.carrier_code)} (${esc(c.carrier_code)})</option>`).join("") + `</optgroup>`;
   const sel = $("fCarrier");
   sel.innerHTML = html;
@@ -605,7 +609,17 @@ function resetVendorForm() {
   $("vName").value = ""; $("vDays").value = ""; $("vCurrency").value = "USD"; $("vCarrier").value = "";
   $("vSave").textContent = "Add"; $("vCancel").hidden = true;
 }
+// The same vendor written another way ("Forward Air, Inc." = "FORWARD AIR"), as the API checks it
+const VENDOR_SUFFIXES = new Set(["INC", "LLC", "LC", "CORP", "CORPORATION", "CO", "COMPANY", "LTD", "LTDA", "LIMITED", "SA", "SAS", "SRL", "SPA", "SAC", "CV", "DE", "GMBH", "BV"]);
+function vendorSame(name) {
+  const words = String(name || "").toUpperCase().replace(/&/g, " AND ").replace(/[^A-Z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  while (words.length > 1 && VENDOR_SUFFIXES.has(words[words.length - 1])) words.pop();
+  return words.join("");
+}
 async function saveVendor() {
+  const twin = state.vendors.find(v => vendorSame(v.name) === vendorSame($("vName").value)
+    && String(v.name).toUpperCase() !== String(state.editingVendor || "").toUpperCase());
+  if ($("vName").value.trim() && twin) { alert(`This vendor already exists as ${twin.name}. Edit that one instead.`); return; }
   const body = { name: $("vName").value.trim(), payment_days: $("vDays").value === "" ? null : Number($("vDays").value),
     currency: $("vCurrency").value.trim().toUpperCase() || "USD", carrier_code: $("vCarrier").value, active: true };
   const params = state.editingVendor ? { old_name: state.editingVendor } : {};
