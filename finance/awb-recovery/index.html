@@ -242,7 +242,17 @@
   .mb-row { cursor:pointer; }
   .mb-row:hover td { background:#f6f8fb; }
   .mb-row.open td { background:#eef3fd; }
-  .mb-subj { max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  /* The mailbox table never scrolls sideways: fixed columns, one line per email */
+  .mb-table { table-layout:fixed; }
+  .mb-table > thead > tr > th:first-child { position:sticky; min-width:0; }
+  .mb-table > tbody > tr.mb-row > td { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mb-table > tbody > tr.mb-row > td.mb-bot-cell { overflow:visible; }
+  .mb-table .c-used { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+  .mb-line { display:flex; align-items:center; gap:8px; min-width:0; }
+  .mb-num { font-weight:700; font-variant-numeric:tabular-nums; flex:none; }
+  .mb-kg { flex:none; font-size:11px; font-weight:700; border-radius:999px; padding:2px 9px; background:#fde8e8; color:#9b1c1c; }
+  .mb-by { color:var(--text3); font-size:11.5px; margin-left:8px; }
+  .mb-subj { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
   .mb-snip { color:var(--text3); font-weight:400; }
   .mb-files a, .mb-file { display:inline-block; margin:1px 6px 1px 0; color:var(--indigo); font-weight:600; text-decoration:none; cursor:pointer; }
   .mb-files a:hover { text-decoration:underline; }
@@ -479,7 +489,7 @@
     <div class="muted" style="margin-bottom:10px" id="mbLead">The three AWB labels of the robot's Gmail, without going into Gmail.</div>
     <div class="mb-head"><div class="mb-tabs" id="mbTabs"><button type="button" data-l="input" class="on">AWB Input <span data-c="input"></span></button><button type="button" data-l="processed" class="t-ok">AWB Processed <span data-c="processed"></span></button><button type="button" data-l="error" class="t-err">AWB Error <span data-c="error"></span></button><button type="button" data-l="history" class="t-hist">History <span data-c="history"></span></button></div><span class="grow"></span><form class="mb-search" id="mbSearchForm"><input type="search" id="mbSearch" placeholder="Search an AWB in the mailbox" aria-label="Search an AWB in the mailbox"></form><button class="btn primary" id="robotBtn" type="button">Run process</button></div>
     <div class="mb-views" id="mbViews"><span class="muted" id="mbViewNote"></span><span class="grow"></span><button class="btn" id="mbMarkSel" type="button" hidden disabled title="Marks the AWBs of the selected emails as recovered in Cargo System. It cannot be undone.">Mark CS</button><button class="btn" id="mbDismissSel" type="button" hidden disabled title="Takes the selected emails out of the mailbox (to History). The emails stay in Gmail.">Dismiss</button></div>
-    <div class="c-wrap"><table class="c-table"><thead><tr><th id="mbSelHead" style="width:34px" hidden><input type="checkbox" id="mbSelAll" aria-label="Select all"></th><th style="width:44px" title="Robot">Robot</th><th style="width:120px">Date</th><th style="width:210px">From</th><th>Subject</th><th id="mbFolderHead" style="width:170px" hidden>Folder</th></tr></thead><tbody id="mbBody"></tbody></table></div>
+    <div class="c-wrap"><table class="c-table mb-table"><thead><tr><th id="mbSelHead" style="width:34px" hidden><input type="checkbox" id="mbSelAll" aria-label="Select all"></th><th style="width:54px" title="Robot">Robot</th><th style="width:126px">Date</th><th style="width:190px">From</th><th>AWB and subject</th><th id="mbFolderHead" style="width:330px" hidden>Folder</th></tr></thead><tbody id="mbBody"></tbody></table></div>
     <div class="m-foot"><span class="msg" id="mbMsg"></span><button class="btn" id="mbMore" type="button" hidden>Load more</button><button class="btn" id="mbReload" type="button">Reload</button><button class="btn" id="mbClose" type="button">Close</button></div>
   </div>
 </div>
@@ -1241,8 +1251,9 @@ function mbRobotPanel(r) {
     const recovered = x.retrieved ? `<span class="mb-yes">✓ Yes</span>` : x.marked ? `<span class="mb-yes">✓ Marked by Dataforce${test}</span>` : `<span class="mb-no">No</span>`;
     const fileName = x.file_name || "Open the page";
     const page = x.file ? `<span class="mb-page" data-awbfile="${esc(x.awb)}" data-id="${esc(r.id)}" title="${esc(fileName)}: only the page of this AWB">📄 ${esc(fileName)}</span>` : (r.pages_checked ? `<span class="muted" title="The robot read this email again and this AWB is not the copy of an AWB in any file (a phone, a manifest...)">Page not found</span>` : `<span class="muted" title="The robot is keeping the pages of the emails it read before">Getting the page…</span>`);
-    if (x.in_cs === false) return `<tr><td class="awb">${esc(x.awb)}</td><td colspan="4"><span class="mb-st notp">Not found in Cargo System</span></td><td>${page}</td></tr>`;
-    return `<tr><td class="awb">${esc(x.awb)}${mbBookingLink(r, x.awb)}${tag}</td><td>${esc(x.gsa || "-")}</td><td>${esc(x.bill || "-")}</td><td>${esc(x.seg || "-")}</td><td>${recovered}</td><td>${page}</td></tr>`;
+    const kg = x.kilos_changed ? `<div class="mb-cs-note err">Kilos changed. ${esc(x.kilos_changed)}</div>` : "";
+    if (x.in_cs === false) return `<tr><td class="awb">${esc(x.awb)}${kg}</td><td colspan="4"><span class="mb-st notp">Not found in Cargo System</span></td><td>${page}</td></tr>`;
+    return `<tr><td class="awb">${esc(x.awb)}${mbBookingLink(r, x.awb)}${tag}${kg}</td><td>${esc(x.gsa || "-")}</td><td>${esc(x.bill || "-")}</td><td>${esc(x.seg || "-")}</td><td>${recovered}</td><td>${page}</td></tr>`;
   };
   const err = r.error ? `<div class="mb-err-text">${esc(r.error)}</div>` : "";
   const table = awbs.length ? `<table class="mb-awb-table"><thead><tr><th>AWB</th><th>GSA</th><th>Billing status</th><th>Segment status</th><th>Recovered</th><th>File</th></tr></thead><tbody>${awbs.map(line).join("")}</tbody></table>` : "";
@@ -1258,11 +1269,21 @@ async function openAwbPage(id, awb) {
     if (win) win.location = url; else window.location = url;
   } catch (e) { if (win) win.close(); setMbMsg(`Could not open the page of ${awb}: ${e.message}`, "err"); }
 }
+// "Mercury Americas Operations", without the address (it is in the tooltip)
+const mbFrom = r => String(r.from || "").replace(/\s*<[^>]*>\s*$/, "").replace(/^"|"$/g, "") || r.from || "";
+// The AWB apart and the subject without the tag Dataforce adds when it forwards an email
+function mbSubject(r) {
+  const full = r.subject || "(no subject)";
+  const m = /^\[Dataforce AWB Recovery\]\s*(\d{3}-\d{8})\s*\|\s*(.*)$/.exec(full);
+  const changed = mbAwbs(r).filter(x => x.kilos_changed);
+  const kg = changed.length ? `<span class="mb-kg" title="${esc(changed.map(x => `${x.awb}. ${x.kilos_changed}`).join("\n"))}">Kilos changed</span>` : "";
+  return `<div class="mb-line">${m ? `<span class="mb-num">${esc(m[1])}</span>` : ""}${kg}<div class="mb-subj" title="${esc(full)}">${esc(m ? m[2] || "(no subject)" : full)} <span class="mb-snip">${esc(r.snippet || "")}</span></div></div>`;
+}
 function mbFolderCell(r) {
   const folder = r.folder || mb.label;
-  const from = folder === "history" ? ` · from ${r.label === "error" ? "Error" : "Processed"}` : "";
+  const from = folder === "history" ? (r.label === "error" ? " · Error" : " · Processed") : "";
   const by = folder === "history" && r.dismissed_at ? `<span class="mb-by">Dismissed ${esc(mbDate(Date.parse(r.dismissed_at)))} by ${esc(String(r.dismissed_by || "").split("@")[0])}</span>` : "";
-  return `<span class="mb-folder ${esc(folder)}">${esc(MB_FOLDERS[folder] || folder)}${from}</span>${by}`;
+  return `<span class="mb-folder ${esc(folder)}">${folder === "history" && !mb.search ? (r.label === "error" ? "Error" : "Processed") : esc(MB_FOLDERS[folder] || folder) + from}</span>${by}`;
 }
 function renderMailbox() {
   const canSelect = !mb.search && (mb.label === "processed" || mb.label === "error" || mb.label === "history");
@@ -1281,8 +1302,8 @@ function renderMailbox() {
     const bot = mbRobot(r);
     const panelOn = kind => mb.panel && mb.panel.id === r.id && mb.panel.kind === kind;
     const emailOpen = mb.open && mb.open.id === r.id;
-    return `<tr class="mb-row ${emailOpen ? "open" : ""}" data-row="${esc(r.id)}">${canSelect ? `<td><input type="checkbox" data-sel="${esc(r.id)}" ${mb.sel.has(r.id) ? "checked" : ""} aria-label="Select"></td>` : ""}<td><button type="button" class="mb-bot ${bot.cls} ${panelOn("robot") ? "on" : ""}" data-panel="robot" data-id="${esc(r.id)}" title="${esc(bot.tip)}" aria-label="What the robot read">${MB_ROBOT}</button></td><td>${esc(mbDate(r.date))}</td><td><span class="c-used" title="${esc(r.from)}">${esc(r.from)}</span></td>
-    <td><div class="mb-subj" title="${esc(r.subject)}">${esc(r.subject || "(no subject)")} <span class="mb-snip">${esc(r.snippet || "")}</span></div></td>
+    return `<tr class="mb-row ${emailOpen ? "open" : ""}" data-row="${esc(r.id)}">${canSelect ? `<td><input type="checkbox" data-sel="${esc(r.id)}" ${mb.sel.has(r.id) ? "checked" : ""} aria-label="Select"></td>` : ""}<td class="mb-bot-cell"><button type="button" class="mb-bot ${bot.cls} ${panelOn("robot") ? "on" : ""}" data-panel="robot" data-id="${esc(r.id)}" title="${esc(bot.tip)}" aria-label="What the robot read">${MB_ROBOT}</button></td><td>${esc(mbDate(r.date))}</td><td><span class="c-used" title="${esc(r.from)}">${esc(mbFrom(r))}</span></td>
+    <td>${mbSubject(r)}</td>
     ${withFolder ? `<td>${mbFolderCell(r)}</td>` : ""}</tr>`
       + (panelOn("robot") ? `<tr class="mb-panel"><td colspan="${cols}">${mbRobotPanel(r)}</td></tr>` : "")
       + (emailOpen ? `<tr class="mb-detail"><td colspan="${cols}"><b>To:</b> ${esc(mb.open.to || "")}<div class="mb-text">${esc(mb.open.text || "Loading…")}</div></td></tr>` : "");
