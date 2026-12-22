@@ -42,6 +42,7 @@
   .selection { display:flex; gap:6px; align-items:center; }
   .selection .count { color:var(--text3); font-size:12px; margin-right:4px; white-space:nowrap; }
   .field { display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .field[hidden] { display:none; }
   .field label { color:var(--text3); font-size:11px; font-weight:600; }
   input, select, textarea { border:1px solid var(--line2); border-radius:6px; padding:7px 9px; background:#fff; color:var(--text1); min-width:0; width:100%; }
   .toolbar input, .toolbar select { width:auto; }
@@ -62,8 +63,9 @@
   .layout { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; align-items:start; }
   .table-wrap { overflow:auto; max-height:calc(100vh - 250px); }
   table { width:100%; border-collapse:collapse; }
-  th, td { padding:8px 9px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th, td { padding:8px 6px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
   th { color:var(--text3); font-size:11px; font-weight:600; background:#f8fafc; position:sticky; top:0; z-index:1; }
+  .layout th { white-space:normal; vertical-align:bottom; line-height:1.25; }
   td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
   td.check, th.check { width:30px; padding-right:0; }
   tbody tr { cursor:pointer; }
@@ -94,15 +96,18 @@
   .step { width:20px; height:20px; border-radius:99px; background:var(--indigo-bg); color:var(--indigo); display:grid; place-items:center; font-size:11px; }
   .stack { display:flex; flex-direction:column; gap:10px; }
   .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
-  .awb-row { display:flex; gap:6px; }
-  .awb-row input { flex:1; }
-  .booking { background:#f8fafc; border:1px solid var(--line); border-radius:8px; padding:10px; margin-top:10px; font-size:12px; }
-  .booking .kv { display:flex; justify-content:space-between; padding:2px 0; }
-  .booking .kv b { font-variant-numeric:tabular-nums; }
-  .booking table { margin-top:6px; }
-  .booking th, .booking td { padding:4px 5px; font-size:11px; background:transparent; position:static; }
-  .booking tr.mine td { background:var(--indigo-bg); font-weight:600; }
-  .booking tbody tr { cursor:default; }
+  .lines-wrap { max-height:300px; overflow:auto; }
+  .lines-wrap th, .lines-wrap td { padding:4px 6px 4px 0; border-bottom:0; background:transparent; }
+  .lines-wrap td.num { text-align:left; }
+  .lines-wrap tbody tr, .lines-wrap tbody tr:hover td { cursor:default; background:transparent; }
+  .lines-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:8px; font-size:12px; }
+  .lines-foot b { font-variant-numeric:tabular-nums; }
+  td.acts, th.acts { width:56px; padding-right:4px; }
+  .icon { border:0; background:transparent; color:var(--text3); padding:2px 3px; border-radius:4px; cursor:pointer; line-height:0; vertical-align:middle; }
+  .icon:hover:not(:disabled), .icon:focus-visible { color:var(--indigo); background:var(--indigo-bg); }
+  .icon:disabled { opacity:.35; cursor:not-allowed; }
+  .icon svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .warn { background:var(--amber-bg); color:var(--amber); border-radius:6px; padding:7px 9px; margin-top:8px; font-size:12px; }
   .meta { color:var(--text3); font-size:11px; }
   .hint { color:var(--text3); font-size:12px; min-height:16px; }
@@ -169,9 +174,9 @@
         <div class="table-wrap">
           <table>
             <thead><tr>
-              <th class="check"><input type="checkbox" id="checkAll" aria-label="Tick all"></th>
+              <th class="check"><input type="checkbox" id="checkAll" aria-label="Tick all"></th><th class="acts"><span class="sr">Actions</span></th>
               <th>ID</th><th>Company</th><th>Vendor</th><th>Invoice #</th><th class="num">Amount</th><th>Currency</th><th>AWB</th>
-              <th>Invoice date</th><th>Invoice received</th><th>Due date</th><th class="num">CS</th><th title="1: the AWB exists in Cargo System. 0: it does not">CS Chk AWB</th><th>CS Billing Status</th><th class="num">Kilos</th><th>Prefix</th>
+              <th>Invoice date</th><th>Invoice received</th><th>Due date</th><th title="Who the cost is owed to in Cargo System: carrier or customer">CS Type</th><th class="num" title="Number of that carrier or customer in Cargo System">CS ID</th><th class="num" title="Company cost provisioned in Cargo System">CS Accrued</th><th title="1: the AWB exists in Cargo System. 0: it does not">CS Chk AWB</th><th>CS Billing Status</th><th class="num">Kilos</th><th>Prefix</th>
               <th>Remark</th><th>Status</th>
             </tr></thead>
             <tbody id="rows"></tbody>
@@ -189,13 +194,7 @@
         <div class="panel-head"><h2 id="formTitle">New invoice</h2><button class="x" type="button" id="closePanel" aria-label="Close">×</button></div>
         <div class="panel-body">
           <div class="section">
-            <div class="section-title"><span class="step">1</span>AWB</div>
-            <div class="field"><label for="fAwb">Prefix-number</label>
-              <div class="awb-row"><input id="fAwb" placeholder="805-13616665"><button class="btn" type="button" id="lookupBtn">Look up in CS</button></div></div>
-            <div id="side"></div>
-          </div>
-          <div class="section">
-            <div class="section-title"><span class="step">2</span>Invoice</div>
+            <div class="section-title"><span class="step">1</span>Invoice</div>
             <div class="stack">
               <div class="two">
                 <div class="field"><label for="fCompany">Company</label><select id="fCompany"></select></div>
@@ -205,13 +204,13 @@
               <div class="field"><label for="fVendor">Vendor (as on the invoice)</label><input id="fVendor" list="vendorList" autocomplete="off"></div>
               <div class="field"><label for="fNumber">Invoice #</label><input id="fNumber"></div>
               <div class="two">
-                <div class="field"><label for="fAmount">Amount (credit note negative)</label><input id="fAmount" type="number" step="0.01"></div>
+                <div class="field"><label for="fAmount">Invoice total (credit note negative)</label><input id="fAmount" type="number" step="0.01"></div>
                 <div class="field"><label for="fCurrency">Currency</label><input id="fCurrency" maxlength="3" value="USD"></div>
               </div>
             </div>
           </div>
           <div class="section">
-            <div class="section-title"><span class="step">3</span>Dates</div>
+            <div class="section-title"><span class="step">2</span>Dates</div>
             <div class="stack">
               <div class="two">
                 <div class="field"><label for="fInvoiceDate">Invoice date</label><input id="fInvoiceDate" type="date"></div>
@@ -219,6 +218,12 @@
               </div>
               <div class="field"><label for="fDueDate">Due date (invoice date + vendor payment days)</label><input id="fDueDate" type="date"></div>
             </div>
+          </div>
+          <div class="section">
+            <div class="section-title"><span class="step">3</span>AWBs on the invoice</div>
+            <div class="lines-wrap"><table><thead><tr><th>AWB</th><th>Amount</th><th></th></tr></thead><tbody id="lines"></tbody></table></div>
+            <div class="lines-foot"><button class="btn small" type="button" id="addLine">Add AWB</button><span id="linesSum"></span></div>
+            <div class="warn" id="linesWarn" hidden></div>
           </div>
           <div class="section">
             <div class="section-title"><span class="step">4</span>Status and remark</div>
@@ -266,9 +271,9 @@ const DEFAULT_COMPANY = "MERCURY";
 const DEFAULT_TYPE = "AIRLINE";
 // Test mode: open the page with ?test=1. Everything is saved apart from the real invoices.
 const TEST_MODE = new URLSearchParams(window.location.search).get("test") === "1";
-const FIELDS = ["fAwb", "fCompany", "fCarrier", "fType", "fVendor", "fNumber", "fAmount", "fCurrency", "fStatus", "fInvoiceDate", "fReceiptDate", "fDueDate", "fRemark"];
+const FIELDS = ["fCompany", "fCarrier", "fType", "fVendor", "fNumber", "fAmount", "fCurrency", "fStatus", "fInvoiceDate", "fReceiptDate", "fDueDate", "fRemark"];
 const state = { user: null, rows: [], companies: ["MERCURY", "GSA FORCE USA", "GSA FORCE MEXICO"], statuses: ["OPEN", "SENT_TO_PAY", "PAID", "NO_PAY"], locked: ["PAID"],
-  carriers: [], vendors: [], booking: null, mode: "new", current: null, copyBase: null, editingVendor: null, selected: new Set() };
+  carriers: [], vendors: [], mode: "new", current: null, copyBase: null, editingVendor: null, selected: new Set() };
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = n => n == null || n === "" ? "" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -329,7 +334,7 @@ async function load() {
     $("lead").textContent = `${data.count} invoice${data.count === 1 ? "" : "s"} ${range}`.trim();
     $("footNote").textContent = data.truncated
       ? "Showing the 500 most recent: narrow the search to see the rest."
-      : "CS: amount provisioned in Cargo System for the invoice carrier on that AWB, read from Dataforce. Red when everything invoiced by that carrier on the AWB differs from it. Kilos: chargeable weight in Cargo System.";
+      : "CS Accrued: company cost in Cargo System for the invoice carrier on that AWB. Red when everything invoiced by that carrier on the AWB differs from it. Kilos: chargeable weight in Cargo System.";
     render();
     setStatus("Ready");
   } catch (e) {
@@ -344,6 +349,8 @@ function fillStatusFilter() {
 }
 // 1: the AWB is in Cargo System, 0: it is not, empty: not checked
 function csCheck(r) { return r.in_booking == null ? "" : (r.in_booking ? "1" : "0"); }
+// Said on the amount when it is not the company cost of the AWB itself
+const COST_NOTES = { BOOKING: "The AWB has no cost in Cargo System yet: this is the booking cost.", DATAFORCE: "The company cost could not be read from Cargo System: this is the Dataforce amount." };
 function csCell(r) {
   if (r.provision == null) {
     let why = "No data";
@@ -353,23 +360,29 @@ function csCell(r) {
     return `<td class="num muted">${esc(why)}</td>`;
   }
   const bad = r.difference != null && Math.abs(r.difference) >= 0.01;
-  const tip = r.difference == null ? "" :
+  const note = COST_NOTES[r.cost_source] || "";
+  const tip = r.difference == null ? note : (note ? note + " " : "") +
     `Invoiced by ${r.carrier_code} on this AWB: ${money(r.invoiced_total)} (invoices and credit notes, without No pay) − provision ${money(r.provision)} = ${money(r.difference)}`;
   return `<td class="num ${bad ? "diff-bad" : ""}" title="${esc(tip)}">${money(r.provision)}</td>`;
 }
+const ICON_EDIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
+const ICON_VIEW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const paid = r => state.locked.includes(r.status);
 function render() {
   const open = state.current && $("panel").hidden === false ? String(state.current.id) : "";
   if (!state.rows.length) {
-    $("rows").innerHTML = `<tr><td colspan="18" class="empty">No invoices in this range. Use New invoice to enter one.</td></tr>`;
+    $("rows").innerHTML = `<tr><td colspan="21" class="empty">No invoices in this range. Use New invoice to enter one.</td></tr>`;
   } else {
     $("rows").innerHTML = state.rows.map(r => {
       const id = String(r.id);
       const sel = state.selected.has(id);
       return `<tr data-id="${esc(id)}" class="${sel ? "selected" : ""} ${open === id ? "open" : ""}">
         <td class="check"><input type="checkbox" data-check="${esc(id)}" ${sel ? "checked" : ""} aria-label="Tick invoice ${esc(id)}"></td>
+        <td class="acts"><button class="icon" type="button" data-edit="${esc(id)}" ${paid(r) ? "disabled" : ""} title="${paid(r) ? "Paid: it cannot be edited" : "Edit"}" aria-label="Edit ${esc(id)}">${ICON_EDIT}</button><button class="icon" type="button" data-view="${esc(id)}" title="View" aria-label="View ${esc(id)}">${ICON_VIEW}</button></td>
         <td>${esc(id)}</td><td>${esc(COMPANY_LABELS[r.company] || r.company)}</td><td>${esc(r.vendor)}</td>
         <td>${esc(r.invoice_number)}</td><td class="num">${money(r.amount)}</td><td>${esc(r.currency)}</td>
         <td>${esc(awbNumber(r))}</td><td>${showDate(r.invoice_date)}</td><td>${showDate(r.receipt_date)}</td><td>${showDate(r.due_date)}</td>
+        <td title="${esc(r.vendor_name || "")}">${esc(r.vendor_type || "")}</td><td class="num" title="${esc(r.vendor_name || "")}">${esc(r.vendor_id || "")}</td>
         ${csCell(r)}<td>${csCheck(r)}</td><td>${esc(r.booking_status || "")}</td><td class="num">${kilos(r.kg)}</td><td>${esc(awbPrefix(r))}</td>
         <td class="remark" title="${esc(r.remark || "")}">${esc(r.remark || "")}</td>
         <td><span class="pill ${esc(r.status)}">${esc(STATUS_LABELS[r.status] || r.status)}</span></td></tr>`;
@@ -390,9 +403,9 @@ function selectedRows() { return state.rows.filter(r => state.selected.has(Strin
 
 // Copy: the ticked rows with the same columns as the table, to paste in Excel
 async function copyRows() {
-  const head = ["ID", "Company", "Vendor", "Invoice #", "Amount", "Currency", "AWB", "Invoice date", "Invoice received", "Due date", "CS", "CS Chk AWB", "CS Billing Status", "Kilos", "Prefix", "Remark", "Status"];
+  const head = ["ID", "Company", "Vendor", "Invoice #", "Amount", "Currency", "AWB", "Invoice date", "Invoice received", "Due date", "CS Type", "CS ID", "CS Accrued", "CS Chk AWB", "CS Billing Status", "Kilos", "Prefix", "Remark", "Status"];
   const lines = [head].concat(selectedRows().map(r => [r.id, COMPANY_LABELS[r.company] || r.company, r.vendor, r.invoice_number, r.amount ?? "", r.currency,
-    awbNumber(r), showDate(r.invoice_date), showDate(r.receipt_date), showDate(r.due_date), r.provision ?? "", csCheck(r), r.booking_status || "", r.kg ?? "", awbPrefix(r),
+    awbNumber(r), showDate(r.invoice_date), showDate(r.receipt_date), showDate(r.due_date), r.vendor_type || "", r.vendor_id || "", r.provision ?? "", csCheck(r), r.booking_status || "", r.kg ?? "", awbPrefix(r),
     String(r.remark || "").replace(/\s+/g, " "), STATUS_LABELS[r.status] || r.status]));
   const text = lines.map(l => l.map(v => String(v ?? "").replace(/\t/g, " ")).join("\t")).join("\n");
   try {
@@ -415,50 +428,83 @@ async function loadCatalogs() {
   $("vendorList").innerHTML = state.vendors.filter(v => v.active !== false).map(v => `<option value="${esc(v.name)}"></option>`).join("");
 }
 function carrierOptions(selected) {
-  const inBooking = (state.booking && state.booking.carriers) || [];
-  const codes = new Set(inBooking.map(c => c.carrier_code));
-  let html = `<option value="">CS carrier – not in Cargo System</option>`;
-  if (inBooking.length) {
-    html += `<optgroup label="On this AWB">` + inBooking.map(c => `<option value="${esc(c.carrier_code)}">${esc(c.carrier_name || c.carrier_code)} (${esc(c.carrier_code)}) · ${money(c.cost)}</option>`).join("") + `</optgroup>`;
-  }
-  html += `<optgroup label="All CS carriers">` + state.carriers.filter(c => !codes.has(c.carrier_code))
-    .map(c => `<option value="${esc(c.carrier_code)}">${esc(c.carrier_name || c.carrier_code)} (${esc(c.carrier_code)})</option>`).join("") + `</optgroup>`;
   const sel = $("fCarrier");
-  sel.innerHTML = html;
+  sel.innerHTML = `<option value="">CS carrier – not in Cargo System</option>` +
+    state.carriers.map(c => `<option value="${esc(c.carrier_code)}">${esc(c.carrier_name || c.carrier_code)} (${esc(c.carrier_code)})</option>`).join("");
   if (selected && ![...sel.options].some(o => o.value === selected)) {
     sel.insertAdjacentHTML("beforeend", `<option value="${esc(selected)}">${esc(selected)}</option>`);
   }
   sel.value = selected || "";
 }
-function carrierInfo(code) {
-  return ((state.booking && state.booking.carriers) || []).find(c => c.carrier_code === code)
-    || state.carriers.find(c => c.carrier_code === code) || null;
+function carrierInfo(code) { return state.carriers.find(c => c.carrier_code === code) || null; }
+
+// ---- AWB lines of the invoice ----
+// "805-13606364", "805 1360 6364" or "80513606364"
+function splitAwb(text) {
+  const digits = String(text || "").replace(/\D/g, "");
+  if (digits.length === 11) return [digits.slice(0, 3), digits.slice(3)];
+  const parts = String(text || "").replace(/[^\d-]/g, " ").trim().split(/[\s-]+/).filter(Boolean);
+  return parts.length === 2 ? parts : ["", ""];
+}
+const round2 = n => Math.round(n * 100) / 100;
+function lineHtml(awb, amount, ro) {
+  if (ro) return `<tr><td>${esc(awb)}</td><td class="num">${money(amount)}</td><td></td></tr>`;
+  return `<tr data-line><td><input class="l-awb" placeholder="805-13616665" aria-label="AWB" value="${esc(awb || "")}"></td>
+    <td><input class="l-amount" type="number" step="0.01" aria-label="Amount of this AWB" value="${esc(amount ?? "")}"></td>
+    <td>${state.mode === "edit" ? "" : `<button class="x" type="button" data-del aria-label="Remove this AWB">×</button>`}</td></tr>`;
+}
+function setLines(list, ro) {
+  $("lines").innerHTML = list.map(l => lineHtml(l.awb_full, l.amount, ro)).join("");
+  state.shown = ro ? list : null;
+  updateLines();
+}
+// One AWB without its own amount: it takes the invoice total
+function lineValues() {
+  const lines = [...document.querySelectorAll("#lines tr[data-line]")].map(tr => {
+    const [pfx, awb] = splitAwb(tr.querySelector(".l-awb").value), amount = tr.querySelector(".l-amount").value;
+    return { pfx, awb, text: tr.querySelector(".l-awb").value.trim(), amount: amount === "" ? null : Number(amount) };
+  });
+  const used = lines.filter((l, i) => l.text || l.amount != null || (i === 0 && lines.length === 1));
+  if (used.length === 1 && used[0].amount == null && $("fAmount").value !== "") used[0].amount = Number($("fAmount").value);
+  return used;
+}
+function updateLines() {
+  const lines = state.shown || lineValues();
+  const sum = round2(lines.reduce((t, l) => t + Number(l.amount || 0), 0));
+  const total = $("fAmount").value === "" ? null : Number($("fAmount").value);
+  $("linesSum").innerHTML = `${lines.length} AWB${lines.length === 1 ? "" : "s"} · <b>${money(sum)}</b>`;
+  const notes = [];
+  if (!state.shown && state.mode !== "edit") {
+    const diff = total == null ? 0 : round2(total - sum);
+    if (Math.abs(diff) >= 0.01 && lines.some(l => l.amount != null)) notes.push(`The AWBs add up to ${money(sum)} and the invoice total is ${money(total)}: difference ${money(diff)}.`);
+    const keys = lines.filter(l => l.awb).map(l => l.pfx + "-" + l.awb);
+    const twice = [...new Set(keys.filter((k, i) => keys.indexOf(k) !== i))];
+    if (twice.length) notes.push(`${twice.join(", ")} is there more than once: its amounts are added together.`);
+  }
+  $("linesWarn").textContent = notes.join(" ");
+  $("linesWarn").hidden = !notes.length;
 }
 
 // ---- Panel ----
 function formValues() {
   const code = $("fCarrier").value;
   const info = carrierInfo(code);
-  const parts = $("fAwb").value.replace(/[^\d-]/g, " ").trim().split(/[\s-]+/).filter(Boolean);
-  let pfx = "", number = "";
-  if (parts.length === 2) { pfx = parts[0]; number = parts[1]; }
-  else if (parts.length === 1 && parts[0].length === 11) { pfx = parts[0].slice(0, 3); number = parts[0].slice(3); }
   return {
     company: $("fCompany").value, carrier_type: $("fType").value, carrier_code: code,
     carrier_name: info ? (info.carrier_name || "") : ((state.current && state.current.carrier_code === code && state.current.carrier_name) || ""),
-    vendor: $("fVendor").value.trim(), pfx, awb: number, invoice_number: $("fNumber").value.trim(),
-    amount: $("fAmount").value === "" ? null : Number($("fAmount").value), currency: $("fCurrency").value.trim().toUpperCase(),
+    vendor: $("fVendor").value.trim(), invoice_number: $("fNumber").value.trim(),
+    currency: $("fCurrency").value.trim().toUpperCase(),
     invoice_date: $("fInvoiceDate").value, receipt_date: $("fReceiptDate").value, due_date: $("fDueDate").value,
-    status: $("fStatus").value, remark: $("fRemark").value.trim(), source: "DIRECT"
+    status: $("fStatus").value, remark: $("fRemark").value.trim(), source: "DIRECT",
+    lines: lineValues().map(({ pfx, awb, amount }) => ({ pfx, awb, amount }))
   };
 }
 function snapshot() { return JSON.stringify(formValues()); }
 function setReadOnly(ro) {
   FIELDS.forEach(id => { const el = $(id); if (el.tagName === "SELECT") el.disabled = ro; else el.readOnly = ro; });
-  $("lookupBtn").disabled = ro;
+  $("addLine").hidden = ro || state.mode === "edit";
 }
 function fillForm(r) {
-  $("fAwb").value = r ? r.awb_full : "";
   $("fCompany").innerHTML = state.companies.map(c => `<option value="${esc(c)}">${esc(COMPANY_LABELS[c] || c)}</option>`).join("");
   $("fCompany").value = r ? r.company : (state.companies.includes(DEFAULT_COMPANY) ? DEFAULT_COMPANY : state.companies[0]);
   $("fType").value = r ? r.carrier_type : DEFAULT_TYPE;
@@ -472,19 +518,18 @@ function fillForm(r) {
   $("fReceiptDate").value = r ? r.receipt_date || "" : isoDate(new Date());
   $("fDueDate").value = r ? r.due_date || "" : "";
   $("fRemark").value = r ? r.remark || "" : "";
-  state.booking = null;
   carrierOptions(r ? r.carrier_code : "");
   $("fMeta").textContent = r && r.id
     ? `Entered by ${r.created_by || "-"} on ${showDate(r.created_at)}${r.updated_by && r.updated_at !== r.created_at ? ` · last edit: ${r.updated_by} on ${showDate(r.updated_at)}` : ""}`
     : "";
-  renderSide();
+  setLines(r ? [r] : [{}], state.mode === "view");
 }
 // mode: new, view, edit, copy (Duplicate)
 function openForm(mode, r) {
   state.mode = mode;
   state.current = r || null;
   showError("");
-  const titles = { new: "New invoice", view: `Invoice ${r ? r.id : ""}`, edit: `Edit invoice ${r ? r.id : ""}`, copy: `Duplicate of invoice ${r ? r.id : ""}` };
+  const titles = { new: "New invoice", view: `Invoice ${r ? r.id : ""}`, edit: `Edit ${r ? r.id : ""} · AWB ${r ? r.awb_full : ""}`, copy: `Duplicate of invoice ${r ? r.id : ""}` };
   $("formTitle").textContent = titles[mode];
   fillForm(r);
   if (mode === "copy") { $("fReceiptDate").value = isoDate(new Date()); $("fStatus").value = "OPEN"; $("fMeta").textContent = ""; }
@@ -498,8 +543,9 @@ function openForm(mode, r) {
   updateSaveState();
   $("panel").hidden = false;
   render();
-  if (r && r.awb_full) lookup(true);
-  if (mode !== "view") $(mode === "copy" ? "fNumber" : "fAwb").focus();
+  $("fAmount").closest(".field").hidden = mode === "edit";  // one AWB is edited at a time: its amount is on its line
+  if (mode === "view") showWholeInvoice(r);
+  else $(mode === "copy" ? "fNumber" : "fVendor").focus();
 }
 function closePanel() {
   $("panel").hidden = true;
@@ -514,54 +560,24 @@ function updateSaveState() {
   $("formHint").textContent = same ? "Change something in the duplicate (invoice #, amount…) to save it." : "";
 }
 
-async function lookup(quiet) {
-  const awb = $("fAwb").value.trim();
-  if (!awb) return;
-  $("side").innerHTML = `<div class="booking muted">Looking up ${esc(awb)}…</div>`;
-  const keep = $("fCarrier").value;
+// View: all the AWBs of the same invoice, although the list shows only some of them
+async function showWholeInvoice(r) {
+  const key = x => [x.vendor, x.invoice_number, x.company].map(v => String(v || "").replace(/\s+/g, "").toUpperCase()).join("|");
   try {
-    state.booking = await api("/booking", { awb });
-    $("fAwb").value = state.booking.awb;
-    carrierOptions(keep);
-    if (!quiet && !keep && state.booking.carriers.length === 1) { $("fCarrier").value = state.booking.carriers[0].carrier_code; onCarrier(); }
+    const data = await api("", { q: r.invoice_number });
+    if (state.current !== r || state.mode !== "view") return;
+    const all = data.rows.filter(x => key(x) === key(r)).sort((a, b) => a.id - b.id);
+    if (all.length < 2) return;
+    $("formTitle").textContent = `Invoice ${r.invoice_number}`;
+    $("fAmount").value = round2(all.reduce((t, x) => t + Number(x.amount || 0), 0));
+    setLines(all, true);
   } catch (e) {
-    state.booking = { error: e.message, carriers: [], segments: [] };
-    carrierOptions(keep);
+    if (state.current === r) $("formHint").textContent = "The other AWBs of this invoice could not be read.";
   }
-  renderSide();
-  if (state.mode === "copy" && quiet) state.copyBase = snapshot();
-  updateSaveState();
-}
-function renderSide() {
-  const b = state.booking;
-  if (!b) { $("side").innerHTML = `<p class="meta" style="margin-top:6px">Write the AWB and press Look up in CS to see its route, kilos and provision.</p>`; return; }
-  if (b.error) { $("side").innerHTML = `<div class="warn">${esc(b.error)}</div>`; return; }
-  if (!b.segments.length) { $("side").innerHTML = `<div class="warn">AWB ${esc(b.awb)} is not in Cargo System, or you have no access to its GSA.</div>`; return; }
-  const code = $("fCarrier").value;
-  const first = b.segments[0], last = b.segments[b.segments.length - 1];
-  let html = `<div class="booking">
-    <div class="kv"><span>Route</span><b>${esc(first.origin)} → ${esc(last.destination)}</b></div>
-    <div class="kv"><span>Kilos (chargeable)</span><b>${kilos(b.kg)}</b></div>
-    <table><thead><tr><th>Seg</th><th>Carrier</th><th>Route</th><th>Flight</th><th class="num">CS cost</th></tr></thead><tbody>` +
-    b.segments.map(s => `<tr class="${s.carrier_code === code ? "mine" : ""}"><td>${esc(s.seg)}</td><td title="${esc(s.carrier_name)}">${esc(s.carrier_code)}</td>
-      <td>${esc(s.origin)}-${esc(s.destination)}</td><td>${showDate(s.flight_date)}</td><td class="num">${money(s.cost)}</td></tr>`).join("") + `</tbody></table>`;
-  const mine = b.carriers.find(c => c.carrier_code === code);
-  const amount = $("fAmount").value === "" ? null : Number($("fAmount").value);
-  if (code && mine) {
-    html += `<div class="kv" style="margin-top:6px"><span>CS provision ${esc(code)}</span><b>${money(mine.cost)}</b></div>`;
-    if (amount != null) {
-      const diff = Math.round((amount - mine.cost) * 100) / 100;
-      html += `<div class="kv"><span>This invoice − provision</span><b class="${Math.abs(diff) >= 0.01 ? "diff-bad" : "diff-ok"}">${money(diff)}</b></div>`;
-    }
-  } else if (code) {
-    html += `<div class="warn">Carrier ${esc(code)} is not on this AWB: there is no provision to compare with.</div>`;
-  }
-  $("side").innerHTML = html + `</div>`;
 }
 function onCarrier() {
   const info = carrierInfo($("fCarrier").value);
   if (info && info.carrier_type) $("fType").value = String(info.carrier_type).toUpperCase() === "TRUCK" ? "TRUCK" : "AIRLINE";
-  renderSide();
 }
 // Suggested due date: invoice date + the vendor's payment days
 function suggestDue() {
@@ -583,8 +599,12 @@ async function save() {
   $("saveBtn").disabled = true;
   $("formHint").textContent = "Saving…";
   try {
-    if (state.mode === "edit") await api(`/${state.current.id}`, {}, jsonBody(body, "PUT"));
-    else await api("", {}, jsonBody(body));
+    const bad = lineValues().find(l => l.text && !l.awb);
+    if (bad) throw new Error(`Write the AWB ${bad.text} as 805-12345678`);
+    if (state.mode === "edit") {
+      const { lines, ...rest } = body;
+      await api(`/${state.current.id}`, {}, jsonBody({ ...rest, ...lines[0] }, "PUT"));
+    } else await api("/batch", {}, jsonBody(body));
     closePanel();
     await load();
   } catch (e) {
@@ -656,6 +676,12 @@ function initPage() {
       render();
       return;
     }
+    const edit = e.target.closest("button[data-edit]");
+    if (edit) {
+      const one = state.rows.find(x => String(x.id) === edit.dataset.edit);
+      if (one) openForm("edit", one);
+      return;
+    }
     if (e.target.closest("td.check")) return;
     const tr = e.target.closest("tr[data-id]");
     const r = tr && state.rows.find(x => String(x.id) === tr.dataset.id);
@@ -675,10 +701,20 @@ function initPage() {
     if (!$("vendorModal").hidden) $("vendorModal").hidden = true;
     else if (!$("panel").hidden) closePanel();
   });
-  $("lookupBtn").addEventListener("click", () => lookup(false));
-  $("fAwb").addEventListener("keydown", e => { if (e.key === "Enter") lookup(false); });
+  $("addLine").addEventListener("click", () => {
+    $("lines").insertAdjacentHTML("beforeend", lineHtml("", "", false));
+    $("lines").lastElementChild.querySelector(".l-awb").focus();
+    updateLines(); updateSaveState();
+  });
+  $("lines").addEventListener("click", e => {
+    if (!e.target.closest("[data-del]")) return;
+    e.target.closest("tr").remove();
+    if (!$("lines").children.length) $("lines").innerHTML = lineHtml("", "", false);
+    updateLines(); updateSaveState();
+  });
+  $("lines").addEventListener("input", () => { updateLines(); updateSaveState(); });
   $("fCarrier").addEventListener("change", onCarrier);
-  $("fAmount").addEventListener("input", renderSide);
+  $("fAmount").addEventListener("input", updateLines);
   $("fVendor").addEventListener("change", suggestDue);
   $("fInvoiceDate").addEventListener("change", suggestDue);
   FIELDS.forEach(id => { $(id).addEventListener("input", updateSaveState); $(id).addEventListener("change", updateSaveState); });
