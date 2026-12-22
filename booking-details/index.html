@@ -969,7 +969,10 @@ async function loadBookings() {
     search: els.search.value.trim(),
     origin: multiFilterValue(els.origin),
     destination: multiFilterValue(els.destination),
-    limit: "500"
+    // 14 dic: todo en UNA llamada, de la más nueva a la más antigua (antes, con
+    // más de 500, se pedía semana por semana: unas 50 llamadas para un año)
+    limit: "5000",
+    newest: "1"
   });
 
   try {
@@ -991,7 +994,7 @@ async function loadBookings() {
     // first, so with more than 500 the newest never showed up (e.g. from
     // Oct 1 you only saw Oct 1-3). The same request is repeated week by
     // week, newest first, and joined (totals and KPIs stay as they were).
-    if (Number((data.summary || {}).bookings || 0) > rows.length) {
+    if (!data.newest && Number((data.summary || {}).bookings || 0) > rows.length) {
       setStatus("Loading newest", false);
       try {
         const newest = await fetchNewestFirst(params, data.date_from || els.from.value, data.date_to || els.to.value, seq);
@@ -1063,7 +1066,7 @@ async function fetchNewestFirst(params, from, to, seq) {
 
 function debouncedLoad() {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(loadBookings, 250);
+  searchTimer = setTimeout(loadBookings, 400);
 }
 
 function openBookingModal(row) {
@@ -1210,7 +1213,11 @@ if (MOBILE_QUERY.addEventListener) {
 syncMobileControls();
 
 els.search.addEventListener("input", debouncedLoad);
-[els.business, els.from, els.to].forEach(el => el.addEventListener("input", loadBookings));
+// 14 dic: espera a que termines de elegir o escribir la fecha antes de buscar
+[els.business, els.from, els.to].forEach(el => el.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadBookings, 600);
+}));
 [els.origin, els.destination].forEach(root => {
   root.querySelector(".multi-button").addEventListener("click", event => {
     event.stopPropagation();
