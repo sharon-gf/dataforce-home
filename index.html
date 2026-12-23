@@ -126,6 +126,7 @@ main { display:flex; flex-direction:column; align-items:center; justify-content:
 .card-airline-reports { --card-accent:#548235; --card-icon-bg:#e2efda; }
 .card-internal-report { --card-accent:#7c2d12; --card-icon-bg:#fbe7df; }
 .card-awb-recovery { --card-accent:#0f766e; --card-icon-bg:#e6f5f3; }
+.card-vendor-manager { --card-accent:#0f766e; --card-icon-bg:#e6f5f3; }
 .card-finance { --card-accent:#0f766e; --card-icon-bg:#e6f5f3; }
 .card-jet-fuel { --card-accent:#1a3360; --card-icon-bg:#edf4fb; }
 .card-industry-monitor { --card-accent:#c97a06; --card-icon-bg:#fef6e8; }
@@ -308,6 +309,12 @@ main { display:flex; flex-direction:column; align-items:center; justify-content:
       <a class="card card-awb-recovery" href="https://dataforce.gsaforce.com/finance/awb-recovery/">
         <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 15 2 2 4-4"/></svg></div>
         <div><div class="card-name">AWB Recovery</div><div class="card-desc">AWBs whose copy can be requested</div></div>
+        <div class="card-arrow"><svg viewBox="0 0 10 10" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h6M5.5 2.5L8 5l-2.5 2.5"/></svg></div>
+      </a>
+
+      <a class="card card-vendor-manager" href="https://dataforce.gsaforce.com/finance/vendor-invoices/">
+        <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6"/><path d="M9 11h6"/></svg></div>
+        <div><div class="card-name">Vendor Manager</div><div class="card-desc">Vendor invoices and their Cargo System provision</div></div>
         <div class="card-arrow"><svg viewBox="0 0 10 10" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h6M5.5 2.5L8 5l-2.5 2.5"/></svg></div>
       </a>
 
@@ -527,6 +534,7 @@ async function applyModulePermissions() {
       'airline_reports': '.card-airline-reports',
       'internal_report': '.card-internal-report',
       'awb_recovery': '.card-awb-recovery',
+      'vendor_invoices': '.card-vendor-manager',
       'finance': '.card-finance',
       'jet_fuel': '.card-jet-fuel',
       'industry_monitor': '.card-industry-monitor',
@@ -627,7 +635,7 @@ const GRUPOS_INICIO = [
   ['Sales', ['.card-sales-performance', '.card-sales-goals', '.card-sales-tasks', '.card-spot-opportunities', '.card-customers', '.card-quote']],
   ['Bookings', ['.card-booked', '.card-summary', '.card-bookings-table', '.card-booking-details']],
   ['Market Data and Reports', ['.card-market-data', '.card-mkt-data-review', '.card-airline-reports', '.card-internal-report', '.card-industry-monitor', '.card-jet-fuel']],
-  ['Finance and Rates', ['.card-finance', '.card-awb-recovery', '.card-check-rates', '.card-cod', '.card-pending-spots']],
+  ['Finance and Rates', ['.card-finance', '.card-awb-recovery', '.card-vendor-manager', '.card-check-rates', '.card-cod', '.card-pending-spots']],
   ['Operations', ['.card-elal-panel', '.card-vvi', '.card-forwarding-automatico']],
   ['Administration', ['.card-upload', '#users-admin-card', '#gsa-catalog-card']],
 ];
