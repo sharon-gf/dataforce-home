@@ -47,7 +47,7 @@
   .wrap { overflow-x:auto; } table { width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
   th { text-align:right; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--text3); padding:9px 8px 6px; border-bottom:1px solid #b9c1cd; white-space:nowrap; }
   td { text-align:right; padding:6px 8px; border-bottom:1px solid #edf0f5; white-space:nowrap; } th:first-child, td:first-child { text-align:left; } td:first-child { white-space:normal; }
-  .acc { background:#eff6fb; font-weight:700; } tr.tot td { font-weight:700; } tr.res td { font-weight:700; background:#d3e6f3; color:var(--navy); } tr.res td.good { color:#1f6426; } tr.pct td { color:var(--text3); }
+  .acc { background:#eff6fb; font-weight:700; } tr.plain td.acc { font-weight:400; } tr.tot td { font-weight:700; } tr.res td { font-weight:700; background:#d3e6f3; color:var(--navy); } tr.res td.good { color:#1f6426; } tr.pct td { color:var(--text3); }
   td.neg { color:var(--red) !important; } td.good { color:var(--green); } td.bad { color:var(--red); }
   #pl td:first-child { width:38%; } tr.l0 td { font-weight:700; color:var(--navy); font-size:13px; } tr.l1 td { font-weight:600; } tr.l2 td, tr.l3 td { color:var(--text2); }
   .tg { border:0; background:none; font:inherit; color:inherit; cursor:pointer; padding:0; text-align:left; } .tg::before { content:"▸"; display:inline-block; width:15px; } .tg[aria-expanded="true"]::before { content:"▾"; } .leaf { padding-left:15px; }
@@ -208,7 +208,7 @@ function render() {
       <section class="card p"><h2>Toneladas <small>· por mes</small></h2>${chart([{ name: String(py), values: per(py, s => s.kilos), color: PREV }, { name: String(y), values: per(y, s => s.kilos), color: CUR }], { mark, axis: v => n(v / 1000, 0), tip: v => `${k(v)} t`, label: "Toneladas por mes" })}</section>
     </div>
     <section class="card p full"><h2>Evolución mensual <small>· miles de USD</small></h2><div class="wrap"><table><thead><tr><th></th><th class="acc">Acum.</th>${months.map(m => `<th>${MES[m - 1]}</th>`).join("")}</tr></thead><tbody>
-      ${row("Revenue", s => s.revenue)}${row("COGS", s => s.cogs)}${row("Gross Profit", s => s.gross, "tot")}${row("Gross Profit %", s => pct(s.gross, s.revenue), "pct", p1)}${row("Opex", s => s.opex)}${row("Net Profit", s => s.net, "tot")}${row("Net Profit %", s => pct(s.net, s.revenue), "pct", p1)}${row("Toneladas", s => s.kilos)}
+      ${row("Revenue", s => s.revenue, "plain")}${row("COGS", s => s.cogs, "plain")}${row("Gross Profit", s => s.gross, "tot")}${row("Gross Profit %", s => pct(s.gross, s.revenue), "pct", p1)}${row("Opex", s => s.opex, "plain")}${row("Net Profit", s => s.net, "tot")}${row("Net Profit %", s => pct(s.net, s.revenue), "pct", p1)}${row("Toneladas", s => s.kilos, "plain")}
       ${diff("Net Profit vs budget", y, "b")}${diff(`Net Profit vs ${py}`, py)}
     </tbody></table></div></section>
     <section class="card p full"><div class="cardhead"><h2>Profit &amp; Loss <small>· ${mon ? `solo ${MES_L[st.month - 1]}` : `acumulado ${range(months)}`} ${y} · miles de USD</small></h2><button type="button" id="all" class="btn">Abrir todo</button></div><div class="wrap">${pl(y, py, sel, months, cur, bud, prev, ytd, mon)}</div></section>`;
