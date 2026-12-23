@@ -40,6 +40,7 @@
     "cod",
     "airline_reports",
     "awb_recovery",
+    "vendor_invoices",
     "dashboard_v2",
     "finance",
     "jet_fuel",
