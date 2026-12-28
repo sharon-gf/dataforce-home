@@ -259,7 +259,7 @@ function getUserEmail() {
 const API_BASE = "https://dataforce-api-test-911713216717.us-east1.run.app";
 const API_KEY  = "";
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 60000) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timeout = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
@@ -405,7 +405,7 @@ function setMode(mode) {
   // Re-render allowed cards with stored data
   if (window._allData) {
     const grid = document.getElementById('grid');
-    grid.innerHTML = renderReportCards(ACTIVE_BIZ_CONFIG, window._allData);
+    grid.innerHTML = ACTIVE_BIZ_CONFIG.map(renderCard).join('');
   }
 }
 
@@ -494,108 +494,93 @@ function buildFallbackCard(cfg, message) {
   </div>`;
 }
 
-function renderReportCards(configs, dataRows) {
-  const cards = configs.map((cfg, i) => {
-    const data = dataRows[i];
-    if (!data) return buildFallbackCard(cfg, 'Unable to load');
-    try {
-      return buildCard(cfg, data);
-    } catch(e) {
-      console.error('Card render failed:', cfg.key, e);
-      return buildFallbackCard(cfg, 'Render error');
-    }
-  }).join('');
+function cardUrl(cfg, userEmail) {
+  return `${API_BASE}/api/dashboard?biz=${cfg.key}&date_col=Bkg_CreaDate&week_mode=${WEEK_MODE}&email=${encodeURIComponent(userEmail)}&module=booked&part=cards`;
+}
 
-  return cards.trim()
-    ? cards
-    : `<div class="loading" style="grid-column:1/-1;color:#b91c1c;">Booked report returned data, but no cards were rendered.</div>`;
+const CARD_NOTES = []; // what each card says until its data arrives
+let LOAD_SEQ = 0;       // a new load (change of week) cancels the previous one
+
+function renderCard(cfg, i) {
+  const data = window._allData?.[i];
+  if (!data) return buildFallbackCard(cfg, CARD_NOTES[i] || 'Loading...');
+  try {
+    return buildCard(cfg, data);
+  } catch(e) {
+    console.error('Card render failed:', cfg.key, e);
+    return buildFallbackCard(cfg, 'Render error');
+  }
 }
 
 async function loadSummary() {
+  const seq = ++LOAD_SEQ;
   const grid = document.getElementById('grid');
   const connDot = document.getElementById('connDot');
   const connLabel = document.getElementById('connLabel');
   const userEmail = getUserEmail();
-  console.log('User email:', userEmail);
-  
-  try {
-    if (!userEmail) {
-      connDot.classList.remove('live');
-      connLabel.textContent = 'Connection failed';
-      grid.innerHTML = `<div class="loading" style="grid-column:1/-1;color:#b91c1c;">Could not load your user session. Please sign out and sign back in.</div>`;
-      return;
-    }
+  connDot.classList.remove('live');
 
-    if (!configureBusinessCards()) {
-      connDot.classList.remove('live');
-      connLabel.textContent = 'No access';
-      grid.innerHTML = `<div class="loading" style="grid-column:1/-1;color:#64748b;">No businesses assigned to your user.</div>`;
-      return;
-    }
-
-    const configs = ACTIVE_BIZ_CONFIG;
-
-    const fetchCardData = async (cfg, attempts=3) => {
-      for (let i = 0; i < attempts; i++) {
-        try {
-          const r = await fetchWithTimeout(`${API_BASE}/api/dashboard?biz=${cfg.key}&date_col=Bkg_CreaDate&week_mode=${WEEK_MODE}&email=${encodeURIComponent(userEmail)}&module=booked`);
-          if (r.ok) return { data: await r.json(), error: null };
-          if (i === attempts - 1) return { data: null, error: `${cfg.key}: HTTP ${r.status}` };
-        } catch(e) {
-          if (i === attempts - 1) return { data: null, error: `${cfg.key}: ${e?.message || 'request failed'}` };
-        }
-        await new Promise(resolve => setTimeout(resolve, 700 * (i + 1)));
-      }
-      return { data: null, error: `${cfg.key}: request failed` };
-    };
-
-    const results = new Array(configs.length);
-    let nextIndex = 0;
-    const worker = async () => {
-      while (nextIndex < configs.length) {
-        const index = nextIndex++;
-        results[index] = await fetchCardData(configs[index]);
-      }
-    };
-    await Promise.all(Array.from({length: Math.min(3, configs.length)}, worker));
-    
-    // Check if user has access - validate AFTER getting response
-    if (results[0]?.data && results[0].data.allowed === false) {
-      connDot.classList.remove('live');
-      connLabel.textContent = 'Access denied';
-      grid.innerHTML = `<div class="loading" style="grid-column:1/-1;color:#b91c1c;font-size:14px;padding:20px;text-align:center;">❌ Access Denied<br><small>You do not have permission to view this module.</small></div>`;
-      return;
-    }
-
-    const dataRows = results.map(result => result.data);
-    const successfulRows = dataRows.filter(Boolean).length;
-    if (!successfulRows) {
-      const firstError = results.find(result => result.error)?.error || 'No report data returned.';
-      connDot.classList.remove('live');
-      connLabel.textContent = 'Connection failed';
-      grid.innerHTML = `<div class="loading" style="grid-column:1/-1;color:#b91c1c;">Could not load booked report data.<br><small>${firstError}</small></div>`;
-      return;
-    }
-    
-    // If we got here, user has access - show data
-    window._allData = dataRows;
-    grid.innerHTML = renderReportCards(configs, dataRows);
-    if (!grid.querySelector('.card')) {
-      connDot.classList.remove('live');
-      connLabel.textContent = 'Connection failed';
-      return;
-    }
-
-    connDot.classList.add('live');
-    connLabel.textContent = `Live · MySQL (${successfulRows}/${configs.length})`;
-  } catch(e) {
-    console.error('Error loading data:', e);
-    connDot.classList.remove('live');
+  if (!userEmail) {
     connLabel.textContent = 'Connection failed';
-    grid.innerHTML = `<div class="loading" style="grid-column:1/-1;color:#b91c1c;">❌ Error loading data. Please refresh.</div>`;
+    grid.innerHTML = `<div class="loading" style="grid-column:1/-1;color:#b91c1c;">Could not load your user session. Please sign out and sign back in.</div>`;
+    return;
   }
-}
 
+  if (!configureBusinessCards()) {
+    connLabel.textContent = 'No access';
+    grid.innerHTML = `<div class="loading" style="grid-column:1/-1;color:#64748b;">No businesses assigned to your user.</div>`;
+    return;
+  }
+
+  const configs = ACTIVE_BIZ_CONFIG;
+  const rows = window._allData = new Array(configs.length).fill(null);
+  CARD_NOTES.length = 0;
+  grid.innerHTML = configs.map(renderCard).join('');
+
+  const paint = i => {
+    const card = document.getElementById(`card-${configs[i].key}`);
+    if (card) card.outerHTML = renderCard(configs[i], i);
+    const ready = rows.filter(Boolean).length;
+    const pending = rows.some((row, j) => !row && !CARD_NOTES[j]?.startsWith('No access'));
+    connDot.classList.toggle('live', !pending && ready > 0);
+    connLabel.textContent = pending ? `Loading... (${ready}/${configs.length})` : `Live · MySQL (${ready}/${configs.length})`;
+  };
+
+  // Each card is shown as soon as it arrives. One that fails goes back to the end of the
+  // queue and is tried again by itself until it loads; nobody has to refresh the page.
+  const queue = configs.map((_, i) => ({ i, tries: 0 }));
+  let waiting = 0;
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const worker = async () => {
+    while (seq === LOAD_SEQ && (queue.length || waiting)) {
+      const job = queue.shift();
+      if (!job) { await pause(300); continue; }
+      const { i } = job;
+      try {
+        const r = await fetchWithTimeout(cardUrl(configs[i], userEmail));
+        const data = r.ok ? await r.json() : null;
+        if (seq !== LOAD_SEQ) return;
+        if (r.status === 401 || r.status === 403 || data?.allowed === false) {
+          CARD_NOTES[i] = 'No access to this business';
+        } else if (!data?.kpis) {
+          throw new Error(`HTTP ${r.status}`);
+        } else {
+          rows[i] = data;
+        }
+      } catch(e) {
+        if (seq !== LOAD_SEQ) return;
+        console.warn('Card will be retried:', configs[i].key, e?.message);
+        CARD_NOTES[i] = 'Still loading, trying again...';
+        job.tries++;
+        waiting++;
+        setTimeout(() => { waiting--; queue.push(job); }, Math.min(30000, 1500 * 2 ** Math.min(job.tries - 1, 5)));
+      }
+      paint(i);
+    }
+  };
+  connLabel.textContent = `Loading... (0/${configs.length})`;
+  await Promise.all(Array.from({length: Math.min(3, configs.length)}, worker));
+}
 
 checkModuleAccess('booked', loadSummary);
 </script>
