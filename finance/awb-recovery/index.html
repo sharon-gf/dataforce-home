@@ -1223,7 +1223,8 @@ function mbAwbs(r) {
 // The copy the module keeps of an AWB is not the whole master: the label the user sees
 const MB_COPY_PROBLEMS = { house: ["House AWB", "The emails only brought the forwarder's house AWB. The robot keeps searching the master."],
   incomplete: ["Incomplete copy", "The copy is cut or cannot be read. The robot keeps searching the whole AWB."],
-  checking: ["Checking copy", "The robot has not finished the double check of this copy. Wait for it before marking."] };
+  checking: ["Checking copy", "The robot has not finished the double check of this copy. Wait for it before marking."],
+  doubt: ["Check copy", "The double check cannot confirm that this is the master AWB. Open it and look at it before marking."] };
 const mbProblem = x => x.copy_problem === "checking" && (x.marked || x.retrieved) ? null : MB_COPY_PROBLEMS[x.copy_problem] || null;
 const mbToMark = x => x.in_cs !== false && !x.marked && !x.retrieved;
 // The robot's colour: green = AWBs to mark in CS, orange = AWBs read but none to mark,
