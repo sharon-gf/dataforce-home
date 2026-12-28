@@ -579,7 +579,7 @@ function setDateMode(col) {
 const API_BASE = "https://dataforce-api-test-911713216717.us-east1.run.app";
 const API_KEY = "We1ykcoHgFV16LPduzqw7qGJlMBPGE06U5L7y5Hg_6I";
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 60000) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timeout = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
@@ -990,7 +990,12 @@ async function loadAllData(dateCol) {
   return await r.json();
 }
 
-async function loadData(){
+let _loadRetry = null;
+let _loadTries = 0;
+
+async function loadData(isRetry = false){
+  clearTimeout(_loadRetry);
+  if (isRetry !== true) _loadTries = 0;
   const biz = getEffectiveBiz();
   const dateCol = DATE_COL;
   const gsa = getSelectedGsa();
@@ -1021,7 +1026,10 @@ async function loadData(){
   }catch(e){
     if (biz !== getEffectiveBiz() || dateCol !== DATE_COL || gsa !== getSelectedGsa() || sales !== getSelectedSales()) return;
     connDot.classList.remove('live');
-    connLbl.textContent = 'Unable to load — please retry';
+    if (/^HTTP 4/.test(e.message)) { connLbl.textContent = 'Unable to load'; return; }
+    // Tried again by itself until it loads; nobody has to refresh the page.
+    connLbl.textContent = 'Still loading, trying again...';
+    _loadRetry = setTimeout(() => loadData(true), Math.min(30000, 1500 * 2 ** Math.min(_loadTries++, 5)));
   }
 }
 

@@ -26,13 +26,48 @@ function showNoAccess(message) {
   `;
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 60000) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timeout = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     return await fetch(url, controller ? {...options, signal: controller.signal} : options);
   } finally {
     if (timeout) clearTimeout(timeout);
+  }
+}
+
+// Reads (GET) to the Dataforce API that fail for a moment are tried again before the page
+// shows an error. Anything that saves, sends or deletes (POST, PUT, DELETE) is never repeated.
+(function () {
+  const HOST = 'dataforce-api-test-911713216717.us-east1.run.app';
+  const WAITS = [1500, 4000];
+  const send = window.fetch.bind(window);
+  window.fetch = async function (input, options) {
+    const url = String(input?.url || input);
+    const method = String(options?.method || input?.method || 'GET').toUpperCase();
+    if (method !== 'GET' || !url.includes(HOST) || /refresh|warmup/.test(url)) return send(input, options);
+    for (let i = 0; ; i++) {
+      const last = i === WAITS.length;
+      try {
+        const r = await send(input, options);
+        if (last || ![500, 502, 503, 504].includes(r.status)) return r;
+      } catch (e) {
+        if (last || e?.name !== 'TypeError' || options?.signal?.aborted) throw e;
+      }
+      await new Promise(resolve => setTimeout(resolve, WAITS[i]));
+    }
+  };
+})();
+
+async function fetchUserModules(url) {
+  for (let i = 0; ; i++) {
+    try {
+      const resp = await fetchWithTimeout(url, {}, 30000);
+      if (resp.ok || resp.status < 500 || i === 2) return resp;
+    } catch (e) {
+      if (i === 2) throw e;
+    }
+    await new Promise(resolve => setTimeout(resolve, 2000 * (i + 1)));
   }
 }
 
@@ -49,7 +84,7 @@ async function checkModuleAccess(moduleName, initFunction) {
     const base = typeof API_BASE !== 'undefined' ? API_BASE : (typeof API !== 'undefined' ? API : '');
     if (!base) throw new Error('API base not configured');
 
-    const resp = await fetchWithTimeout(`${base}/api/user_modules?email=${encodeURIComponent(email)}`);
+    const resp = await fetchUserModules(`${base}/api/user_modules?email=${encodeURIComponent(email)}`);
     if (!resp.ok) throw new Error('Permission check failed');
 
     const data = await resp.json();
