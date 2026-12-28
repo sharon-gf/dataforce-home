@@ -49,7 +49,8 @@
   input[type=checkbox] { width:15px; height:15px; padding:0; cursor:pointer; accent-color:var(--indigo); }
   input:focus, select:focus, textarea:focus { outline:2px solid var(--indigo-bg); border-color:var(--indigo); }
   input[readonly], select:disabled, textarea[readonly] { background:#f6f8fb; color:var(--text2); }
-  .search { width:260px !important; }
+  .search { width:210px !important; }
+  .toolbar .short { width:130px; }
   .btn { border:1px solid var(--line2); background:#fff; color:var(--text1); border-radius:6px; padding:7px 12px; cursor:pointer; font-weight:600; white-space:nowrap; }
   .btn:hover { border-color:var(--indigo); }
   .btn.primary { background:var(--indigo); border-color:var(--indigo); color:#fff; }
@@ -89,29 +90,24 @@
   .panel-head h2 { font-size:20px; font-weight:600; }
   .panel-body { padding:20px 24px; }
   .panel-foot { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--line); border-radius:0 0 10px 10px; padding:12px 24px; display:flex; align-items:center; gap:14px; }
-  .panel-foot .mid { flex:1; text-align:center; }
+  .panel-foot .mid { flex:1; }
+  .hint.bad { color:var(--red); font-weight:600; }
+  .hint.good { color:var(--teal); font-weight:600; }
   .bill-top { display:flex; justify-content:space-between; gap:32px; }
-  .bill-who { flex:1; display:grid; grid-template-columns:1.6fr 1fr; gap:12px; max-width:560px; }
+  .bill-who { flex:1; display:grid; grid-template-columns:2fr 1fr 1fr; gap:12px; }
+  .bill-row .wide { grid-column:span 2; }
   .bill-due { text-align:right; }
   .bill-due .k { color:var(--text3); font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
   .bill-due .v { font-size:32px; font-weight:600; font-variant-numeric:tabular-nums; margin:2px 0 6px; white-space:nowrap; }
   .bill-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:16px; }
   .bill-h { font-size:14px; margin:24px 0 8px; }
-  .lines-wrap { max-height:340px; overflow:auto; border:1px solid var(--line); border-radius:6px; }
-  .lines-wrap th, .lines-wrap td { padding:7px 10px; border-right:1px solid var(--line); }
-  .lines-wrap th:last-child, .lines-wrap td:last-child { border-right:0; }
-  .lines-wrap tbody tr:last-child td { border-bottom:0; }
-  .lines-wrap tbody tr { cursor:default; }
-  .lines-wrap .n { width:44px; text-align:center; color:var(--text3); }
-  .lines-wrap .num { width:220px; }
-  .lines-wrap td input { border-color:transparent; padding:5px 7px; }
-  .lines-wrap td input:hover { border-color:var(--line2); }
-  .lines-wrap td.num input { text-align:right; }
-  .bill-foot { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,340px); gap:40px; margin-top:12px; }
-  .bill-total { text-align:right; }
-  .bill-total > div:first-child { display:flex; justify-content:space-between; font-size:16px; font-weight:600; padding:4px 0; }
-  .bill-total .warn { text-align:left; }
-  @media (max-width:800px) { .bill-top, .bill-foot { display:flex; flex-direction:column; gap:16px; } .bill-due { text-align:left; } .bill-who, .bill-row { grid-template-columns:1fr 1fr; } }
+  .bill-remark { margin-top:16px; }
+  .field.changed label { color:var(--amber); }
+  .field.changed label::after { content:" · changed"; font-weight:500; }
+  .field.changed input, .field.changed select, .field.changed textarea { background:#fdf3d7; border-color:#d9a514; }
+  .cs-line { margin-top:8px; font-size:12px; color:var(--text2); min-height:17px; }
+  .cs-line.off { color:var(--red); }
+  @media (max-width:800px) { .bill-top { display:flex; flex-direction:column; gap:16px; } .bill-due { text-align:left; } .bill-who, .bill-row { grid-template-columns:1fr 1fr; } }
   td.acts, th.acts { width:56px; padding-right:4px; }
   .icon { border:0; background:transparent; color:var(--text3); padding:2px 3px; border-radius:4px; cursor:pointer; line-height:0; vertical-align:middle; }
   .icon:hover:not(:disabled), .icon:focus-visible { color:var(--indigo); background:var(--indigo-bg); }
@@ -132,6 +128,18 @@
   .modal-head { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); }
   .modal-head h2 { font-size:17px; }
   .vendor-form { display:grid; grid-template-columns:2fr 1.1fr .9fr .8fr 1.4fr auto; gap:8px; align-items:end; padding:14px 18px; border-bottom:1px solid var(--line); }
+  .modal-body { padding:16px 18px; }
+  .modal-foot { display:flex; justify-content:flex-end; align-items:center; gap:8px; padding:12px 18px; border-top:1px solid var(--line); }
+  .modal-foot .hint { flex:1; }
+  .similar { list-style:none; margin-top:12px; border:1px solid var(--line); border-radius:6px; }
+  .similar li { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line); }
+  .similar li:last-child { border-bottom:0; }
+  .import-form { display:grid; grid-template-columns:2fr 1.4fr 1fr; gap:10px; align-items:end; }
+  .import-sum { margin:14px 0 8px; font-weight:600; }
+  .pill.OK { background:var(--teal-bg); color:var(--teal); }
+  .pill.REPEATED { background:var(--amber-bg); color:var(--amber); }
+  .pill.ERROR { background:var(--red-bg); color:var(--red); }
+  td.why { white-space:normal; min-width:220px; }
   @media (max-width:860px) { .vendor-form { grid-template-columns:1fr 1fr; } }
 </style>
 <link rel="stylesheet" href="../../dataforce-shell.css">
@@ -161,6 +169,7 @@
       <p class="lead" id="lead">Loading invoices…</p></div>
       <div class="actions">
         <button class="btn" type="button" id="vendorsBtn">Vendors</button>
+        <button class="btn" type="button" id="importBtn">Import</button>
         <button class="btn primary" type="button" id="newBtn">New invoice</button>
       </div>
     </div>
@@ -170,7 +179,10 @@
     <div class="layout" id="layout">
       <div class="card">
         <div class="toolbar">
-          <div class="field"><label for="q">Search AWB, invoice or vendor</label><input id="q" class="search" placeholder="805-13616665, 3873706, Forward Air"></div>
+          <div class="field"><label for="q">Search everything</label><input id="q" class="search" placeholder="AWB, invoice, vendor or carrier"></div>
+          <div class="field"><label for="qAwb">AWB</label><input id="qAwb" class="short" placeholder="805-13616665"></div>
+          <div class="field"><label for="qInvoice">Invoice #</label><input id="qInvoice" class="short"></div>
+          <div class="field"><label for="qVendor">Vendor</label><input id="qVendor" class="short" list="vendorList" autocomplete="off"></div>
           <div class="field"><label for="dateFrom">Received from</label><input id="dateFrom" type="date"></div>
           <div class="field"><label for="dateTo">To</label><input id="dateTo" type="date"></div>
           <div class="field"><label for="statusFilter">Status</label><select id="statusFilter"><option value="">All</option></select></div>
@@ -178,15 +190,14 @@
           <button class="btn" type="button" id="weekBtn">Last 7 days</button>
           <span class="spacer"></span>
           <div class="selection">
-            <span class="count" id="selCount">Tick an invoice to duplicate or copy it</span>
+            <span class="count" id="selCount"></span>
             <button class="btn" type="button" id="dupBtn" disabled title="Opens a new invoice with the same data, to change what is different">Duplicate</button>
-            <button class="btn" type="button" id="copyBtn" disabled title="Copies the ticked rows, to paste in Excel or an email">Copy</button>
           </div>
         </div>
         <div class="table-wrap">
           <table>
             <thead><tr>
-              <th class="check"><input type="checkbox" id="checkAll" aria-label="Tick all"></th><th class="acts"><span class="sr">Actions</span></th>
+              <th class="check"><span class="sr">Choose</span></th><th class="acts"><span class="sr">Actions</span></th>
               <th>ID</th><th>Company</th><th>Vendor</th><th>Invoice #</th><th class="num">Amount</th><th>Currency</th><th>AWB</th>
               <th>Invoice date</th><th>Invoice received</th><th>Due date</th><th title="Who the invoice is from: carrier, vendor or customer">Type</th><th class="num" title="Number of that carrier or customer in Cargo System">CS ID</th><th class="num" title="Company cost provisioned in Cargo System">CS Accrued</th><th title="1: the AWB exists in Cargo System. 0: it does not">CS CK AWB</th><th>CS Bill Sts</th><th>Prefix</th>
               <th>Remark</th><th>Status</th>
@@ -207,41 +218,44 @@
         <div class="panel-body">
           <div class="bill-top">
             <div class="bill-who">
-              <div class="field"><label for="fVendor">Vendor</label><input id="fVendor" list="vendorList" autocomplete="off" placeholder="Name as on the invoice"></div>
+              <div class="field wide"><label for="fVendor">Vendor</label><input id="fVendor" list="vendorList" autocomplete="off" placeholder="Name as on the invoice"></div>
               <div class="field"><label for="fCompany">Company</label><select id="fCompany"></select></div>
-              <div class="field"><label for="fCarrier">CS carrier (optional)</label><select id="fCarrier"></select></div>
               <div class="field"><label for="fType">Type</label><select id="fType"></select></div>
             </div>
             <div class="bill-due"><div class="k">Balance due</div><div class="v" id="balance"></div></div>
           </div>
           <div class="bill-row">
+            <div class="field wide"><label for="fCarrier">CS carrier (optional)</label><select id="fCarrier"></select></div>
+            <div class="field"><label for="fCsCode">CS code</label><input id="fCsCode" readonly tabindex="-1" title="Code of the carrier in Cargo System, and its ID"></div>
+            <div class="field"><label for="fNumber">Invoice #</label><input id="fNumber" autocomplete="off"></div>
+          </div>
+          <div class="bill-row">
             <div class="field"><label for="fInvoiceDate">Invoice date</label><input id="fInvoiceDate" type="date"></div>
             <div class="field"><label for="fDueDate">Due date</label><input id="fDueDate" type="date"></div>
             <div class="field"><label for="fReceiptDate">Invoice received</label><input id="fReceiptDate" type="date"></div>
-            <div class="field"><label for="fNumber">Invoice #</label><input id="fNumber"></div>
           </div>
           <div class="bill-row">
-            <div class="field"><label for="fAmount">Invoice total</label><input id="fAmount" type="number" step="0.01" title="As on the invoice. A credit note is negative"></div>
             <div class="field"><label for="fCurrency">Currency</label><input id="fCurrency" maxlength="3" value="USD"></div>
+            <div class="field"><label for="fAmount">Total</label><input id="fAmount" type="number" step="0.01" title="A credit note is negative"></div>
             <div class="field"><label for="fStatus">Status</label><select id="fStatus"></select></div>
           </div>
-          <h3 class="bill-h">AWB details</h3>
-          <div class="lines-wrap"><table><thead><tr><th class="n">#</th><th>AWB</th><th class="num">Amount</th><th class="n"></th></tr></thead><tbody id="lines"></tbody></table></div>
-          <div class="bill-foot">
-            <div>
-              <button class="btn small" type="button" id="addLine">Add lines</button>
-              <div class="field" style="margin-top:14px"><label for="fRemark">Remark</label><textarea id="fRemark" rows="3"></textarea></div>
-            </div>
-            <div class="bill-total"><div><span>Total</span><b id="linesSum"></b></div><div class="meta" id="linesCount"></div><div class="warn" id="linesWarn" hidden></div></div>
+          <div class="bill-row awb">
+            <div class="field"><label for="fPfx">Prefix</label><input id="fPfx" maxlength="3" inputmode="numeric" autocomplete="off"></div>
+            <div class="field"><label for="fAwb">AWB number</label><input id="fAwb" inputmode="numeric" autocomplete="off" placeholder="13616665"></div>
+            <div class="field"><label for="fKilos">Kilos (optional)</label><input id="fKilos" type="number" step="0.01" min="0"></div>
+            <div class="field"><label for="fRate">Rate (optional)</label><input id="fRate" type="number" step="0.0001" min="0"></div>
           </div>
+          <div class="cs-line" id="csLine"></div>
+          <div class="field bill-remark"><label for="fRemark">Remark</label><textarea id="fRemark" rows="2"></textarea></div>
         </div>
         <div class="panel-foot">
-          <button class="btn" type="button" id="cancelBtn">Cancel</button>
-          <div class="mid"><span class="hint" id="formHint"></span><p class="meta" id="fMeta"></p></div>
+          <div class="mid"><span class="hint" id="formHint" role="status"></span><p class="meta" id="fMeta"></p></div>
           <div class="actions">
+            <button class="btn" type="button" id="cancelBtn">Cancel</button>
             <button class="btn" type="button" id="dupOneBtn" hidden>Duplicate</button>
             <button class="btn" type="button" id="editBtn" hidden>Edit</button>
-            <button class="btn primary" type="button" id="saveBtn">Save</button>
+            <button class="btn" type="button" id="saveBtn">Save</button>
+            <button class="btn primary" type="button" id="saveCloseBtn">Save and close</button>
           </div>
         </div>
   </div>
@@ -259,8 +273,36 @@
       <div class="actions"><button class="btn" type="button" id="vCancel" hidden>Cancel</button><button class="btn primary" type="button" id="vSave">Add</button></div>
     </div>
     <div class="table-wrap" style="max-height:420px">
-      <table><thead><tr><th>Vendor</th><th>Type</th><th class="num">Payment days</th><th>Currency</th><th>CS carrier</th><th>Updated</th><th></th></tr></thead><tbody id="vendorRows"></tbody></table>
+      <table><thead><tr><th class="num">ID</th><th>Vendor</th><th>Type</th><th class="num">Payment days</th><th>Currency</th><th>CS carrier</th><th>Updated</th><th></th></tr></thead><tbody id="vendorRows"></tbody></table>
     </div>
+  </div>
+</div>
+
+<div class="modal-back" id="newVendorModal" hidden>
+  <div class="modal" style="width:min(520px,100%)" role="dialog" aria-modal="true" aria-labelledby="newVendorTitle">
+    <div class="modal-head"><h2 id="newVendorTitle">New vendor</h2><button class="x" type="button" data-close="newVendorModal" aria-label="Close">×</button></div>
+    <div class="modal-body"><p id="newVendorText"></p><ul class="similar" id="similarList"></ul></div>
+    <div class="modal-foot"><button class="btn" type="button" data-close="newVendorModal">Cancel</button><button class="btn primary" type="button" id="createVendorBtn">Create vendor and save</button></div>
+  </div>
+</div>
+
+<div class="modal-back" id="importModal" hidden>
+  <div class="modal" style="width:min(1040px,100%)" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+    <div class="modal-head"><h2 id="importTitle">Import invoices from Excel</h2><button class="x" type="button" data-close="importModal" aria-label="Close">×</button></div>
+    <div class="modal-body">
+      <div class="import-form">
+        <div class="field"><label for="iFile">Excel file (.xlsx)</label><input id="iFile" type="file" accept=".xlsx"></div>
+        <div class="field"><label for="iVendor">Vendor, if the file does not bring it</label><select id="iVendor"></select></div>
+        <div class="field"><label for="iCompany">Company, if the file does not bring it</label><select id="iCompany"></select></div>
+      </div>
+      <div class="field" style="margin-top:10px"><label for="iPaste">Or copy the rows in Excel, with their titles, and paste them here</label><textarea id="iPaste" rows="3" style="white-space:pre;overflow:auto" placeholder="Invoice #    Invoice date    Total    Prefix    AWB number …"></textarea></div>
+      <p class="hint" style="margin-top:8px">One row per AWB. The Atlas Air Excel can be loaded as it comes, choosing the vendor here. <button class="btn small" type="button" id="iTemplate">Download template</button></p>
+      <p class="import-sum" id="iSum"></p>
+      <div class="table-wrap" style="max-height:380px" id="iTable" hidden>
+        <table><thead><tr><th class="num">Row</th><th>Result</th><th>Vendor</th><th>Invoice #</th><th>AWB</th><th class="num">Total</th><th>Due date</th><th>Why it stays out</th></tr></thead><tbody id="iRows"></tbody></table>
+      </div>
+    </div>
+    <div class="modal-foot"><span class="hint" id="iHint" role="status"></span><button class="btn" type="button" data-close="importModal" id="iClose">Cancel</button><button class="btn primary" type="button" id="iApply" disabled>Import</button></div>
   </div>
 </div>
 <datalist id="vendorList"></datalist>
@@ -278,9 +320,11 @@ const typeOf = v => TYPES.includes(v) ? v : DEFAULT_TYPE;
 const typeOptions = TYPES.map(t => `<option value="${t}">${t}</option>`).join("");
 // Test mode: open the page with ?test=1. Everything is saved apart from the real invoices.
 const TEST_MODE = new URLSearchParams(window.location.search).get("test") === "1";
-const FIELDS = ["fCompany", "fCarrier", "fType", "fVendor", "fNumber", "fAmount", "fCurrency", "fStatus", "fInvoiceDate", "fReceiptDate", "fDueDate", "fRemark"];
+const FIELDS = ["fVendor", "fCompany", "fType", "fCarrier", "fNumber", "fInvoiceDate", "fDueDate", "fReceiptDate", "fCurrency", "fAmount", "fStatus", "fPfx", "fAwb", "fKilos", "fRate", "fRemark"];
+const DEFAULT_PREFIX = "805";
+const DEFAULT_PAYMENT_DAYS = 30;  // due date when the vendor has no payment days
 const state = { user: null, rows: [], companies: ["MERCURY", "GSA FORCE USA", "GSA FORCE MEXICO"], statuses: ["OPEN", "SENT_TO_PAY", "PAID", "NO_PAY"], locked: ["PAID"],
-  carriers: [], vendors: [], mode: "new", current: null, copyBase: null, editingVendor: null, selected: new Set() };
+  carriers: [], vendors: [], mode: "new", current: null, base: {}, dueTouched: false, saving: false, editingVendor: null, selected: "" };
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = n => n == null || n === "" ? "" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -306,7 +350,12 @@ async function api(path, params, options) {
   const response = await fetch(`${API_BASE}/api/vendor_invoices${path}?${qs}`, options || {});
   let data = null;
   try { data = await response.json(); } catch (e) { data = null; }
-  if (!response.ok) throw new Error((data && typeof data.detail === "string" && data.detail) || `Error ${response.status}`);
+  if (!response.ok) {
+    const detail = data && data.detail;
+    const error = new Error((typeof detail === "string" && detail) || (detail && detail.message) || `Error ${response.status}`);
+    error.detail = detail;
+    throw error;
+  }
   return data;
 }
 function jsonBody(body, method) {
@@ -320,6 +369,9 @@ async function load() {
   const params = {};
   const q = $("q").value.trim();
   if (q) params.q = q;
+  const only = { awb: $("qAwb").value.trim(), invoice: $("qInvoice").value.trim(), vendor: $("qVendor").value.trim() };
+  Object.keys(only).forEach(k => { if (only[k]) params[k] = only[k]; });
+  const looking = [q, only.awb && "AWB " + only.awb, only.invoice && "invoice " + only.invoice, only.vendor && "vendor " + only.vendor].filter(Boolean).join(", ");
   if ($("dateFrom").value) params.date_from = $("dateFrom").value;
   if ($("dateTo").value) params.date_to = $("dateTo").value;
   if ($("statusFilter").value) params.status = $("statusFilter").value;
@@ -331,11 +383,10 @@ async function load() {
     state.companies = data.companies || state.companies;
     state.statuses = data.statuses || state.statuses;
     state.locked = data.locked_statuses || state.locked;
-    const ids = new Set(state.rows.map(r => String(r.id)));
-    state.selected = new Set([...state.selected].filter(id => ids.has(id)));
+    if (!state.rows.some(r => String(r.id) === state.selected)) state.selected = "";
     fillStatusFilter();
     let range = "";
-    if (q) range = `matching “${q}”`;
+    if (looking) range = `matching ${looking}`;
     else if (data.date_from || data.date_to) range = `received${data.date_from ? " from " + showDate(data.date_from) : ""}${data.date_to ? " to " + showDate(data.date_to) : ""}`;
     $("lead").textContent = `${data.count} invoice${data.count === 1 ? "" : "s"} ${range}`.trim();
     $("footNote").textContent = data.truncated
@@ -381,9 +432,9 @@ function render() {
   } else {
     $("rows").innerHTML = state.rows.map(r => {
       const id = String(r.id);
-      const sel = state.selected.has(id);
+      const sel = state.selected === id;
       return `<tr data-id="${esc(id)}" class="${sel ? "selected" : ""} ${open === id ? "open" : ""}">
-        <td class="check"><input type="checkbox" data-check="${esc(id)}" ${sel ? "checked" : ""} aria-label="Tick invoice ${esc(id)}"></td>
+        <td class="check"><input type="checkbox" data-check="${esc(id)}" ${sel ? "checked" : ""} aria-label="Choose invoice ${esc(id)}"></td>
         <td class="acts"><button class="icon" type="button" data-edit="${esc(id)}" ${paid(r) ? "disabled" : ""} title="${paid(r) ? "Paid: it cannot be edited" : "Edit"}" aria-label="Edit ${esc(id)}">${ICON_EDIT}</button><button class="icon" type="button" data-view="${esc(id)}" title="View" aria-label="View ${esc(id)}">${ICON_VIEW}</button></td>
         <td>${esc(id)}</td><td>${esc(COMPANY_LABELS[r.company] || r.company)}</td><td>${esc(r.vendor)}</td>
         <td>${esc(r.invoice_number)}</td><td class="num">${money(r.amount)}</td><td>${esc(r.currency)}</td>
@@ -397,29 +448,8 @@ function render() {
   updateSelection();
 }
 function updateSelection() {
-  const n = state.selected.size;
-  $("selCount").textContent = n ? `${n} ticked` : "Tick an invoice to duplicate or copy it";
-  $("dupBtn").disabled = n !== 1;
-  $("dupBtn").title = n > 1 ? "Duplicate works with one invoice at a time" : "Opens a new invoice with the same data, to change what is different";
-  $("copyBtn").disabled = n === 0;
-  $("checkAll").checked = !!state.rows.length && n === state.rows.length;
-  $("checkAll").indeterminate = n > 0 && n < state.rows.length;
-}
-function selectedRows() { return state.rows.filter(r => state.selected.has(String(r.id))); }
-
-// Copy: the ticked rows with the same columns as the table, to paste in Excel
-async function copyRows() {
-  const head = ["ID", "Company", "Vendor", "Invoice #", "Amount", "Currency", "AWB", "Invoice date", "Invoice received", "Due date", "Type", "CS ID", "CS Accrued", "CS CK AWB", "CS Bill Sts", "Prefix", "Remark", "Status"];
-  const lines = [head].concat(selectedRows().map(r => [r.id, COMPANY_LABELS[r.company] || r.company, r.vendor, r.invoice_number, r.amount ?? "", r.currency,
-    awbNumber(r), showDate(r.invoice_date), showDate(r.receipt_date), showDate(r.due_date), typeOf(r.carrier_type), r.vendor_id || "", r.provision ?? "", csCheck(r), r.booking_status || "", awbPrefix(r),
-    String(r.remark || "").replace(/\s+/g, " "), STATUS_LABELS[r.status] || r.status]));
-  const text = lines.map(l => l.map(v => String(v ?? "").replace(/\t/g, " ")).join("\t")).join("\n");
-  try {
-    await navigator.clipboard.writeText(text);
-    $("selCount").textContent = `Copied ${lines.length - 1} invoice${lines.length === 2 ? "" : "s"}: paste in Excel or an email`;
-  } catch (e) {
-    showError("The browser did not allow copying. Try again.");
-  }
+  $("selCount").textContent = state.selected ? `Invoice ${state.selected} chosen` : "Tick an invoice to duplicate it";
+  $("dupBtn").disabled = !state.selected;
 }
 
 // ---- Catalogs ----
@@ -432,6 +462,12 @@ async function loadCatalogs() {
     showError(e.message);
   }
   $("vendorList").innerHTML = state.vendors.filter(v => v.active !== false).map(v => `<option value="${esc(v.name)}"></option>`).join("");
+  // The form was opened before the lists arrived: fill them without losing what was typed
+  if (!$("panel").hidden) {
+    carrierOptions($("fCarrier").value);
+    showCarrierCode();
+    if (state.mode === "new" && $("fVendor").value.trim() && !$("fCarrier").value) vendorChosen();
+  }
 }
 function carrierOptions(selected) {
   const sel = $("fCarrier");
@@ -442,61 +478,54 @@ function carrierOptions(selected) {
   }
   sel.value = selected || "";
 }
+function showCarrierCode() {
+  const code = $("fCarrier").value, info = carrierInfo(code);
+  $("fCsCode").value = code ? code + (info && info.cs_id ? ` · ID ${info.cs_id}` : "") : "";
+}
 function carrierInfo(code) { return state.carriers.find(c => c.carrier_code === code) || null; }
 
-// ---- AWB lines of the invoice ----
-// "805-13606364", "805 1360 6364" or "80513606364"
-function splitAwb(text) {
-  const digits = String(text || "").replace(/\D/g, "");
-  if (digits.length === 11) return [digits.slice(0, 3), digits.slice(3)];
-  const parts = String(text || "").replace(/[^\d-]/g, " ").trim().split(/[\s-]+/).filter(Boolean);
-  return parts.length === 2 ? parts : ["", ""];
+// ---- AWB of the invoice: one per record ----
+// "805-13606364", "805 1360 6364" or "80513606364" pasted in one box fills the two
+function splitAwb() {
+  const digits = $("fAwb").value.replace(/\D/g, "");
+  if (digits.length === 11) { $("fPfx").value = digits.slice(0, 3); $("fAwb").value = digits.slice(3); }
 }
-const round2 = n => Math.round(n * 100) / 100;
-function lineHtml(awb, amount, ro) {
-  if (ro) return `<tr><td class="n"></td><td>${esc(awb)}</td><td class="num">${money(amount)}</td><td class="n"></td></tr>`;
-  return `<tr data-line><td class="n"></td><td><input class="l-awb" placeholder="805-13616665" aria-label="AWB" value="${esc(awb || "")}"></td>
-    <td class="num"><input class="l-amount" type="number" step="0.01" aria-label="Amount of this AWB" value="${esc(amount ?? "")}"></td>
-    <td class="n">${state.mode === "edit" ? "" : `<button class="x" type="button" data-del aria-label="Remove this AWB">×</button>`}</td></tr>`;
+// The last digit of an AWB is the rest of dividing the other seven by 7
+function awbProblem() {
+  const pfx = $("fPfx").value.trim(), awb = $("fAwb").value.trim();
+  if (!/^\d{1,3}$/.test(pfx)) return "The prefix must have 3 digits";
+  if (!/^\d{8}$/.test(awb)) return "The AWB number must have 8 digits";
+  return Number(awb.slice(0, 7)) % 7 === Number(awb[7]) ? "" : `The AWB number ${pfx}-${awb} is not valid: check the digits`;
 }
-function setLines(list, ro) {
-  $("lines").innerHTML = list.map(l => lineHtml(l.awb_full, l.amount, ro)).join("");
-  state.shown = ro ? list : null;
-  updateLines();
-}
-// One AWB without its own amount: it takes the invoice total
-function lineValues() {
-  const lines = [...document.querySelectorAll("#lines tr[data-line]")].map(tr => {
-    const [pfx, awb] = splitAwb(tr.querySelector(".l-awb").value), amount = tr.querySelector(".l-amount").value;
-    return { pfx, awb, text: tr.querySelector(".l-awb").value.trim(), amount: amount === "" ? null : Number(amount) };
-  });
-  const used = lines.filter(l => l.text || l.amount != null);
-  if (!used.length && lines.length) used.push(lines[0]);
-  if (used.length === 1 && used[0].amount == null && $("fAmount").value !== "") used[0].amount = Number($("fAmount").value);
-  return used;
-}
-function updateLines() {
-  const lines = state.shown || lineValues();
-  const sum = round2(lines.reduce((t, l) => t + Number(l.amount || 0), 0));
-  const total = $("fAmount").value === "" ? null : Number($("fAmount").value);
-  $("linesSum").textContent = `${money(sum)} ${$("fCurrency").value}`;
-  $("linesCount").textContent = `${lines.length} AWB${lines.length === 1 ? "" : "s"}`;
-  document.querySelectorAll("#lines tr").forEach((tr, i) => { tr.firstElementChild.textContent = i + 1; });
-  const status = $("fStatus").value, due = state.mode === "edit" || total == null ? sum : total;
-  $("balance").textContent = money(status === "PAID" || status === "NO_PAY" ? 0 : due);
-  const notes = [];
-  if (!state.shown && state.mode !== "edit") {
-    const diff = total == null ? 0 : round2(total - sum);
-    if (Math.abs(diff) >= 0.01 && lines.some(l => l.amount != null)) notes.push(`The AWBs add up to ${money(sum)} and the invoice total is ${money(total)}: difference ${money(diff)}.`);
-    const keys = lines.filter(l => l.awb).map(l => l.pfx + "-" + l.awb);
-    const twice = [...new Set(keys.filter((k, i) => keys.indexOf(k) !== i))];
-    if (twice.length) notes.push(`${twice.join(", ")} is there more than once: its amounts are added together.`);
+// What Cargo System has for that AWB, to see it while typing
+async function showCs() {
+  const line = $("csLine"), awb = $("fPfx").value.trim().padStart(3, "0") + "-" + $("fAwb").value.trim();
+  line.className = "cs-line";
+  line.textContent = "";
+  state.csAwb = awb;
+  if (!$("fAwb").value.trim()) return;
+  const problem = awbProblem();
+  if (problem) { line.textContent = problem; line.classList.add("off"); return; }
+  line.textContent = "Looking in Cargo System…";
+  try {
+    const data = await api("/booking", { awb });
+    if (state.csAwb !== awb) return;
+    const status = [...new Set(data.segments.map(x => x.bill_status).filter(Boolean))].join(", ");
+    line.textContent = data.segments.length
+      ? `In Cargo System${status ? " (" + status + ")" : ""}: ` + data.carriers.map(c => `${c.carrier_name || c.carrier_code} ${money(c.cost)}`).join(" · ")
+      : "This AWB is not in Cargo System. It can be saved anyway.";
+    line.classList.toggle("off", !data.segments.length);
+  } catch (e) {
+    if (state.csAwb === awb) line.textContent = "Cargo System could not be read now.";
   }
-  $("linesWarn").textContent = notes.join(" ");
-  $("linesWarn").hidden = !notes.length;
+}
+function updateBalance() {
+  const status = $("fStatus").value;
+  $("balance").textContent = money(status === "PAID" || status === "NO_PAY" ? 0 : Number($("fAmount").value || 0));
 }
 
 // ---- Panel ----
+const numberOf = id => $(id).value === "" ? null : Number($(id).value);
 function formValues() {
   const code = $("fCarrier").value;
   const info = carrierInfo(code);
@@ -504,16 +533,30 @@ function formValues() {
     company: $("fCompany").value, carrier_type: $("fType").value, carrier_code: code,
     carrier_name: info ? (info.carrier_name || "") : ((state.current && state.current.carrier_code === code && state.current.carrier_name) || ""),
     vendor: $("fVendor").value.trim(), invoice_number: $("fNumber").value.trim(),
+    pfx: $("fPfx").value.trim(), awb: $("fAwb").value.trim(), amount: numberOf("fAmount"),
     currency: $("fCurrency").value.trim().toUpperCase(),
     invoice_date: $("fInvoiceDate").value, receipt_date: $("fReceiptDate").value, due_date: $("fDueDate").value,
-    status: $("fStatus").value, remark: $("fRemark").value.trim(), source: "DIRECT",
-    lines: lineValues().map(({ pfx, awb, amount }) => ({ pfx, awb, amount }))
+    status: $("fStatus").value, kilos: numberOf("fKilos"), rate: numberOf("fRate"), remark: $("fRemark").value.trim(), source: "DIRECT"
   };
 }
-function snapshot() { return JSON.stringify(formValues()); }
+// Editing or duplicating: the fields that are different from the original change color (Luis)
+function markChanges() {
+  const compare = state.mode === "edit" || state.mode === "copy";
+  let changed = 0;
+  if ($("formHint").classList.contains("bad")) hint("");
+  FIELDS.forEach(id => {
+    const different = compare && $(id).value !== state.base[id];
+    $(id).closest(".field").classList.toggle("changed", different);
+    if (different) changed++;
+  });
+  $("dupOneBtn").disabled = state.mode === "edit" && changed > 0;
+  $("dupOneBtn").title = $("dupOneBtn").disabled ? "Save the changes first" : "";
+  return changed;
+}
+function hint(text, kind) { $("formHint").textContent = text || ""; $("formHint").className = "hint" + (kind ? " " + kind : ""); }
 function setReadOnly(ro) {
   FIELDS.forEach(id => { const el = $(id); if (el.tagName === "SELECT") el.disabled = ro; else el.readOnly = ro; });
-  $("addLine").hidden = ro || state.mode === "edit";
+  $("fStatus").disabled = state.mode !== "edit";  // always entered open
 }
 function fillForm(r) {
   $("fCompany").innerHTML = state.companies.map(c => `<option value="${esc(c)}">${esc(COMPANY_LABELS[c] || c)}</option>`).join("");
@@ -526,100 +569,190 @@ function fillForm(r) {
   $("fCurrency").value = r ? r.currency : "USD";
   $("fStatus").innerHTML = state.statuses.map(s => `<option value="${s}">${esc(STATUS_LABELS[s] || s)}</option>`).join("");
   $("fStatus").value = r ? r.status : "OPEN";
-  $("fInvoiceDate").value = r ? r.invoice_date || "" : "";
+  $("fInvoiceDate").value = r ? r.invoice_date || "" : isoDate(new Date());
   $("fReceiptDate").value = r ? r.receipt_date || "" : isoDate(new Date());
   $("fDueDate").value = r ? r.due_date || "" : "";
+  $("fPfx").value = r ? awbPrefix(r) : DEFAULT_PREFIX;
+  $("fAwb").value = r ? awbNumber(r) : "";
+  $("fKilos").value = r && r.kilos != null ? r.kilos : "";
+  $("fRate").value = r && r.rate != null ? r.rate : "";
   $("fRemark").value = r ? r.remark || "" : "";
   carrierOptions(r ? r.carrier_code : "");
   $("fMeta").textContent = r && r.id
     ? `Entered by ${r.created_by || "-"} on ${showDate(r.created_at)}${r.updated_by && r.updated_at !== r.created_at ? ` · last edit: ${r.updated_by} on ${showDate(r.updated_at)}` : ""}`
     : "";
-  setLines(r ? [r] : [{}, {}], state.mode === "view");
+  if (!r) suggestDue();
+  showCarrierCode();
+  updateBalance();
+  showCs();
 }
 // mode: new, view, edit, copy (Duplicate)
 function openForm(mode, r) {
   state.mode = mode;
+  state.dueTouched = false;
   state.current = r || null;
   showError("");
-  const titles = { new: "New invoice", view: `Invoice ${r ? r.id : ""}`, edit: `Edit ${r ? r.id : ""} · AWB ${r ? r.awb_full : ""}`, copy: `Duplicate of invoice ${r ? r.id : ""}` };
+  const titles = { new: "New invoice", view: `Invoice ${r ? r.id : ""}`, edit: `Edit invoice ${r ? r.id : ""}`, copy: `Duplicate of invoice ${r ? r.id : ""}` };
   $("formTitle").textContent = titles[mode];
   fillForm(r);
-  if (mode === "copy") { $("fReceiptDate").value = isoDate(new Date()); $("fStatus").value = "OPEN"; $("fMeta").textContent = ""; }
+  if (mode === "copy") { $("fReceiptDate").value = isoDate(new Date()); $("fStatus").value = "OPEN"; $("fMeta").textContent = ""; updateBalance(); }
+  state.base = Object.fromEntries(FIELDS.map(id => [id, $(id).value]));
   setReadOnly(mode === "view");
   const locked = !!(r && state.locked.includes(r.status));
   $("editBtn").hidden = !(mode === "view" && !locked);
-  $("dupOneBtn").hidden = mode !== "view";
-  $("saveBtn").hidden = mode === "view";
-  $("cancelBtn").textContent = mode === "view" ? "Close" : "Cancel";
-  $("formHint").textContent = mode === "view" && locked ? "Paid: it cannot be edited." : "";
-  state.copyBase = mode === "copy" ? snapshot() : null;
-  updateSaveState();
+  $("dupOneBtn").hidden = !(mode === "view" || mode === "edit");
+  $("saveBtn").hidden = $("saveCloseBtn").hidden = mode === "view";
+  $("cancelBtn").textContent = mode === "new" || mode === "copy" ? "Cancel" : "Close";
+  hint(mode === "view" && locked ? "Paid: it cannot be edited." : mode === "copy" ? "Not saved yet: change what is different and save." : "");
+  markChanges();
   $("panel").hidden = false;
   render();
-  $("fAmount").closest(".field").hidden = mode === "edit";  // one AWB is edited at a time: its amount is on its line
-  if (mode === "view") showWholeInvoice(r);
-  else $(mode === "copy" ? "fNumber" : "fVendor").focus();
+  if (mode !== "view") $(mode === "copy" ? "fNumber" : "fVendor").focus();
 }
 function closePanel() {
   $("panel").hidden = true;
   state.current = null;
   render();
 }
-// A duplicate is not saved until some data changes (Luis)
-function updateSaveState() {
-  if (state.mode !== "copy") { $("saveBtn").disabled = false; return; }
-  const same = snapshot() === state.copyBase;
-  $("saveBtn").disabled = same;
-  $("formHint").textContent = same ? "Change something in the duplicate (invoice #, amount…) to save it." : "";
+const vendorOf = name => name && state.vendors.find(v => vendorSame(v.name) === vendorSame(name));
+// Suggested due date: invoice date + the payment days of the vendor (30 if it has none), until it is typed by hand
+function suggestDue() {
+  const base = $("fInvoiceDate").value;
+  if (!base || state.dueTouched) return;
+  const v = vendorOf($("fVendor").value.trim());
+  const d = new Date(base + "T12:00:00");
+  d.setDate(d.getDate() + Number(v && v.payment_days != null ? v.payment_days : DEFAULT_PAYMENT_DAYS));
+  $("fDueDate").value = isoDate(d);
+}
+function vendorChosen() {
+  const v = vendorOf($("fVendor").value.trim());
+  if (v) {
+    $("fVendor").value = v.name;
+    if (v.currency && state.mode === "new") $("fCurrency").value = v.currency;
+    if (v.carrier_code) carrierOptions(v.carrier_code);
+    $("fType").value = typeOf(v.type);
+    showCarrierCode();
+  }
+  suggestDue();
+  markChanges();
+}
+// Save: stays on the form, editing the same ID. Save and close: goes back to the list
+async function save(close, createVendor) {
+  if (state.saving) return;
+  splitAwb();
+  const body = formValues();
+  const missing = [["fVendor", body.vendor], ["fNumber", body.invoice_number], ["fInvoiceDate", body.invoice_date], ["fDueDate", body.due_date], ["fReceiptDate", body.receipt_date]].find(x => !x[1]);
+  if (missing) { hint(`Missing ${$(missing[0]).closest(".field").querySelector("label").textContent}`, "bad"); $(missing[0]).focus(); return; }
+  if (body.amount == null) { hint("Missing Total", "bad"); $("fAmount").focus(); return; }
+  const problem = awbProblem();
+  if (problem) { hint(problem, "bad"); $("fAwb").focus(); return; }
+  if (createVendor) body.create_vendor = true;
+  state.saving = true;
+  $("saveBtn").disabled = $("saveCloseBtn").disabled = true;
+  hint("Saving…");
+  try {
+    const editing = state.mode === "edit";
+    const data = await api(editing ? `/${state.current.id}` : "", {}, jsonBody(body, editing ? "PUT" : "POST"));
+    if (createVendor) await loadCatalogs();
+    state.selected = "";
+    if (close) closePanel();
+    else {
+      openForm(state.locked.includes(data.invoice.status) ? "view" : "edit", data.invoice);
+      hint(`Saved: invoice ID ${data.invoice.id}`, "good");
+    }
+    load();
+  } catch (e) {
+    if (e.detail && e.detail.code === "NEW_VENDOR") { hint(""); askVendor(e.detail, close); }
+    else hint(e.message, "bad");
+  } finally {
+    state.saving = false;
+    $("saveBtn").disabled = $("saveCloseBtn").disabled = false;
+  }
+}
+// A vendor that is not in the table: shows the similar ones before creating it, so it is not repeated
+function askVendor(detail, close) {
+  const similar = detail.similar || [];
+  $("newVendorText").textContent = `“${detail.vendor}” is not in the vendor table. ` + (similar.length
+    ? "These ones look similar. Use one of them, or create it if it is really another vendor." : "There is no similar one. Create it?");
+  $("similarList").innerHTML = similar.map(v => `<li><span>${esc(v.name)} <span class="muted">ID ${esc(v.id)}</span></span><button class="btn small" type="button" data-use="${esc(v.name)}">Use this one</button></li>`).join("");
+  $("similarList").hidden = !similar.length;
+  $("createVendorBtn").onclick = () => { $("newVendorModal").hidden = true; save(close, true); };
+  $("similarList").onclick = e => {
+    const b = e.target.closest("[data-use]");
+    if (!b) return;
+    $("newVendorModal").hidden = true;
+    $("fVendor").value = b.dataset.use;
+    vendorChosen();
+    hint(`Vendor changed to ${b.dataset.use}: check it and save.`);
+  };
+  $("newVendorModal").hidden = false;
 }
 
-// View: all the AWBs of the same invoice, although the list shows only some of them
-async function showWholeInvoice(r) {
-  const key = x => [x.vendor, x.invoice_number, x.company].map(v => String(v || "").replace(/\s+/g, "").toUpperCase()).join("|");
+// ---- Import ----
+const IMPORT_LABELS = { OK: "Good", REPEATED: "Repeated", ERROR: "Error" };
+function openImport() {
+  const keep = $("iVendor").value;
+  $("iVendor").innerHTML = `<option value="">-</option>` + state.vendors.map(v => `<option value="${esc(v.id)}">${esc(v.name)} (ID ${esc(v.id)})</option>`).join("");
+  $("iVendor").value = keep;
+  $("iCompany").innerHTML = state.companies.map(c => `<option value="${esc(c)}">${esc(COMPANY_LABELS[c] || c)}</option>`).join("");
+  $("iFile").value = $("iPaste").value = "";
+  resetImport();
+  $("importModal").hidden = false;
+}
+function resetImport() {
+  state.importRun = (state.importRun || 0) + 1;
+  $("iSum").textContent = $("iHint").textContent = "";
+  $("iHint").className = "hint";
+  $("iTable").hidden = true;
+  $("iApply").disabled = true; $("iApply").hidden = false; $("iApply").textContent = "Import";
+  $("iClose").textContent = "Cancel";
+}
+async function runImport(apply) {
+  const text = $("iPaste").value, pasted = !!text.trim();
+  const file = pasted ? new File([text], "pasted.txt", { type: "text/plain" }) : $("iFile").files[0];
+  resetImport();
+  if (!file) return;
+  const run = state.importRun, body = new FormData();
+  body.append("file", file);
+  const params = { company: $("iCompany").value, apply: apply ? "true" : "false" };
+  if (pasted) params.pasted = "true";
+  if ($("iVendor").value) params.vendor_no = $("iVendor").value;
+  $("iHint").textContent = apply ? "Importing…" : "Checking the rows…";
   try {
-    const data = await api("", { q: r.invoice_number });
-    if (state.current !== r || state.mode !== "view") return;
-    const all = data.rows.filter(x => key(x) === key(r)).sort((a, b) => a.id - b.id);
-    if (all.length < 2) return;
-    $("formTitle").textContent = `Invoice ${r.invoice_number}`;
-    $("fAmount").value = round2(all.reduce((t, x) => t + Number(x.amount || 0), 0));
-    setLines(all, true);
+    const data = await api("/import", params, { method: "POST", body });
+    if (state.importRun !== run) { if (apply) load(); return; }
+    const out = data.repeated + data.errors;
+    $("iSum").textContent = (apply ? `${data.good} invoice${data.good === 1 ? "" : "s"} imported` : `${data.good} of ${data.rows.length} rows ready to import`) + ` · total ${money(data.total)}`
+      + (data.repeated ? ` · ${data.repeated} repeated` : "") + (data.errors ? ` · ${data.errors} with errors` : "") + (data.skipped ? ` · ${data.skipped} without invoice or AWB, not read` : "");
+    const order = { ERROR: 0, REPEATED: 1, OK: 2 };
+    $("iRows").innerHTML = [...data.rows].sort((a, b) => order[a.status] - order[b.status] || a.row - b.row).map(r => {
+      const i = r.item || {}, x = r.shown;
+      return `<tr><td class="num">${r.row}</td><td><span class="pill ${esc(r.status)}">${r.id ? "ID " + esc(r.id) : IMPORT_LABELS[r.status]}</span></td><td>${esc(i.vendor || x.vendor)}</td>
+        <td>${esc(x.invoice_number)}</td><td>${esc(i.awb_full || x.awb)}</td><td class="num">${i.amount != null ? money(i.amount) + " " + esc(i.currency) : esc(x.amount)}</td><td>${showDate(i.due_date)}</td><td class="why">${esc(r.problem || "")}</td></tr>`;
+    }).join("");
+    $("iTable").hidden = false;
+    $("iHint").textContent = apply ? (out ? "The rows with a problem were not saved." : "") : (out && data.good ? "Only the good rows are imported." : "");
+    if (apply) { $("iApply").hidden = true; $("iClose").textContent = "Close"; load(); }
+    else { $("iApply").disabled = !data.good; $("iApply").textContent = data.good ? `Import ${data.good}` : "Import"; }
   } catch (e) {
-    if (state.current === r) $("formHint").textContent = "The other AWBs of this invoice could not be read.";
+    if (state.importRun === run) { $("iHint").textContent = e.message; $("iHint").classList.add("bad"); }
   }
 }
-// Suggested due date: invoice date + the vendor's payment days
-function suggestDue() {
-  if (state.mode === "view") return;
-  const v = state.vendors.find(x => String(x.name).toUpperCase() === $("fVendor").value.trim().toUpperCase());
-  if (!v) return;
-  if (v.currency && state.mode === "new") { $("fCurrency").value = v.currency; updateLines(); }
-  if (v.carrier_code && !$("fCarrier").value) { carrierOptions(v.carrier_code); }
-  $("fType").value = typeOf(v.type);
-  const base = $("fInvoiceDate").value;
-  if (v.payment_days != null && base) {
-    const d = new Date(base + "T12:00:00");
-    d.setDate(d.getDate() + Number(v.payment_days));
-    $("fDueDate").value = isoDate(d);
-  }
-  updateSaveState();
-}
-async function save() {
-  const body = formValues();
-  $("saveBtn").disabled = true;
-  $("formHint").textContent = "Saving…";
+async function downloadTemplate() {
+  $("iTemplate").disabled = true;
   try {
-    const bad = lineValues().find(l => l.text && !l.awb);
-    if (bad) throw new Error(`Write the AWB ${bad.text} as 805-12345678`);
-    if (state.mode === "edit") {
-      const { lines, ...rest } = body;
-      await api(`/${state.current.id}`, {}, jsonBody({ ...rest, ...lines[0] }, "PUT"));
-    } else await api("/batch", {}, jsonBody(body));
-    closePanel();
-    await load();
+    const qs = new URLSearchParams(Object.assign({ email: state.user.email }, TEST_MODE ? { test: "true" } : {}));
+    const response = await fetch(`${API_BASE}/api/vendor_invoices/import_template?${qs}`);
+    if (!response.ok) throw new Error();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await response.blob());
+    a.download = "vendor_invoices_import.xlsx";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   } catch (e) {
-    $("formHint").textContent = e.message;
-    $("saveBtn").disabled = false;
+    $("iHint").textContent = "The template could not be downloaded.";
+  } finally {
+    $("iTemplate").disabled = false;
   }
 }
 
@@ -629,10 +762,10 @@ function renderVendors() {
   $("vCarrier").innerHTML = `<option value="">-</option>` + state.carriers.map(c => `<option value="${esc(c.carrier_code)}">${esc(c.carrier_name || c.carrier_code)} (${esc(c.carrier_code)})</option>`).join("");
   $("vCarrier").value = keep;
   $("vendorRows").innerHTML = state.vendors.length ? state.vendors.map((v, i) => `<tr>
-    <td>${esc(v.name)}</td><td>${esc(typeOf(v.type))}</td><td class="num">${v.payment_days ?? ""}</td><td>${esc(v.currency || "")}</td><td>${esc(v.carrier_code || "")}</td>
+    <td class="num">${esc(v.id ?? "")}</td><td>${esc(v.name)}</td><td>${esc(typeOf(v.type))}</td><td class="num">${v.payment_days ?? ""}</td><td>${esc(v.currency || "")}</td><td>${esc(v.carrier_code || "")}</td>
     <td class="muted">${esc(String(v.updated_by || "").split("@")[0])} ${showDate(v.updated_at)}</td>
     <td><button class="btn small" type="button" data-vendor="${i}">Edit</button></td></tr>`).join("")
-    : `<tr><td colspan="7" class="empty">No vendors yet. Add the name exactly as it comes on the invoice.</td></tr>`;
+    : `<tr><td colspan="8" class="empty">No vendors yet. Add the name exactly as it comes on the invoice.</td></tr>`;
 }
 function resetVendorForm() {
   state.editingVendor = null;
@@ -647,10 +780,18 @@ function vendorSame(name) {
   while (words.length > 1 && VENDOR_SUFFIXES.has(words[words.length - 1])) words.pop();
   return words.join("");
 }
+function vendorLooksLike(a, b) {
+  const x = vendorSame(a), y = vendorSame(b), first = t => (String(t).toUpperCase().match(/[A-Z0-9]+/) || [""])[0];
+  if (x.length < 3 || y.length < 3) return x === y;
+  return x.includes(y) || y.includes(x) || x.slice(0, 5) === y.slice(0, 5) || (first(a).length >= 3 && first(a) === first(b));
+}
 async function saveVendor() {
+  const name = $("vName").value.trim();
   const twin = state.vendors.find(v => vendorSame(v.name) === vendorSame($("vName").value)
     && String(v.name).toUpperCase() !== String(state.editingVendor || "").toUpperCase());
   if ($("vName").value.trim() && twin) { alert(`This vendor already exists as ${twin.name}. Edit that one instead.`); return; }
+  const near = state.editingVendor ? [] : state.vendors.filter(v => vendorLooksLike(v.name, name));
+  if (near.length && !confirm(`These vendors look similar:\n\n${near.map(v => v.name).join("\n")}\n\nCreate ${name} anyway?`)) return;
   const body = { name: $("vName").value.trim(), payment_days: $("vDays").value === "" ? null : Number($("vDays").value),
     currency: $("vCurrency").value.trim().toUpperCase() || "USD", carrier_code: $("vCarrier").value, type: $("vType").value, active: true };
   const params = state.editingVendor ? { old_name: state.editingVendor } : {};
@@ -676,14 +817,15 @@ function initPage() {
   }
   if (state.user) $("userLabel").textContent = state.user.name || state.user.email || "";
   $("searchBtn").addEventListener("click", load);
-  $("q").addEventListener("keydown", e => { if (e.key === "Enter") load(); });
-  $("weekBtn").addEventListener("click", () => { $("q").value = ""; $("dateFrom").value = ""; $("dateTo").value = ""; $("statusFilter").value = ""; load(); });
+  const searchBoxes = ["q", "qAwb", "qInvoice", "qVendor"];
+  searchBoxes.forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") load(); }));
+  $("weekBtn").addEventListener("click", () => { searchBoxes.forEach(id => { $(id).value = ""; }); $("dateFrom").value = ""; $("dateTo").value = ""; $("statusFilter").value = ""; load(); });
   $("newBtn").addEventListener("click", () => openForm("new"));
   $("vendorsBtn").addEventListener("click", () => { resetVendorForm(); renderVendors(); $("vendorModal").hidden = false; });
   $("rows").addEventListener("click", e => {
     const box = e.target.closest("input[data-check]");
     if (box) {
-      if (box.checked) state.selected.add(box.dataset.check); else state.selected.delete(box.dataset.check);
+      state.selected = box.checked ? box.dataset.check : "";
       render();
       return;
     }
@@ -698,41 +840,34 @@ function initPage() {
     const r = tr && state.rows.find(x => String(x.id) === tr.dataset.id);
     if (r) openForm("view", r);
   });
-  $("checkAll").addEventListener("change", e => {
-    state.selected = e.target.checked ? new Set(state.rows.map(r => String(r.id))) : new Set();
-    render();
-  });
-  $("dupBtn").addEventListener("click", () => { const r = selectedRows()[0]; if (r) openForm("copy", r); });
-  $("copyBtn").addEventListener("click", copyRows);
+  $("dupBtn").addEventListener("click", () => { const r = state.rows.find(x => String(x.id) === state.selected); if (r) openForm("copy", r); });
   $("dupOneBtn").addEventListener("click", () => openForm("copy", state.current));
   $("closePanel").addEventListener("click", closePanel);
   document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => { $(b.dataset.close).hidden = true; }));
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
-    if (!$("vendorModal").hidden) $("vendorModal").hidden = true;
+    const top = ["newVendorModal", "importModal", "vendorModal"].find(id => !$(id).hidden);
+    if (top) $(top).hidden = true;
     else if (!$("panel").hidden) closePanel();
   });
-  $("addLine").addEventListener("click", () => {
-    $("lines").insertAdjacentHTML("beforeend", lineHtml("", "", false));
-    $("lines").lastElementChild.querySelector(".l-awb").focus();
-    updateLines(); updateSaveState();
-  });
-  $("lines").addEventListener("click", e => {
-    if (!e.target.closest("[data-del]")) return;
-    e.target.closest("tr").remove();
-    if (!$("lines").children.length) $("lines").innerHTML = lineHtml("", "", false);
-    updateLines(); updateSaveState();
-  });
-  $("lines").addEventListener("input", () => { updateLines(); updateSaveState(); });
-  $("fAmount").addEventListener("input", updateLines);
-  $("fVendor").addEventListener("change", suggestDue);
+  $("fVendor").addEventListener("change", vendorChosen);
   $("fInvoiceDate").addEventListener("change", suggestDue);
-  $("fStatus").addEventListener("change", updateLines);
-  $("fCurrency").addEventListener("input", updateLines);
+  $("fDueDate").addEventListener("input", () => { state.dueTouched = true; });
+  $("fCarrier").addEventListener("change", showCarrierCode);
+  $("fStatus").addEventListener("change", updateBalance);
+  $("fAmount").addEventListener("input", updateBalance);
+  ["fPfx", "fAwb"].forEach(id => $(id).addEventListener("change", () => { splitAwb(); showCs(); }));
   $("cancelBtn").addEventListener("click", closePanel);
-  FIELDS.forEach(id => { $(id).addEventListener("input", updateSaveState); $(id).addEventListener("change", updateSaveState); });
+  FIELDS.forEach(id => { $(id).addEventListener("input", markChanges); $(id).addEventListener("change", markChanges); });
   $("editBtn").addEventListener("click", () => openForm("edit", state.current));
-  $("saveBtn").addEventListener("click", save);
+  $("saveBtn").addEventListener("click", () => save(false));
+  $("saveCloseBtn").addEventListener("click", () => save(true));
+  $("importBtn").addEventListener("click", openImport);
+  $("iFile").addEventListener("change", () => { if ($("iFile").files.length) $("iPaste").value = ""; });
+  $("iPaste").addEventListener("input", () => { $("iFile").value = ""; clearTimeout(state.pasteTimer); state.pasteTimer = setTimeout(() => runImport(false), 400); });
+  ["iFile", "iVendor", "iCompany"].forEach(id => $(id).addEventListener("change", () => runImport(false)));
+  $("iApply").addEventListener("click", () => runImport(true));
+  $("iTemplate").addEventListener("click", downloadTemplate);
   $("vSave").addEventListener("click", saveVendor);
   $("vCancel").addEventListener("click", resetVendorForm);
   $("vendorRows").addEventListener("click", e => {
