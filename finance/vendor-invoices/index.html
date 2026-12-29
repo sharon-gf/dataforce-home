@@ -44,17 +44,21 @@
   .field { display:flex; flex-direction:column; gap:4px; min-width:0; }
   .field[hidden] { display:none; }
   .field label { color:var(--text3); font-size:11px; font-weight:600; }
-  input, select, textarea { border:1px solid var(--line2); border-radius:6px; padding:7px 9px; background:#fff; color:var(--text1); min-width:0; width:100%; }
+  input, select, textarea { border:1px solid var(--line2); border-radius:8px; padding:0 10px; height:34px; background:#fff; color:var(--text1); min-width:0; width:100%; }
+  textarea { height:auto; padding:8px 10px; line-height:1.45; resize:vertical; }
+  input[type=file] { padding:4px 6px; }
   .toolbar input, .toolbar select { width:auto; }
   input[type=checkbox] { width:15px; height:15px; padding:0; cursor:pointer; accent-color:var(--indigo); }
   input:focus, select:focus, textarea:focus { outline:2px solid var(--indigo-bg); border-color:var(--indigo); }
-  input[readonly], select:disabled, textarea[readonly] { background:#f6f8fb; color:var(--text2); }
+  input[readonly], select:disabled, textarea[readonly] { background:#f6f8fb; color:var(--text2); opacity:1; }
   .search { width:210px !important; }
   .toolbar .short { width:130px; }
-  .btn { border:1px solid var(--line2); background:#fff; color:var(--text1); border-radius:6px; padding:7px 12px; cursor:pointer; font-weight:600; white-space:nowrap; }
-  .btn:hover { border-color:var(--indigo); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; height:34px; border:1px solid var(--line2); background:#fff; color:var(--text1); border-radius:8px; padding:0 14px; cursor:pointer; font-weight:600; white-space:nowrap; }
+  .btn:hover:not(:disabled) { background:#f4f6fa; border-color:#b9c3d3; }
+  .btn:focus-visible { outline:2px solid var(--indigo); outline-offset:2px; }
   .btn.primary { background:var(--indigo); border-color:var(--indigo); color:#fff; }
-  .btn.small { padding:3px 8px; font-size:12px; font-weight:500; }
+  .btn.primary:hover:not(:disabled) { background:#1648b8; border-color:#1648b8; }
+  .btn.small { height:28px; padding:0 10px; font-size:12px; border-radius:6px; }
   .btn:disabled { opacity:.5; cursor:not-allowed; }
   .test-banner { background:#fde68a; color:#713f12; border:1px solid #f59e0b; border-radius:6px; padding:9px 12px; margin-bottom:12px; font-weight:600; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
   .test-banner[hidden] { display:none; }
@@ -66,7 +70,9 @@
   table { width:100%; border-collapse:collapse; }
   th, td { padding:8px 5px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
   th { color:var(--text3); font-size:11px; font-weight:600; background:#f8fafc; position:sticky; top:0; z-index:1; }
-  .layout th { white-space:normal; vertical-align:bottom; line-height:1.25; }
+  .layout th { height:36px; padding-top:0; padding-bottom:0; vertical-align:middle; }
+  .layout th.mid, .layout td.mid { text-align:center; }
+  @media (max-width:1700px) { .layout table { font-size:12px; } .layout th, .layout .pill { font-size:10.5px; } .layout th, .layout td { padding-left:4px; padding-right:4px; } .layout td.remark { max-width:64px; } }
   td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
   td.check, th.check { width:30px; padding-right:0; }
   tbody tr { cursor:pointer; }
@@ -85,29 +91,29 @@
   .empty { padding:30px; text-align:center; color:var(--text3); cursor:default; }
   .footer-note { padding:10px 14px; color:var(--text3); font-size:12px; }
 
-  .form-modal { width:min(1040px,100%); }
+  .form-modal { width:min(620px,100%); }
   .panel-head { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; border-bottom:1px solid var(--line); }
-  .panel-head h2 { font-size:20px; font-weight:600; }
-  .panel-body { padding:20px 24px; }
-  .panel-foot { position:sticky; bottom:0; background:#fff; border-top:1px solid var(--line); border-radius:0 0 10px 10px; padding:12px 24px; display:flex; align-items:center; gap:14px; }
-  .panel-foot .mid { flex:1; }
+  .panel-head { gap:18px; }
+  .panel-head h2 { font-size:18px; font-weight:700; flex:1; }
+  .panel-body { padding:18px 24px; display:grid; gap:8px; }
+  .panel-foot { position:sticky; bottom:-24px; background:#fff; border-top:1px solid var(--line); border-radius:0 0 10px 10px; padding:12px 24px; display:flex; align-items:center; gap:14px; }
+  .panel-foot .mid { flex:1; min-width:0; }
   .hint.bad { color:var(--red); font-weight:600; }
   .hint.good { color:var(--teal); font-weight:600; }
-  .bill-top { display:flex; justify-content:space-between; gap:32px; }
-  .bill-who { flex:1; display:grid; grid-template-columns:2fr 1fr 1fr; gap:12px; }
-  .bill-row .wide { grid-column:span 2; }
-  .bill-due { text-align:right; }
-  .bill-due .k { color:var(--text3); font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
-  .bill-due .v { font-size:32px; font-weight:600; font-variant-numeric:tabular-nums; margin:2px 0 6px; white-space:nowrap; }
-  .bill-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:16px; }
-  .bill-h { font-size:14px; margin:24px 0 8px; }
-  .bill-remark { margin-top:16px; }
-  .field.changed label { color:var(--amber); }
+  .panel-body .field { display:grid; grid-template-columns:165px minmax(0,1fr); align-items:center; gap:14px; }
+  .panel-body .field label { font-size:13px; font-weight:500; color:var(--text2); }
+  .panel-body .field.top { align-items:start; }
+  .panel-body .field.top label { padding-top:8px; }
+  .with-code { display:grid; grid-template-columns:minmax(0,1fr) 110px; gap:8px; }
+  .bill-due { display:flex; align-items:baseline; gap:8px; white-space:nowrap; color:var(--text3); }
+  .bill-due .v { font-size:20px; font-weight:700; color:var(--text1); font-variant-numeric:tabular-nums; }
+  .panel-body .field.changed label { color:var(--amber); }
   .field.changed label::after { content:" · changed"; font-weight:500; }
   .field.changed input, .field.changed select, .field.changed textarea { background:#fdf3d7; border-color:#d9a514; }
-  .cs-line { margin-top:8px; font-size:12px; color:var(--text2); min-height:17px; }
+  .cs-line { margin-left:179px; font-size:12px; color:var(--text2); }
+  .cs-line:empty { display:none; }
   .cs-line.off { color:var(--red); }
-  @media (max-width:800px) { .bill-top { display:flex; flex-direction:column; gap:16px; } .bill-due { text-align:left; } .bill-who, .bill-row { grid-template-columns:1fr 1fr; } }
+  @media (max-width:560px) { .panel-body .field { grid-template-columns:1fr; gap:4px; } .cs-line { margin-left:0; } .panel-foot { flex-wrap:wrap; } .panel-foot .mid { flex-basis:100%; } }
   td.acts, th.acts { width:56px; padding-right:4px; }
   .icon { border:0; background:transparent; color:var(--text3); padding:2px 3px; border-radius:4px; cursor:pointer; line-height:0; vertical-align:middle; }
   .icon:hover:not(:disabled), .icon:focus-visible { color:var(--indigo); background:var(--indigo-bg); }
@@ -119,10 +125,10 @@
   .warn[hidden] { display:none; }
   .hint { color:var(--text3); font-size:12px; min-height:16px; }
   .btn[hidden] { display:none; }
-  .actions { display:flex; gap:6px; }
+  .actions { display:flex; gap:8px; }
   .x { border:0; background:transparent; font-size:20px; cursor:pointer; color:var(--text3); line-height:1; }
 
-  .modal-back { position:fixed; inset:0; background:rgba(13,31,60,.45); display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow:auto; z-index:50; }
+  .modal-back { position:fixed; inset:0; background:rgba(13,31,60,.45); display:flex; align-items:flex-start; justify-content:center; padding:24px 16px; overflow:auto; z-index:100000; }
   .modal-back[hidden] { display:none; }
   .modal { background:#fff; border-radius:10px; width:min(900px,100%); box-shadow:0 20px 60px rgba(13,31,60,.3); }
   .modal-head { display:flex; justify-content:space-between; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); }
@@ -181,7 +187,7 @@
         <div class="toolbar">
           <div class="field"><label for="q">Search everything</label><input id="q" class="search" placeholder="AWB, invoice, vendor or carrier"></div>
           <div class="field"><label for="qAwb">AWB</label><input id="qAwb" class="short" placeholder="805-13616665"></div>
-          <div class="field"><label for="qInvoice">Invoice #</label><input id="qInvoice" class="short"></div>
+          <div class="field"><label for="qInvoice">Invoice number</label><input id="qInvoice" class="short"></div>
           <div class="field"><label for="qVendor">Vendor</label><input id="qVendor" class="short" list="vendorList" autocomplete="off"></div>
           <div class="field"><label for="dateFrom">Received from</label><input id="dateFrom" type="date"></div>
           <div class="field"><label for="dateTo">To</label><input id="dateTo" type="date"></div>
@@ -198,8 +204,8 @@
           <table>
             <thead><tr>
               <th class="check"><span class="sr">Choose</span></th><th class="acts"><span class="sr">Actions</span></th>
-              <th>ID</th><th>Company</th><th>Vendor</th><th>Invoice #</th><th class="num">Amount</th><th>Currency</th><th>AWB</th>
-              <th>Invoice date</th><th>Invoice received</th><th>Due date</th><th title="Who the invoice is from: carrier, vendor or customer">Type</th><th class="num" title="Number of that carrier or customer in Cargo System">CS ID</th><th class="num" title="Company cost provisioned in Cargo System">CS Accrued</th><th title="1: the AWB exists in Cargo System. 0: it does not">CS CK AWB</th><th>CS Bill Sts</th><th>Prefix</th>
+              <th>ID</th><th>Company</th><th>Vendor</th><th>Invoice number</th><th class="num">Amount</th><th>Currency</th><th>AWB</th>
+              <th>Invoice date</th><th>Invoice received</th><th>Due date</th><th title="Who the invoice is from: carrier, vendor or customer">Type</th><th class="num" title="Number of that carrier or customer in Cargo System">CS ID</th><th class="num" title="Company cost provisioned in Cargo System">CS Accrued</th><th class="mid" title="1: the AWB exists in Cargo System. 0: it does not">CS CK AWB</th><th>CS Bill Sts</th><th>Prefix</th>
               <th>Remark</th><th>Status</th>
             </tr></thead>
             <tbody id="rows"></tbody>
@@ -214,39 +220,25 @@
 
 <div class="modal-back" id="panel" hidden>
   <div class="modal form-modal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
-        <div class="panel-head"><h2 id="formTitle">New invoice</h2><button class="x" type="button" id="closePanel" aria-label="Close">×</button></div>
+        <div class="panel-head"><h2 id="formTitle">New invoice</h2><div class="bill-due"><span>Balance due</span><span class="v" id="balance"></span></div><button class="x" type="button" id="closePanel" aria-label="Close">×</button></div>
         <div class="panel-body">
-          <div class="bill-top">
-            <div class="bill-who">
-              <div class="field wide"><label for="fVendor">Vendor</label><input id="fVendor" list="vendorList" autocomplete="off" placeholder="Name as on the invoice"></div>
-              <div class="field"><label for="fCompany">Company</label><select id="fCompany"></select></div>
-              <div class="field"><label for="fType">Type</label><select id="fType"></select></div>
-            </div>
-            <div class="bill-due"><div class="k">Balance due</div><div class="v" id="balance"></div></div>
-          </div>
-          <div class="bill-row">
-            <div class="field wide"><label for="fCarrier">CS carrier (optional)</label><select id="fCarrier"></select></div>
-            <div class="field"><label for="fCsCode">CS code</label><input id="fCsCode" readonly tabindex="-1" title="Code of the carrier in Cargo System, and its ID"></div>
-            <div class="field"><label for="fNumber">Invoice #</label><input id="fNumber" autocomplete="off"></div>
-          </div>
-          <div class="bill-row">
-            <div class="field"><label for="fInvoiceDate">Invoice date</label><input id="fInvoiceDate" type="date"></div>
-            <div class="field"><label for="fDueDate">Due date</label><input id="fDueDate" type="date"></div>
-            <div class="field"><label for="fReceiptDate">Invoice received</label><input id="fReceiptDate" type="date"></div>
-          </div>
-          <div class="bill-row">
-            <div class="field"><label for="fCurrency">Currency</label><input id="fCurrency" maxlength="3" value="USD"></div>
-            <div class="field"><label for="fAmount">Total</label><input id="fAmount" type="number" step="0.01" title="A credit note is negative"></div>
-            <div class="field"><label for="fStatus">Status</label><select id="fStatus"></select></div>
-          </div>
-          <div class="bill-row awb">
-            <div class="field"><label for="fPfx">Prefix</label><input id="fPfx" maxlength="3" inputmode="numeric" autocomplete="off"></div>
-            <div class="field"><label for="fAwb">AWB number</label><input id="fAwb" inputmode="numeric" autocomplete="off" placeholder="13616665"></div>
-            <div class="field"><label for="fKilos">Kilos (optional)</label><input id="fKilos" type="number" step="0.01" min="0"></div>
-            <div class="field"><label for="fRate">Rate (optional)</label><input id="fRate" type="number" step="0.0001" min="0"></div>
-          </div>
+          <div class="field"><label for="fNumber">Invoice number</label><input id="fNumber" autocomplete="off"></div>
+          <div class="field"><label for="fVendor">Vendor</label><input id="fVendor" list="vendorList" autocomplete="off" placeholder="Name as on the invoice"></div>
+          <div class="field"><label for="fCompany">Company</label><select id="fCompany"></select></div>
+          <div class="field"><label for="fType">Type</label><select id="fType"></select></div>
+          <div class="field"><label for="fCarrier">CS carrier (optional)</label><div class="with-code"><select id="fCarrier"></select><input id="fCsCode" readonly tabindex="-1" aria-label="CS code" title="Code of the carrier in Cargo System, and its ID"></div></div>
+          <div class="field"><label for="fInvoiceDate">Invoice date</label><input id="fInvoiceDate" type="date"></div>
+          <div class="field"><label for="fDueDate">Due date</label><input id="fDueDate" type="date"></div>
+          <div class="field"><label for="fReceiptDate">Invoice received</label><input id="fReceiptDate" type="date"></div>
+          <div class="field"><label for="fCurrency">Currency</label><input id="fCurrency" maxlength="3" value="USD"></div>
+          <div class="field"><label for="fAmount">Total</label><input id="fAmount" type="number" step="0.01" title="A credit note is negative"></div>
+          <div class="field"><label for="fStatus">Status</label><select id="fStatus"></select></div>
+          <div class="field"><label for="fPfx">Prefix</label><input id="fPfx" maxlength="3" inputmode="numeric" autocomplete="off"></div>
+          <div class="field"><label for="fAwb">AWB number</label><input id="fAwb" inputmode="numeric" autocomplete="off" placeholder="13616665"></div>
           <div class="cs-line" id="csLine"></div>
-          <div class="field bill-remark"><label for="fRemark">Remark</label><textarea id="fRemark" rows="2"></textarea></div>
+          <div class="field"><label for="fKilos">Kilos (optional)</label><input id="fKilos" type="number" step="0.01" min="0"></div>
+          <div class="field"><label for="fRate">Rate (optional)</label><input id="fRate" type="number" step="0.0001" min="0"></div>
+          <div class="field top"><label for="fRemark">Remark</label><textarea id="fRemark" rows="2"></textarea></div>
         </div>
         <div class="panel-foot">
           <div class="mid"><span class="hint" id="formHint" role="status"></span><p class="meta" id="fMeta"></p></div>
@@ -295,11 +287,11 @@
         <div class="field"><label for="iVendor">Vendor, if the file does not bring it</label><select id="iVendor"></select></div>
         <div class="field"><label for="iCompany">Company, if the file does not bring it</label><select id="iCompany"></select></div>
       </div>
-      <div class="field" style="margin-top:10px"><label for="iPaste">Or copy the rows in Excel, with their titles, and paste them here</label><textarea id="iPaste" rows="3" style="white-space:pre;overflow:auto" placeholder="Invoice #    Invoice date    Total    Prefix    AWB number …"></textarea></div>
+      <div class="field" style="margin-top:10px"><label for="iPaste">Or copy the rows in Excel, with their titles, and paste them here</label><textarea id="iPaste" rows="3" style="white-space:pre;overflow:auto" placeholder="Invoice number    Invoice date    Total    Prefix    AWB number …"></textarea></div>
       <p class="hint" style="margin-top:8px">One row per AWB. The Atlas Air Excel can be loaded as it comes, choosing the vendor here. <button class="btn small" type="button" id="iTemplate">Download template</button></p>
       <p class="import-sum" id="iSum"></p>
       <div class="table-wrap" style="max-height:380px" id="iTable" hidden>
-        <table><thead><tr><th class="num">Row</th><th>Result</th><th>Vendor</th><th>Invoice #</th><th>AWB</th><th class="num">Total</th><th>Due date</th><th>Why it stays out</th></tr></thead><tbody id="iRows"></tbody></table>
+        <table><thead><tr><th class="num">Row</th><th>Result</th><th>Vendor</th><th>Invoice number</th><th>AWB</th><th class="num">Total</th><th>Due date</th><th>Why it stays out</th></tr></thead><tbody id="iRows"></tbody></table>
       </div>
     </div>
     <div class="modal-foot"><span class="hint" id="iHint" role="status"></span><button class="btn" type="button" data-close="importModal" id="iClose">Cancel</button><button class="btn primary" type="button" id="iApply" disabled>Import</button></div>
@@ -320,7 +312,7 @@ const typeOf = v => TYPES.includes(v) ? v : DEFAULT_TYPE;
 const typeOptions = TYPES.map(t => `<option value="${t}">${t}</option>`).join("");
 // Test mode: open the page with ?test=1. Everything is saved apart from the real invoices.
 const TEST_MODE = new URLSearchParams(window.location.search).get("test") === "1";
-const FIELDS = ["fVendor", "fCompany", "fType", "fCarrier", "fNumber", "fInvoiceDate", "fDueDate", "fReceiptDate", "fCurrency", "fAmount", "fStatus", "fPfx", "fAwb", "fKilos", "fRate", "fRemark"];
+const FIELDS = ["fNumber", "fVendor", "fCompany", "fType", "fCarrier", "fInvoiceDate", "fDueDate", "fReceiptDate", "fCurrency", "fAmount", "fStatus", "fPfx", "fAwb", "fKilos", "fRate", "fRemark"];
 const DEFAULT_PREFIX = "805";
 const DEFAULT_PAYMENT_DAYS = 30;  // due date when the vendor has no payment days
 const state = { user: null, rows: [], companies: ["MERCURY", "GSA FORCE USA", "GSA FORCE MEXICO"], statuses: ["OPEN", "SENT_TO_PAY", "PAID", "NO_PAY"], locked: ["PAID"],
@@ -440,7 +432,7 @@ function render() {
         <td>${esc(r.invoice_number)}</td><td class="num">${money(r.amount)}</td><td>${esc(r.currency)}</td>
         <td>${esc(awbNumber(r))}</td><td>${showDate(r.invoice_date)}</td><td>${showDate(r.receipt_date)}</td><td>${showDate(r.due_date)}</td>
         <td>${esc(typeOf(r.carrier_type))}</td><td class="num" title="${esc(r.vendor_name || "")}">${esc(r.vendor_id || "")}</td>
-        ${csCell(r)}<td>${csCheck(r)}</td><td>${esc(r.booking_status || "")}</td><td>${esc(awbPrefix(r))}</td>
+        ${csCell(r)}<td class="mid">${csCheck(r)}</td><td>${esc(r.booking_status || "")}</td><td>${esc(awbPrefix(r))}</td>
         <td class="remark" title="${esc(r.remark || "")}">${esc(r.remark || "")}</td>
         <td><span class="pill ${esc(r.status)}">${esc(STATUS_LABELS[r.status] || r.status)}</span></td></tr>`;
     }).join("");
@@ -607,7 +599,7 @@ function openForm(mode, r) {
   markChanges();
   $("panel").hidden = false;
   render();
-  if (mode !== "view") $(mode === "copy" ? "fNumber" : "fVendor").focus();
+  if (mode !== "view") $("fNumber").focus();
 }
 function closePanel() {
   $("panel").hidden = true;
@@ -641,7 +633,7 @@ async function save(close, createVendor) {
   if (state.saving) return;
   splitAwb();
   const body = formValues();
-  const missing = [["fVendor", body.vendor], ["fNumber", body.invoice_number], ["fInvoiceDate", body.invoice_date], ["fDueDate", body.due_date], ["fReceiptDate", body.receipt_date]].find(x => !x[1]);
+  const missing = [["fNumber", body.invoice_number], ["fVendor", body.vendor], ["fInvoiceDate", body.invoice_date], ["fDueDate", body.due_date], ["fReceiptDate", body.receipt_date]].find(x => !x[1]);
   if (missing) { hint(`Missing ${$(missing[0]).closest(".field").querySelector("label").textContent}`, "bad"); $(missing[0]).focus(); return; }
   if (body.amount == null) { hint("Missing Total", "bad"); $("fAmount").focus(); return; }
   const problem = awbProblem();
